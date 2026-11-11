@@ -1,0 +1,124 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 157 396" width="157" height="396" class="arti-vector">
+  <defs>
+    <!-- Filtros ou definicoes se necessario -->
+  </defs>
+
+  <!-- 1. CAMADA BASE: CABELO POSTERIOR (Atras do corpo) -->
+  <g id="arti-hair-back" class="arti-hair-back">
+    <path d="M 56 50 C 44 80 42 120 46 150 C 50 160 56 160 58 145 C 56 120 58 85 64 60 Z" fill="#111111" stroke="#111111" stroke-width="1.5" />
+    <path d="M 100 50 C 112 80 114 120 110 150 C 106 160 100 160 98 145 C 100 120 98 85 92 60 Z" fill="#111111" stroke="#111111" stroke-width="1.5" />
+  </g>
+
+  <!-- 2. CAMADA BASE: PERNAS E CALCA SARUEL (Nanquim com vincos de linoleo brancos) -->
+  <g id="arti-legs-saruel" class="arti-saruel">
+    <!-- Silhueta da calca saruel larga com gancho baixo -->
+    <path d="M 48 230 L 108 230 L 112 280 L 110 355 L 90 355 L 86 310 Q 78 318 70 310 L 66 355 L 46 355 L 44 280 Z" fill="#111111" stroke="#111111" stroke-width="2.4" />
+    <!-- Dobras e vincos de linoleo brancos na saruel -->
+    <path d="M 54 245 Q 64 275 78 308 Q 92 275 102 245" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" />
+    <path d="M 50 270 Q 60 295 72 312" fill="none" stroke="#ffffff" stroke-width="1.4" stroke-linecap="round" />
+    <path d="M 106 270 Q 96 295 84 312" fill="none" stroke="#ffffff" stroke-width="1.4" stroke-linecap="round" />
+    <path d="M 52 320 Q 58 340 64 350" fill="none" stroke="#ffffff" stroke-width="1.5" stroke-linecap="round" />
+    <path d="M 104 320 Q 98 340 92 350" fill="none" stroke="#ffffff" stroke-width="1.5" stroke-linecap="round" />
+  </g>
+
+  <!-- 3. CAMADA BASE: BOTAS / SAPATOS -->
+  <g id="arti-boots" class="arti-boots">
+    <!-- Bota esquerda -->
+    <path d="M 46 355 L 66 355 L 68 382 L 72 388 L 72 392 L 44 392 L 44 382 Z" fill="#111111" stroke="#111111" stroke-width="2.0" />
+    <path d="M 48 386 L 68 386" stroke="#ffffff" stroke-width="1.0" />
+    <!-- Bota direita -->
+    <path d="M 90 355 L 110 355 L 112 382 L 114 388 L 114 392 L 86 392 L 86 382 Z" fill="#111111" stroke="#111111" stroke-width="2.0" />
+    <path d="M 88 386 L 108 386" stroke="#ffffff" stroke-width="1.0" />
+  </g>
+
+  <!-- 4. CAMADA BASE: TRONCO E SOBRETUDO PRETO -->
+  <g id="arti-coat-body" class="arti-coat">
+    <!-- Corpo do sobretudo preto descendo abaixo da cintura -->
+    <path d="M 52 115 L 104 115 L 116 175 L 115 255 L 41 255 L 40 175 Z" fill="#111111" stroke="#111111" stroke-width="2.6" />
+    <!-- Abertura frontal e lapelas -->
+    <path d="M 74 115 L 72 170 L 78 255" fill="none" stroke="#ffffff" stroke-width="1.8" />
+    <!-- Linhas de corte de linoleo brancas no sobretudo -->
+    <path d="M 58 135 Q 70 145 74 170" fill="none" stroke="#ffffff" stroke-width="1.4" />
+    <path d="M 98 135 Q 86 145 74 170" fill="none" stroke="#ffffff" stroke-width="1.4" />
+    <path d="M 48 190 Q 60 215 76 235" fill="none" stroke="#ffffff" stroke-width="1.5" />
+    <path d="M 108 190 Q 96 215 78 235" fill="none" stroke="#ffffff" stroke-width="1.5" />
+    <!-- Botoes brancos de nanquim -->
+    <circle cx="75" cy="185" r="2.0" fill="#ffffff" />
+    <circle cx="76" cy="210" r="2.0" fill="#ffffff" />
+    <circle cx="77" cy="235" r="2.0" fill="#ffffff" />
+  </g>
+
+  <!-- 5. BRACO ESQUERDO (Padrao relaxado ao lado do corpo) -->
+  <g id="arti-arm-left" class="arti-arm">
+    <path d="M 48 116 L 36 128 L 34 185 L 44 225 L 54 220 L 46 185 L 48 135 Z" fill="#111111" stroke="#111111" stroke-width="2.2" />
+    <path d="M 38 150 Q 42 185 48 215" fill="none" stroke="#ffffff" stroke-width="1.2" />
+    <!-- Mao esquerda com pontas dos dedos brancas de nanquim -->
+    <path d="M 44 225 C 43 234 47 240 52 240 C 55 240 56 235 54 220 Z" fill="#ffffff" stroke="#111111" stroke-width="1.6" />
+  </g>
+
+  <!-- 6. BRACO DIREITO MODULAR (Alternancia de Pose) -->
+  <!-- Pose 6A: Braco relaxado -->
+  <g id="arti-arm-right-relaxed" class="arti-arm arti-arm-right">
+    <path d="M 108 116 L 120 128 L 122 185 L 112 225 L 102 220 L 110 185 L 108 135 Z" fill="#111111" stroke="#111111" stroke-width="2.2" />
+    <path d="M 118 150 Q 114 185 108 215" fill="none" stroke="#ffffff" stroke-width="1.2" />
+    <!-- Mao direita com pegada relaxada -->
+    <path d="M 104 222 C 103 234 107 240 112 240 C 115 240 116 235 114 222 Z" fill="#ffffff" stroke="#111111" stroke-width="1.6" />
+  </g>
+
+  <!-- 7. PESCOCO E FONES DE OUVIDO -->
+  <g id="arti-neck-headphones">
+    <!-- Fones de ouvido circum-aurais apoiados no pescoco -->
+    <path d="M 54 94 Q 78 112 102 94" fill="none" stroke="#111111" stroke-width="4.0" stroke-linecap="round" />
+    <path d="M 56 94 Q 78 110 100 94" fill="none" stroke="#ffffff" stroke-width="1.5" />
+    <!-- Conchas dos fones -->
+    <rect x="50" y="88" width="12" height="18" rx="4" fill="#111111" stroke="#ffffff" stroke-width="1.2" />
+    <rect x="94" y="88" width="12" height="18" rx="4" fill="#111111" stroke="#ffffff" stroke-width="1.2" />
+  </g>
+
+  <!-- 8. CABECA E ROSTO BASE (Mascara branca solida + contorno nanquim) -->
+  <g id="arti-head-base">
+    <!-- Formato da cabeca e queixo -->
+    <path d="M 60 52 C 58 72 64 88 78 89 C 92 88 98 72 96 52 C 96 36 88 28 78 28 C 68 28 60 36 60 52 Z" fill="#ffffff" stroke="#111111" stroke-width="2.2" />
+    <!-- Nariz reto caracteristico -->
+    <path d="M 77 56 L 78 68 L 81 68" fill="none" stroke="#111111" stroke-width="1.8" stroke-linecap="round" />
+  </g>
+
+  <!-- 9. SUBCAMADA DE EXPRESSAO FACIAL (MODULAR / INTERCAMBIAVEL) -->
+  <g id="arti-expression-layer">
+    <!-- Boca neutra -->
+    <path id="arti-mouth-neutral" d="M 73 76 Q 78 77 83 76" fill="none" stroke="#111111" stroke-width="2.0" stroke-linecap="round" />
+    <!-- Sobrancelhas neutras retas -->
+    <path d="M 65 47 L 73 47" stroke="#111111" stroke-width="2.2" stroke-linecap="round" />
+    <path d="M 83 47 L 91 47" stroke="#111111" stroke-width="2.2" stroke-linecap="round" />
+    <!-- Olhos atentos atras das lentes -->
+    <circle cx="69" cy="56" r="2.0" fill="#111111" />
+    <circle cx="87" cy="56" r="2.0" fill="#111111" />
+  </g>
+
+  <!-- 10. OCULOS DE GRAU REDONDOS ICONICOS -->
+  <g id="arti-glasses">
+    <!-- Aro esquerdo -->
+    <circle cx="69" cy="56" r="8.5" fill="none" stroke="#111111" stroke-width="2.2" />
+    <!-- Aro direito -->
+    <circle cx="87" cy="56" r="8.5" fill="none" stroke="#111111" stroke-width="2.2" />
+    <!-- Ponte entre as lentes -->
+    <path d="M 77.5 54 Q 78 52 78.5 54" fill="none" stroke="#111111" stroke-width="2.0" />
+    <!-- Hastes laterais -->
+    <line x1="60.5" y1="55" x2="58" y2="53" stroke="#111111" stroke-width="2.0" />
+    <line x1="95.5" y1="55" x2="98" y2="53" stroke="#111111" stroke-width="2.0" />
+    <!-- Reflexo de brilho branco nas lentes de vidro -->
+    <path d="M 64 51 L 67 49" stroke="#ffffff" stroke-width="1.4" stroke-linecap="round" />
+    <path d="M 82 51 L 85 49" stroke="#ffffff" stroke-width="1.4" stroke-linecap="round" />
+  </g>
+
+  <!-- 11. CABELO ANTERIOR / FRANJA DESFIADA -->
+  <g id="arti-hair-front">
+    <path d="M 58 48 C 62 34 72 27 78 27 C 84 27 94 34 98 48 C 96 38 90 32 78 32 C 66 32 60 38 58 48 Z" fill="#111111" stroke="#111111" stroke-width="1.8" />
+    <!-- Mechas frontais caindo na lateral dos oculos -->
+    <path d="M 59 46 Q 57 65 60 82 Q 62 70 63 54" fill="#111111" stroke="#111111" stroke-width="1.0" />
+    <path d="M 97 46 Q 99 65 96 82 Q 94 70 93 54" fill="#111111" stroke="#111111" stroke-width="1.0" />
+    <!-- Riscos de brilho branco linoleo no cabelo -->
+    <path d="M 68 32 Q 74 38 76 34" fill="none" stroke="#ffffff" stroke-width="1.0" />
+    <path d="M 88 32 Q 82 38 80 34" fill="none" stroke="#ffffff" stroke-width="1.0" />
+  </g>
+</svg>

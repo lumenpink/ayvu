@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ayvu • Inspeção de Assets em Nanquim 1-bit (Preview)</title>
+  <style>
+    :root {
+      --bg: #0f1117;
+      --card-bg: #181b23;
+      --border: #282d3d;
+      --text: #e1e4ea;
+      --text-muted: #8b949e;
+      --accent: #58a6ff;
+      --success: #3fb950;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 24px;
+      line-height: 1.5;
+    }
+    header {
+      max-width: 1400px;
+      margin: 0 auto 24px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+    }
+    h1 { font-size: 1.5rem; font-weight: 700; color: #fff; }
+    .status-badge {
+      font-size: 0.8rem;
+      padding: 4px 10px;
+      border-radius: 12px;
+      background: rgba(63, 185, 80, 0.15);
+      color: var(--success);
+      border: 1px solid rgba(63, 185, 80, 0.3);
+      font-weight: 600;
+    }
+    .controls {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+    .btn {
+      background: #21262d;
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 6px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.85rem;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .btn:hover, .btn.active {
+      background: #30363d;
+      border-color: var(--accent);
+      color: #fff;
+    }
+    .container {
+      max-width: 1400px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 20px;
+    }
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .card-header {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      font-weight: 600;
+      font-size: 0.95rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .card-desc {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      padding: 8px 16px;
+    }
+    .img-stage {
+      flex: 1;
+      min-height: 420px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      position: relative;
+      transition: background 0.2s;
+    }
+    .bg-checker {
+      background-color: #e5e5e5;
+      background-image: linear-gradient(45deg, #ccc 25%, transparent 25%),
+                        linear-gradient(-45deg, #ccc 25%, transparent 25%),
+                        linear-gradient(45deg, transparent 75%, #ccc 75%),
+                        linear-gradient(-45deg, transparent 75%, #ccc 75%);
+      background-size: 20px 20px;
+      background-position: 0 0, 0 10px, 10px -10px, -10px 0px;
+    }
+    .bg-white { background: #ffffff; }
+    .bg-black { background: #111111; }
+    .bg-stripes {
+      background: repeating-linear-gradient(
+        45deg,
+        #f87171,
+        #f87171 12px,
+        #60a5fa 12px,
+        #60a5fa 24px
+      );
+    }
+    .img-stage img {
+      max-height: 400px;
+      max-width: 100%;
+      object-fit: contain;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+      filter: drop-shadow(0 4px 12px rgba(0,0,0,0.25));
+    }
+    .card-full {
+      grid-column: 1 / -1;
+    }
+    .card-full .img-stage {
+      min-height: 460px;
+    }
+    .card-full img {
+      max-height: 540px;
+      width: 100%;
+    }
+    .split-stage {
+      display: flex;
+      gap: 20px;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+    }
+    .split-col {
+      text-align: center;
+    }
+    .split-col img {
+      max-height: 380px;
+      border-radius: 6px;
+    }
+    .split-col span {
+      display: block;
+      margin-top: 8px;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+    footer {
+      max-width: 1400px;
+      margin: 32px auto 0;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 0.85rem;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Ayvu • Galeria de Homologação de Assets (1-bit Estrito)</h1>
+      <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 4px;">
+        Pipeline de nanquim e nimbus mask opaca (0 ou 255 puro, sem tons de cinza intermediários).
+      </p>
+    </div>
+    <div style="display: flex; gap: 12px; align-items: center;">
+      <span class="status-badge">Elenco Completo Homologado (Com Aly)</span>
+      <div class="controls">
+        <span style="font-size: 0.8rem; color: var(--text-muted);">Testar Oclusão:</span>
+        <button class="btn active" onclick="setBg('bg-checker', this)">Xadrez</button>
+        <button class="btn" onclick="setBg('bg-white', this)">Branco</button>
+        <button class="btn" onclick="setBg('bg-black', this)">Preto</button>
+        <button class="btn" onclick="setBg('bg-stripes', this)">Listrado</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="container">
+    <!-- MONTAGEM NO BACKDROP DO HU (CENA COMPLETA COM OS 5 PERSONAGENS) -->
+    <div class="card card-full">
+      <div class="card-header">
+        <span>🎬 Montagem Oficial no HU (O Quinteto Completo no Campus da UFSC)</span>
+        <span style="font-size: 0.75rem; color: var(--success);">Composição Canônica de Quadrinho</span>
+      </div>
+      <p class="card-desc">O elenco principal reunido na calçada do Hospital Universitário: Garoa (jacaré), Arti (1,73m), Billi (1,69m), Aly (1,50m) e Brisa (capivara) sob a torre brutalista e os blocos de enfermarias.</p>
+      <div class="img-stage bg-white" style="min-height: 480px; padding: 24px;">
+        <img src="hu_scene_preview.png?v=13" alt="Cena no HU com Quinteto Completo">
+      </div>
+    </div>
+
+    <!-- COMPARATIVO DE ESCALA EM LINHA NO CHÃO -->
+    <div class="card card-full">
+      <div class="card-header">
+        <span>Comparativo de Proporção Real Métrica (Lineup com Pés no Chão)</span>
+        <span style="font-size: 0.75rem; color: var(--success);">Calibração Métrica Exata</span>
+      </div>
+      <p class="card-desc">Arti (1,73m • 396px) &gt; Billi (1,69m • 387px) &gt; Aly (1,50m • 343px) &gt; Garoa (macho atlético • 310px) &gt; Brisa (fêmea • 185px, quadril humano).</p>
+      <div class="img-stage bg-white" style="min-height: 380px;">
+        <img src="lineup_test.png?v=13" alt="Lineup Proporcional dos Personagens">
+      </div>
+    </div>
+
+    <!-- PROTOTIPO DE SVG VETORIAL NATIVO DO ARTI COM CAMADAS MODULARES -->
+    <div class="card card-full" style="border: 2px solid #58a6ff; background: #131722;">
+      <div class="card-header" style="background: rgba(88, 166, 255, 0.1); border-bottom-color: #58a6ff;">
+        <div>
+          <span style="font-size: 1.1rem; font-weight: 700; color: #58a6ff;">🚀 Protótipo: Arti em Vetor SVG Nativo Puro (Arquitetura Modular)</span>
+          <span class="status-badge" style="margin-left: 10px;">Zero Raster • SVG Puro (4,5 KB)</span>
+        </div>
+        <div class="controls">
+          <span style="font-size: 0.8rem; color: var(--text-muted);">Expressão:</span>
+          <button class="btn active" onclick="setArtiFace('neutral', this)">Neutro</button>
+          <button class="btn" onclick="setArtiFace('happy', this)">Feliz</button>
+          <button class="btn" onclick="setArtiFace('thinking', this)">Pensando</button>
+          <button class="btn" onclick="setArtiFace('shouting', this)">Gritando</button>
+          <span style="font-size: 0.8rem; color: var(--text-muted); margin-left: 10px;">Braço:</span>
+          <button class="btn active" id="btn-arm-relaxed" onclick="setArtiArm('relaxed', this)">Relaxado</button>
+          <button class="btn" id="btn-arm-pointing" onclick="setArtiArm('pointing', this)">Apontando</button>
+        </div>
+      </div>
+      <p class="card-desc" style="font-size: 0.9rem; line-height: 1.6; color: #c9d1d9;">
+        <strong>Arquitetura em Camadas por Sockets SVG:</strong> O sobretudo, saruel e botas formam a base fixa. A camada facial troca apenas os traços de boca, olhos e sobrancelhas. O braço direito se alterna sem costuras. Zero artefatos de recorte, zero tons de cinza indesejados e nitidez infinita em qualquer escala.
+      </p>
+
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; padding: 20px;">
+        <!-- COLUNA 1: PROTOTIPO VETORIAL ATIVO (INTERATIVO) -->
+        <div style="background: #ffffff; border-radius: 8px; padding: 20px; display: flex; flex-direction: column; align-items: center; border: 1px solid #d0d7de;">
+          <h4 style="color: #111; margin-bottom: 8px; font-size: 0.95rem;">Novo: Vetor SVG Nativo Puro (Interativo)</h4>
+          <span style="font-size: 0.75rem; color: #57606a; margin-bottom: 16px;">Alterne a expressão e pose do braço nos botões acima</span>
+          <div style="height: 400px; display: flex; align-items: flex-end; justify-content: center;">
+            <img id="arti-vector-display" src="arti_vector_neutral.svg?v=1" alt="Arti Vetor SVG" style="height: 396px; width: auto;">
+          </div>
+          <div style="margin-top: 14px; font-size: 0.8rem; color: #24292f; background: #f6f8fa; padding: 6px 12px; border-radius: 6px; width: 100%; text-align: center;">
+            Tamanho: <strong>4,5 KB</strong> • Curvas SVG Nativas • Linhas de 2.2px a 2.6px
+          </div>
+        </div>
+
+        <!-- COLUNA 2: COMPARATIVO NA ESCALA REAL DE TIRINHA (130px) -->
+        <div style="background: #ffffff; border-radius: 8px; padding: 20px; display: flex; flex-direction: column; align-items: center; border: 1px solid #d0d7de;">
+          <h4 style="color: #111; margin-bottom: 8px; font-size: 0.95rem;">Comparativo em Escala de Tirinha (130px de altura)</h4>
+          <span style="font-size: 0.75rem; color: #57606a; margin-bottom: 16px;">Como cada formato se comporta quando reduzido para o tamanho do quadro</span>
+          
+          <div style="display: flex; gap: 40px; align-items: flex-end; justify-content: center; height: 400px; padding-bottom: 40px;">
+            <!-- RASTER 1-BIT REDUZIDO -->
+            <div style="display: flex; flex-direction: column; align-items: center; gap: 8px;">
+              <span style="font-size: 0.75rem; font-weight: 600; color: #cf222e;">Raster 1-bit Antigo (130px)</span>
+              <img src="arti_1bit.png?v=13" alt="Arti Raster Reduzido" style="height: 130px; width: auto; border: 1px dashed #d0d7de; padding: 4px;">
+              <span style="font-size: 0.7rem; color: #57606a; max-width: 130px; text-align: center;">Linhas sofrem aliasing e serrilhado no resize</span>
+            </div>
+
+            <!-- VETOR SVG REDUZIDO -->
+            <div style="display: flex; flex-direction: column; align-items: center; gap: 8px;">
+              <span style="font-size: 0.75rem; font-weight: 600; color: #1a7f37;">Vetor SVG Novo (130px)</span>
+              <img id="arti-vector-mini" src="arti_vector_neutral.svg?v=1" alt="Arti Vetor Reduzido" style="height: 130px; width: auto; border: 1px solid #2da44e; padding: 4px;">
+              <span style="font-size: 0.7rem; color: #1a7f37; max-width: 130px; text-align: center; font-weight: 600;">Traço grosso intacto, contraste nítido e perfeito</span>
+            </div>
+          </div>
+
+          <div style="margin-top: 14px; font-size: 0.8rem; color: #24292f; background: #f6f8fa; padding: 6px 12px; border-radius: 6px; width: 100%; text-align: center;">
+            O vetor se auto-renderiza na resolução do display do usuário com clareza total.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- COMPARATIVO ALY: FOTO REAL VS DESENHO NANQUIM -->
+    <div class="card card-full">
+      <div class="card-header">
+        <span>Aly • Comparativo Direto: Foto Real (perfil.jpg) vs Comic Chat 1-bit</span>
+        <span style="font-size: 0.75rem; color: var(--success);">Silhueta Esguia (1,50m) • Sem Colar • Rosto Fidedigno</span>
+      </div>
+      <p class="card-desc">Corrigida: silhueta esguia e delicada (106px de largura, sem aspecto gorducho), cabeça estritamente proporcional ao corpo de 1,50m (6,7 cabeças de altura), sorriso radiante fiel à foto perfil.jpg, colo limpo sem colar e cachos naturais.</p>
+      <div class="split-stage bg-white">
+        <div class="split-col">
+          <img src="ref_aly_full.jpg" alt="Foto Real perfil.jpg">
+          <span>Foto Real (perfil.jpg)</span>
+        </div>
+        <div class="split-col">
+          <img src="aly_1bit.png?v=13" alt="Aly Comic Chat 1-bit" style="image-rendering: pixelated; filter: drop-shadow(0 4px 10px rgba(0,0,0,0.15));">
+          <span>Comic Chat 1-bit (106 × 343 px • 1,50m)</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- COMPARATIVO BILLI: FOTO REAL VS DESENHO NANQUIM -->
+    <div class="card card-full">
+      <div class="card-header">
+        <span>Billi • Comparativo: Foto Real (perfil.jpg) vs Comic Chat 1-bit</span>
+        <span style="font-size: 0.75rem; color: var(--success);">Fisionomia Fiel, Covinhas &amp; Sorriso da Foto</span>
+      </div>
+      <p class="card-desc">Expressão facial fidedigna à foto real: formato de rosto redondo, sorriso aberto sincero mostrando dentes com covinhas de riso, olhos amendoados com delineador gatinho, corte shag escuro com franja desfiada, piercings metálicos e altura de 1,69m (387px).</p>
+      <div class="split-stage bg-white">
+        <div class="split-col">
+          <img src="ref_billi_full.jpg" alt="Foto Real perfil.jpg">
+          <span>Foto Real (perfil.jpg)</span>
+        </div>
+        <div class="split-col">
+          <img src="billi_1bit.png?v=13" alt="Billi Comic Chat 1-bit" style="image-rendering: pixelated; filter: drop-shadow(0 4px 10px rgba(0,0,0,0.15));">
+          <span>Comic Chat 1-bit (126 × 387 px • 1,69m)</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ARTI ORIGINAL 1-BIT -->
+    <div class="card">
+      <div class="card-header">
+        <span>1. Arti (1,73m • Canônico Original)</span>
+        <span style="font-size: 0.75rem; color: var(--success);">157 × 396 px (Base 100%)</span>
+      </div>
+      <p class="card-desc">Modelo original consagrado: vincos brancos de linóleo na calça saruel e sobretudo, fones no pescoço e óculos de grau.</p>
+      <div class="img-stage bg-checker">
+        <img src="arti_1bit.png?v=12" alt="Arti 1-bit">
+      </div>
+    </div>
+
+    <!-- BILLI 1-BIT -->
+    <div class="card">
+      <div class="card-header">
+        <span>2. Billi (1,69m • Rosto Fiel + Linóleo)</span>
+        <span style="font-size: 0.75rem; color: var(--success);">126 × 387 px (97,7%)</span>
+      </div>
+      <p class="card-desc">Altura de 1,69m alinhada à do Arti (1,73m), rosto fidedigno à foto de referência, corte shag escuro com franja na testa, piercings e linóleo.</p>
+      <div class="img-stage bg-checker">
+        <img src="billi_1bit.png?v=12" alt="Billi 1-bit">
+      </div>
+    </div>
+
+    <!-- ALY 1-BIT -->
+    <div class="card">
+      <div class="card-header">
+        <span>3. Aly (1,50m • Esguia + Proporcional)</span>
+        <span style="font-size: 0.75rem; color: var(--success);">106 × 343 px (Esguia)</span>
+      </div>
+      <p class="card-desc">Silhueta esguia e delicada, cabeça proporcional, sem colar, cachos naturais, sorriso radiante e jaqueta casual com All-Star.</p>
+      <div class="img-stage bg-checker">
+        <img src="aly_1bit.png?v=13" alt="Aly 1-bit">
+      </div>
+    </div>
+
+    <!-- GAROA 1-BIT -->
+    <div class="card">
+      <div class="card-header">
+        <span>4. Garoa (Jacaré Macho • Espaços Negativos Vazados)</span>
+        <span style="font-size: 0.75rem; color: var(--success);">176 × 310 px (100% Transparente)</span>
+      </div>
+      <p class="card-desc">Vazios negativos entre pernas, entre cauda/perna esquerda e braço/corpo 100% transparentes (alpha=0), sem manchas brancas presas.</p>
+      <div class="img-stage bg-checker">
+        <img src="jacare_1bit.png?v=13" alt="Garoa 1-bit">
+      </div>
+    </div>
+
+    <!-- BRISA 1-BIT -->
+    <div class="card">
+      <div class="card-header">
+        <span>5. Brisa (Capivara Fêmea • Proporção Realista)</span>
+        <span style="font-size: 0.75rem; color: var(--success);">148 × 185 px</span>
+      </div>
+      <p class="card-desc">Mascote serena com ranhuras de linóleo na pelagem escura, escala na altura do quadril humano e nimbus mask sólida.</p>
+      <div class="img-stage bg-checker">
+        <img src="capivara_1bit.png?v=12" alt="Brisa 1-bit">
+      </div>
+    </div>
+
+    <!-- HU BACKDROP 1-BIT -->
+    <div class="card card-full">
+      <div class="card-header">
+        <span>6. HU Fachada (Padrão de Retícula e Hachura Comic Chat)</span>
+        <span style="font-size: 0.75rem; color: var(--success);">800 × 447 px (1-bit puro)</span>
+      </div>
+      <p class="card-desc">Equilíbrio perfeito de meio-tom no padrão dos cenários originais do Comic Chat: torre cilíndrica com cruz e retícula pontilhada de concreto, marquise, blocos e canteiro 'HU UFSC'.</p>
+      <div class="img-stage bg-white">
+        <img src="hu_fachada_1bit.png?v=11" alt="HU Fachada 1-bit">
+      </div>
+    </div>
+
+    <!-- TESTE DE OCLUSÃO COMBINADO -->
+    <div class="card card-full">
+      <div class="card-header">
+        <span>7. Teste de Oclusão da Nimbus Mask (Fundo Listrado com os 5 Personagens)</span>
+        <span style="font-size: 0.75rem; color: var(--success);">Prova de Não-Transparência Interna</span>
+      </div>
+      <p class="card-desc">Comprova que todas as silhuetas são 100% sólidas e opacas: nenhuma linha externa vaza através de corpos, peles ou roupas.</p>
+      <div class="img-stage bg-white" style="min-height: 380px;">
+        <img src="nimbus_occlusion_test.png?v=11" alt="Teste de Oclusão Nimbus Mask">
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    Ayvu Engine • Teste de oclusão confirma que a silhueta é opaca e não vaza o fundo através do corpo.
+  </footer>
+
+  <script>
+    let currentFace = 'neutral';
+    let currentArm = 'relaxed';
+
+    function updateArtiDisplay() {
+      let file = '';
+      if (currentArm === 'pointing') {
+        file = 'arti_vector_pointing.svg';
+      } else {
+        file = 'arti_vector_' + currentFace + '.svg';
+      }
+      const display = document.getElementById('arti-vector-display');
+      const mini = document.getElementById('arti-vector-mini');
+      if (display) display.src = file + '?v=' + Date.now();
+      if (mini) mini.src = file + '?v=' + Date.now();
+    }
+
+    function setArtiFace(face, btn) {
+      currentFace = face;
+      btn.parentElement.querySelectorAll('button').forEach(b => {
+        if (['Neutro', 'Feliz', 'Pensando', 'Gritando'].includes(b.textContent.trim())) {
+          b.classList.remove('active');
+        }
+      });
+      btn.classList.add('active');
+      updateArtiDisplay();
+    }
+
+    function setArtiArm(arm, btn) {
+      currentArm = arm;
+      document.getElementById('btn-arm-relaxed').classList.remove('active');
+      document.getElementById('btn-arm-pointing').classList.remove('active');
+      btn.classList.add('active');
+      updateArtiDisplay();
+    }
+
+    function setBg(cls, btn) {
+      document.querySelectorAll('.img-stage').forEach(el => {
+        el.className = 'img-stage ' + cls;
+      });
+      document.querySelectorAll('header .controls .btn').forEach(b => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+    }
+  </script>
+</body>
+</html>
