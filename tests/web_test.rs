@@ -64,6 +64,20 @@ fn test_character_inspector_page_and_server_endpoints() {
     assert!(html_content.contains("poses-grid"));
     assert!(html_content.contains("groundline") || html_content.contains("GROUNDLINE"));
 
+    // Validações de autonomia visual e expurgo de referências legadas (#31)
+    assert!(
+        !html_content.to_lowercase().contains("comic chat"),
+        "site/character.html must not contain legacy 'Comic Chat' references"
+    );
+    assert!(
+        !html_content.to_lowercase().contains("jim woodring"),
+        "site/character.html must not contain legacy 'Jim Woodring' references"
+    );
+    assert!(
+        html_content.contains("Elenco Nativo") || html_content.contains("engine autônoma"),
+        "site/character.html should highlight native Ayvu identity"
+    );
+
     // Test server serving /character.html and /character API
     let handle = run_server_on_random_port().expect("server should start");
     let port = handle.port();

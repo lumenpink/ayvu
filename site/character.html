@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Ayvu — Inspetor de Personagens & Régua de Proporção</title>
-  <meta name="description" content="Inspetor visual de personagens, expressões e régua fixa de escala para a engine de tirinhas Ayvu (Microsoft Comic Chat).">
+  <meta name="description" content="Inspetor visual de personagens, expressões e régua fixa de escala para a engine autônoma de tirinhas Ayvu.">
   <link rel="canonical" href="https://ayvu.2lp.in/character.html">
 
   <style>
@@ -915,7 +915,7 @@
 
   <!-- Footer -->
   <footer>
-    Ayvu Comic Strip Engine & Character Inspector • Traço Jim Woodring (Microsoft Comic Chat 1996) • Criado por <a href="https://lumen.pink">Lumen Pink</a>.
+    Ayvu Engine & Inspetor de Personagens • Elenco Nativo • Desenvolvido por <a href="https://lumen.pink">Lumen Pink</a>.
   </footer>
 
   <!-- Scripts -->
@@ -1507,10 +1507,8 @@
         charactersList.forEach(c => {
           const opt = document.createElement('option');
           opt.value = c.id;
-          opt.textContent = `${c.name} — ${c.height} px (${c.description || 'Jim Woodring'})`;
-          if (c.id === 'arti') {
-            opt.textContent = `🧥 Arti — 396 px (Novo Personagem)`;
-          }
+          const roleDesc = c.description ? ` (${c.description})` : '';
+          opt.textContent = `${c.name} — ${c.height} px${roleDesc}`;
           charSelect.appendChild(opt);
         });
 
