@@ -1,92 +1,204 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 157 396" width="157" height="396" class="character-arti character-pose-shouting">
+  <!-- 1. CABELO POSTERIOR (Volume denso com mechas recortadas em linoleo) -->
   <g class="arti-hair-back">
-    <path d="M 56 50 C 44 80 42 120 46 150 C 50 160 56 160 58 145 C 56 120 58 85 64 60 Z" fill="#111111" stroke="#111111" stroke-width="1.5" />
-    <path d="M 100 50 C 112 80 114 120 110 150 C 106 160 100 160 98 145 C 100 120 98 85 92 60 Z" fill="#111111" stroke="#111111" stroke-width="1.5" />
+    <path d="M 54 48 C 42 75 38 115 42 148 C 46 160 54 162 58 146 C 54 122 56 85 64 58 Z" fill="#111111" stroke="#111111" stroke-width="1.8" />
+    <path d="M 102 48 C 114 75 118 115 114 148 C 110 160 102 162 98 146 C 102 122 100 85 92 58 Z" fill="#111111" stroke="#111111" stroke-width="1.8" />
+    <!-- Mechas soltas caindo nas costas com riscos brancos de linoleo -->
+    <path d="M 44 95 Q 40 125 45 145" fill="none" stroke="#ffffff" stroke-width="1.2" />
+    <path d="M 48 80 Q 45 110 49 135" fill="none" stroke="#ffffff" stroke-width="1.2" />
+    <path d="M 112 95 Q 116 125 111 145" fill="none" stroke="#ffffff" stroke-width="1.2" />
+    <path d="M 108 80 Q 111 110 107 135" fill="none" stroke="#ffffff" stroke-width="1.2" />
   </g>
 
+  <!-- 2. CALCA SARUEL RICA (Multiplos vincos de linoleo e drapeado caracteristico) -->
   <g class="arti-saruel">
-    <path d="M 48 230 L 108 230 L 112 280 L 110 355 L 90 355 L 86 310 Q 78 318 70 310 L 66 355 L 46 355 L 44 280 Z" fill="#111111" stroke="#111111" stroke-width="2.4" />
-    <path d="M 54 245 Q 64 275 78 308 Q 92 275 102 245" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" />
-    <path d="M 50 270 Q 60 295 72 312" fill="none" stroke="#ffffff" stroke-width="1.4" stroke-linecap="round" />
-    <path d="M 106 270 Q 96 295 84 312" fill="none" stroke="#ffffff" stroke-width="1.4" stroke-linecap="round" />
-    <path d="M 52 320 Q 58 340 64 350" fill="none" stroke="#ffffff" stroke-width="1.5" stroke-linecap="round" />
-    <path d="M 104 320 Q 98 340 92 350" fill="none" stroke="#ffffff" stroke-width="1.5" stroke-linecap="round" />
+    <!-- Silhueta da calca saruel larga de gancho baixo -->
+    <path d="M 46 230 L 110 230 L 114 280 L 112 355 L 88 355 L 84 310 Q 78 318 72 310 L 68 355 L 44 355 L 42 280 Z" fill="#111111" stroke="#111111" stroke-width="2.6" />
+    <!-- Trama densa de vincos brancos de linoleo na saruel -->
+    <path d="M 52 242 Q 65 275 78 308 Q 91 275 104 242" fill="none" stroke="#ffffff" stroke-width="2.0" stroke-linecap="round" />
+    <path d="M 48 255 Q 62 285 76 312" fill="none" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round" />
+    <path d="M 108 255 Q 94 285 80 312" fill="none" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round" />
+    <!-- Dobras transversais na coxa esquerda -->
+    <path d="M 46 270 Q 56 288 68 296" fill="none" stroke="#ffffff" stroke-width="1.4" stroke-linecap="round" />
+    <path d="M 45 285 Q 54 298 64 305" fill="none" stroke="#ffffff" stroke-width="1.4" stroke-linecap="round" />
+    <path d="M 45 300 Q 53 312 62 318" fill="none" stroke="#ffffff" stroke-width="1.4" stroke-linecap="round" />
+    <!-- Dobras transversais na coxa direita -->
+    <path d="M 110 270 Q 100 288 88 296" fill="none" stroke="#ffffff" stroke-width="1.4" stroke-linecap="round" />
+    <path d="M 111 285 Q 102 298 92 305" fill="none" stroke="#ffffff" stroke-width="1.4" stroke-linecap="round" />
+    <path d="M 111 300 Q 103 312 94 318" fill="none" stroke="#ffffff" stroke-width="1.4" stroke-linecap="round" />
+    <!-- Frunzelas sanfonadas nos tornozelos -->
+    <path d="M 50 322 Q 58 335 66 342" fill="none" stroke="#ffffff" stroke-width="1.5" stroke-linecap="round" />
+    <path d="M 48 335 Q 56 345 64 350" fill="none" stroke="#ffffff" stroke-width="1.5" stroke-linecap="round" />
+    <path d="M 47 348 Q 55 352 65 353" fill="none" stroke="#ffffff" stroke-width="1.3" stroke-linecap="round" />
+    <path d="M 106 322 Q 98 335 90 342" fill="none" stroke="#ffffff" stroke-width="1.5" stroke-linecap="round" />
+    <path d="M 108 335 Q 100 345 92 350" fill="none" stroke="#ffffff" stroke-width="1.5" stroke-linecap="round" />
+    <path d="M 109 348 Q 101 352 91 353" fill="none" stroke="#ffffff" stroke-width="1.3" stroke-linecap="round" />
   </g>
 
+  <!-- 3. BOTAS DE COURO COM DETALHES -->
   <g class="arti-boots">
-    <path d="M 46 355 L 66 355 L 68 382 L 72 388 L 72 392 L 44 392 L 44 382 Z" fill="#111111" stroke="#111111" stroke-width="2.0" />
-    <path d="M 48 386 L 68 386" stroke="#ffffff" stroke-width="1.0" />
-    <path d="M 90 355 L 110 355 L 112 382 L 114 388 L 114 392 L 86 392 L 86 382 Z" fill="#111111" stroke="#111111" stroke-width="2.0" />
-    <path d="M 88 386 L 108 386" stroke="#ffffff" stroke-width="1.0" />
+    <!-- Bota esquerda -->
+    <path d="M 44 355 L 68 355 L 70 382 L 74 388 L 74 394 L 42 394 L 42 382 Z" fill="#111111" stroke="#111111" stroke-width="2.2" />
+    <rect x="43" y="388" width="8" height="6" fill="#ffffff" stroke="#111111" stroke-width="1.0" /> <!-- Salto -->
+    <line x1="43" y1="386" x2="71" y2="386" stroke="#ffffff" stroke-width="1.4" /> <!-- Solado -->
+    <path d="M 48 362 Q 56 366 64 362 M 49 370 Q 57 374 65 370 M 50 378 Q 58 382 66 378" fill="none" stroke="#ffffff" stroke-width="1.2" stroke-linecap="round" /> <!-- Cadarcos -->
+    <!-- Bota direita -->
+    <path d="M 88 355 L 112 355 L 114 382 L 116 388 L 116 394 L 84 394 L 84 382 Z" fill="#111111" stroke="#111111" stroke-width="2.2" />
+    <rect x="106" y="388" width="8" height="6" fill="#ffffff" stroke="#111111" stroke-width="1.0" /> <!-- Salto -->
+    <line x1="85" y1="386" x2="115" y2="386" stroke="#ffffff" stroke-width="1.4" /> <!-- Solado -->
+    <path d="M 92 362 Q 100 366 108 362 M 91 370 Q 99 374 107 370 M 90 378 Q 98 382 106 378" fill="none" stroke="#ffffff" stroke-width="1.2" stroke-linecap="round" /> <!-- Cadarcos -->
   </g>
 
+  <!-- 4. SOBRETUDO PRETO RICO (Lapelas, bolsos, botoes, vincos de linoleo densos) -->
   <g class="arti-coat">
-    <path d="M 52 115 L 104 115 L 116 175 L 115 255 L 41 255 L 40 175 Z" fill="#111111" stroke="#111111" stroke-width="2.6" />
-    <path d="M 74 115 L 72 170 L 78 255" fill="none" stroke="#ffffff" stroke-width="1.8" />
-    <path d="M 58 135 Q 70 145 74 170" fill="none" stroke="#ffffff" stroke-width="1.4" />
-    <path d="M 98 135 Q 86 145 74 170" fill="none" stroke="#ffffff" stroke-width="1.4" />
-    <path d="M 48 190 Q 60 215 76 235" fill="none" stroke="#ffffff" stroke-width="1.5" />
-    <path d="M 108 190 Q 96 215 78 235" fill="none" stroke="#ffffff" stroke-width="1.5" />
-    <circle cx="75" cy="185" r="2.0" fill="#ffffff" />
-    <circle cx="76" cy="210" r="2.0" fill="#ffffff" />
-    <circle cx="77" cy="235" r="2.0" fill="#ffffff" />
+    <!-- Silhueta externa do sobretudo -->
+    <path d="M 50 114 L 106 114 L 118 175 L 116 260 L 40 260 L 38 175 Z" fill="#111111" stroke="#111111" stroke-width="2.8" />
+    <!-- Lapelas estruturadas do sobretudo -->
+    <path d="M 62 114 L 70 148 L 56 160 L 73 172" fill="none" stroke="#ffffff" stroke-width="1.8" />
+    <path d="M 94 114 L 86 148 L 100 160 L 83 172" fill="none" stroke="#ffffff" stroke-width="1.8" />
+    <!-- Abertura frontal e costura central -->
+    <line x1="78" y1="172" x2="78" y2="260" stroke="#ffffff" stroke-width="1.8" />
+    <!-- Botoes duplos de alfaiataria em nanquim -->
+    <circle cx="74" cy="185" r="2.2" fill="#ffffff" stroke="#111111" stroke-width="0.8" />
+    <circle cx="82" cy="185" r="2.2" fill="#ffffff" stroke="#111111" stroke-width="0.8" />
+    <circle cx="74" cy="210" r="2.2" fill="#ffffff" stroke="#111111" stroke-width="0.8" />
+    <circle cx="82" cy="210" r="2.2" fill="#ffffff" stroke="#111111" stroke-width="0.8" />
+    <circle cx="74" cy="235" r="2.2" fill="#ffffff" stroke="#111111" stroke-width="0.8" />
+    <circle cx="82" cy="235" r="2.2" fill="#ffffff" stroke="#111111" stroke-width="0.8" />
+    <!-- Bolso de peito embutido -->
+    <line x1="54" y1="155" x2="64" y2="153" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round" />
+    <!-- Bolsos laterais com aba -->
+    <path d="M 46 205 L 60 210 L 60 214 L 46 209 Z" fill="#ffffff" stroke="#111111" stroke-width="1.0" />
+    <path d="M 110 205 L 96 210 L 96 214 L 110 209 Z" fill="#ffffff" stroke="#111111" stroke-width="1.0" />
+    <!-- Trama rítmica de vincos de linóleo no sobretudo -->
+    <path d="M 54 135 Q 66 145 70 165" fill="none" stroke="#ffffff" stroke-width="1.5" />
+    <path d="M 102 135 Q 90 145 86 165" fill="none" stroke="#ffffff" stroke-width="1.5" />
+    <path d="M 46 175 Q 60 190 72 195" fill="none" stroke="#ffffff" stroke-width="1.5" />
+    <path d="M 110 175 Q 96 190 84 195" fill="none" stroke="#ffffff" stroke-width="1.5" />
+    <path d="M 44 195 Q 58 215 72 225" fill="none" stroke="#ffffff" stroke-width="1.6" />
+    <path d="M 112 195 Q 98 215 84 225" fill="none" stroke="#ffffff" stroke-width="1.6" />
+    <path d="M 43 220 Q 56 238 72 250" fill="none" stroke="#ffffff" stroke-width="1.6" />
+    <path d="M 113 220 Q 100 238 84 250" fill="none" stroke="#ffffff" stroke-width="1.6" />
+    <path d="M 42 240 Q 54 252 74 258" fill="none" stroke="#ffffff" stroke-width="1.6" />
+    <path d="M 114 240 Q 102 252 82 258" fill="none" stroke="#ffffff" stroke-width="1.6" />
+    <!-- Barra inferior com dobra de bainha -->
+    <line x1="41" y1="256" x2="115" y2="256" stroke="#ffffff" stroke-width="1.4" />
   </g>
 
+  <!-- 5. BRAÇO ESQUERDO RICO (Manga com volume e costuras de linóleo) -->
   <g class="arti-arm arti-arm-left">
-    <path d="M 48 116 L 36 128 L 34 185 L 44 225 L 54 220 L 46 185 L 48 135 Z" fill="#111111" stroke="#111111" stroke-width="2.2" />
-    <path d="M 38 150 Q 42 185 48 215" fill="none" stroke="#ffffff" stroke-width="1.2" />
-    <path d="M 44 225 C 43 234 47 240 52 240 C 55 240 56 235 54 220 Z" fill="#ffffff" stroke="#111111" stroke-width="1.6" />
+    <path d="M 50 116 L 34 128 L 32 185 L 44 225 L 54 220 L 46 185 L 48 135 Z" fill="#111111" stroke="#111111" stroke-width="2.4" />
+    <path d="M 46 126 Q 38 132 36 145" fill="none" stroke="#ffffff" stroke-width="1.6" />
+    <path d="M 42 148 Q 34 158 32 172" fill="none" stroke="#ffffff" stroke-width="1.4" />
+    <path d="M 42 178 Q 36 185 34 195" fill="none" stroke="#ffffff" stroke-width="1.4" />
+    <!-- Dobras sanfonadas de cotovelo -->
+    <path d="M 40 182 Q 44 188 48 186" fill="none" stroke="#ffffff" stroke-width="1.2" />
+    <path d="M 41 189 Q 45 194 49 192" fill="none" stroke="#ffffff" stroke-width="1.2" />
+    <path d="M 44 205 Q 48 215 50 220" fill="none" stroke="#ffffff" stroke-width="1.4" />
+    <!-- Punho e mão esquerda -->
+    <path d="M 44 220 L 54 225 L 52 228 L 42 223 Z" fill="#ffffff" stroke="#111111" stroke-width="1.0" />
+    <path d="M 43 224 C 42 234 46 240 51 240 C 54 240 55 235 53 224 Z" fill="#ffffff" stroke="#111111" stroke-width="1.6" />
+    <line x1="46" y1="228" x2="46" y2="236" stroke="#111111" stroke-width="0.8" />
+    <line x1="49" y1="228" x2="49" y2="236" stroke="#111111" stroke-width="0.8" />
   </g>
 
   
+  <!-- Braço direito com dobras pesadas de sobretudo e vinco de cotovelo -->
   <g id="arti-arm-right" class="arti-arm arti-arm-right">
-    <path d="M 108 116 L 120 128 L 122 185 L 112 225 L 102 220 L 110 185 L 108 135 Z" fill="#111111" stroke="#111111" stroke-width="2.2" />
-    <path d="M 118 150 Q 114 185 108 215" fill="none" stroke="#ffffff" stroke-width="1.2" />
-    <path d="M 104 222 C 103 234 107 240 112 240 C 115 240 116 235 114 222 Z" fill="#ffffff" stroke="#111111" stroke-width="1.6" />
+    <path d="M 106 116 L 122 128 L 124 185 L 112 225 L 102 220 L 110 185 L 106 135 Z" fill="#111111" stroke="#111111" stroke-width="2.4" />
+    <!-- Vincos de linoleo no ombro e braco -->
+    <path d="M 108 126 Q 116 132 118 145" fill="none" stroke="#ffffff" stroke-width="1.6" />
+    <path d="M 112 148 Q 120 158 122 172" fill="none" stroke="#ffffff" stroke-width="1.4" />
+    <path d="M 112 178 Q 118 185 120 195" fill="none" stroke="#ffffff" stroke-width="1.4" />
+    <!-- Dobras sanfonadas no cotovelo -->
+    <path d="M 114 182 Q 110 188 106 186" fill="none" stroke="#ffffff" stroke-width="1.2" />
+    <path d="M 113 189 Q 109 194 105 192" fill="none" stroke="#ffffff" stroke-width="1.2" />
+    <path d="M 110 205 Q 106 215 104 220" fill="none" stroke="#ffffff" stroke-width="1.4" />
+    <!-- Punho e mao com luva/dedos de nanquim -->
+    <path d="M 102 220 L 112 225 L 110 228 L 100 223 Z" fill="#ffffff" stroke="#111111" stroke-width="1.0" />
+    <path d="M 103 224 C 102 234 106 240 111 240 C 114 240 115 235 113 224 Z" fill="#ffffff" stroke="#111111" stroke-width="1.6" />
+    <line x1="106" y1="228" x2="106" y2="236" stroke="#111111" stroke-width="0.8" />
+    <line x1="109" y1="228" x2="109" y2="236" stroke="#111111" stroke-width="0.8" />
   </g>
 
 
+  <!-- 7. PESCOÇO E FONES CIRCUM-AURAIS DETALHADOS -->
   <g class="arti-neck-headphones">
-    <path d="M 54 94 Q 78 112 102 94" fill="none" stroke="#111111" stroke-width="4.0" stroke-linecap="round" />
-    <path d="M 56 94 Q 78 110 100 94" fill="none" stroke="#ffffff" stroke-width="1.5" />
-    <rect x="50" y="88" width="12" height="18" rx="4" fill="#111111" stroke="#ffffff" stroke-width="1.2" />
-    <rect x="94" y="88" width="12" height="18" rx="4" fill="#111111" stroke="#ffffff" stroke-width="1.2" />
+    <!-- Arco almofadado do fone -->
+    <path d="M 52 92 Q 78 114 104 92" fill="none" stroke="#111111" stroke-width="5.0" stroke-linecap="round" />
+    <path d="M 54 92 Q 78 112 102 92" fill="none" stroke="#ffffff" stroke-width="1.8" />
+    <path d="M 62 102 Q 78 114 94 102" fill="none" stroke="#ffffff" stroke-width="1.0" />
+    <!-- Concha esquerda do fone com detalhes de almofada e articulação -->
+    <rect x="48" y="84" width="14" height="22" rx="5" fill="#111111" stroke="#ffffff" stroke-width="1.4" />
+    <rect x="51" y="87" width="8" height="16" rx="3" fill="#ffffff" stroke="#111111" stroke-width="0.8" />
+    <circle cx="55" cy="95" r="2" fill="#111111" />
+    <!-- Concha direita do fone -->
+    <rect x="94" y="84" width="14" height="22" rx="5" fill="#111111" stroke="#ffffff" stroke-width="1.4" />
+    <rect x="97" y="87" width="8" height="16" rx="3" fill="#ffffff" stroke="#111111" stroke-width="0.8" />
+    <circle cx="101" cy="95" r="2" fill="#111111" />
   </g>
 
+  <!-- 8. CABEÇA E MANDÍBULA BASE -->
   <g class="arti-head-base">
-    <path d="M 60 52 C 58 72 64 88 78 89 C 92 88 98 72 96 52 C 96 36 88 28 78 28 C 68 28 60 36 60 52 Z" fill="#ffffff" stroke="#111111" stroke-width="2.2" />
-    <path d="M 77 56 L 78 68 L 81 68" fill="none" stroke="#111111" stroke-width="1.8" stroke-linecap="round" />
+    <path d="M 58 50 C 56 72 62 88 78 89 C 94 88 100 72 98 50 C 98 34 88 26 78 26 C 68 26 58 34 58 50 Z" fill="#ffffff" stroke="#111111" stroke-width="2.4" />
+    <!-- Orelhas anatômicas -->
+    <path d="M 58 54 C 55 58 55 68 59 72" fill="#ffffff" stroke="#111111" stroke-width="1.6" />
+    <path d="M 98 54 C 101 58 101 68 97 72" fill="#ffffff" stroke="#111111" stroke-width="1.6" />
   </g>
 
+  <!-- 9. SUBCAMADA DE EXPRESSÃO FACIAL -->
   <g class="arti-expression-layer">
     
-    <!-- Boca aberta em O de exclamacao -->
-    <ellipse cx="78" cy="76" rx="4.5" ry="6.5" fill="#111111" stroke="#111111" stroke-width="1.5" />
-    <path d="M 75 73 Q 78 71 81 73" fill="none" stroke="#ffffff" stroke-width="1.0" /> <!-- Dentes -->
-    <!-- Sobrancelhas franzidas enfaticas -->
-    <path d="M 65 48 L 73 45" stroke="#111111" stroke-width="2.4" stroke-linecap="round" />
-    <path d="M 83 45 L 91 48" stroke="#111111" stroke-width="2.4" stroke-linecap="round" />
-    <!-- Olhos bem abertos -->
-    <circle cx="69" cy="56" r="2.5" fill="#111111" />
-    <circle cx="87" cy="56" r="2.5" fill="#111111" />
+    <!-- Olhos arregalados enfaticos -->
+    <circle cx="69" cy="56" r="2.8" fill="#111111" />
+    <circle cx="70" cy="55" r="1.0" fill="#ffffff" />
+    <circle cx="87" cy="56" r="2.8" fill="#111111" />
+    <circle cx="88" cy="55" r="1.0" fill="#ffffff" />
+    <!-- Sobrancelhas franzidas enfaticas em V -->
+    <path d="M 63 48 L 75 44" stroke="#111111" stroke-width="2.8" stroke-linecap="round" />
+    <path d="M 81 44 L 93 48" stroke="#111111" stroke-width="2.8" stroke-linecap="round" />
+    <line x1="77" y1="43" x2="77" y2="47" stroke="#111111" stroke-width="1.5" />
+    <!-- Nariz com narinas dilatadas -->
+    <path d="M 77 54 L 78 67 L 81 67" fill="none" stroke="#111111" stroke-width="2.0" stroke-linecap="round" />
+    <path d="M 73 66 Q 75 68 77 67" fill="none" stroke="#111111" stroke-width="1.4" />
+    <!-- Boca aberta em O de exclamacao com dentes aparentes -->
+    <ellipse cx="78" cy="76" rx="5.5" ry="7.5" fill="#111111" stroke="#111111" stroke-width="1.6" />
+    <path d="M 74 72 Q 78 70 82 72" fill="none" stroke="#ffffff" stroke-width="1.4" stroke-linecap="round" />
+    <path d="M 75 80 Q 78 81 81 80" fill="none" stroke="#ffffff" stroke-width="1.2" stroke-linecap="round" />
 
   </g>
 
+  <!-- 10. ÓCULOS DE GRAU REDONDOS CLÁSSICOS -->
   <g class="arti-glasses">
-    <circle cx="69" cy="56" r="8.5" fill="none" stroke="#111111" stroke-width="2.2" />
-    <circle cx="87" cy="56" r="8.5" fill="none" stroke="#111111" stroke-width="2.2" />
-    <path d="M 77.5 54 Q 78 52 78.5 54" fill="none" stroke="#111111" stroke-width="2.0" />
-    <line x1="60.5" y1="55" x2="58" y2="53" stroke="#111111" stroke-width="2.0" />
-    <line x1="95.5" y1="55" x2="98" y2="53" stroke="#111111" stroke-width="2.0" />
-    <path d="M 64 51 L 67 49" stroke="#ffffff" stroke-width="1.4" stroke-linecap="round" />
-    <path d="M 82 51 L 85 49" stroke="#ffffff" stroke-width="1.4" stroke-linecap="round" />
+    <!-- Aro esquerdo grosso -->
+    <circle cx="69" cy="56" r="9.0" fill="none" stroke="#111111" stroke-width="2.4" />
+    <!-- Aro direito grosso -->
+    <circle cx="87" cy="56" r="9.0" fill="none" stroke="#111111" stroke-width="2.4" />
+    <!-- Ponte anatômica curva -->
+    <path d="M 78 54 Q 78 51 78 54" fill="none" stroke="#111111" stroke-width="2.4" stroke-linecap="round" />
+    <line x1="77.5" y1="54" x2="78.5" y2="54" stroke="#111111" stroke-width="2.4" />
+    <!-- Hastes laterais conectadas às têmporas -->
+    <line x1="60" y1="55" x2="56" y2="53" stroke="#111111" stroke-width="2.2" />
+    <line x1="96" y1="55" x2="100" y2="53" stroke="#111111" stroke-width="2.2" />
+    <!-- Brilhos geométricos brancos nas lentes -->
+    <polygon points="64,49 67,49 63,55 62,55" fill="#ffffff" />
+    <polygon points="82,49 85,49 81,55 80,55" fill="#ffffff" />
   </g>
 
+  <!-- 11. CABELO ANTERIOR COM MECHAS E TEXTURA -->
   <g class="arti-hair-front">
-    <path d="M 58 48 C 62 34 72 27 78 27 C 84 27 94 34 98 48 C 96 38 90 32 78 32 C 66 32 60 38 58 48 Z" fill="#111111" stroke="#111111" stroke-width="1.8" />
-    <path d="M 59 46 Q 57 65 60 82 Q 62 70 63 54" fill="#111111" stroke="#111111" stroke-width="1.0" />
-    <path d="M 97 46 Q 99 65 96 82 Q 94 70 93 54" fill="#111111" stroke="#111111" stroke-width="1.0" />
-    <path d="M 68 32 Q 74 38 76 34" fill="none" stroke="#ffffff" stroke-width="1.0" />
-    <path d="M 88 32 Q 82 38 80 34" fill="none" stroke="#ffffff" stroke-width="1.0" />
+    <!-- Cabelo partido ao meio com mechas pontiagudas -->
+    <path d="M 56 46 C 60 32 70 25 78 25 C 86 25 96 32 100 46 C 96 36 90 30 78 30 C 66 30 60 36 56 46 Z" fill="#111111" stroke="#111111" stroke-width="2.0" />
+    <!-- Mecha lateral esquerda caindo no rosto -->
+    <path d="M 57 44 Q 55 65 59 84 Q 61 72 62 54" fill="#111111" stroke="#111111" stroke-width="1.4" />
+    <path d="M 58 52 Q 57 70 60 80" fill="none" stroke="#ffffff" stroke-width="1.0" />
+    <!-- Mecha lateral direita caindo no rosto -->
+    <path d="M 99 44 Q 101 65 97 84 Q 95 72 94 54" fill="#111111" stroke="#111111" stroke-width="1.4" />
+    <path d="M 98 52 Q 99 70 96 80" fill="none" stroke="#ffffff" stroke-width="1.0" />
+    <!-- Estrias de brilho de linóleo no topo da cabeça -->
+    <path d="M 66 30 Q 72 38 75 32" fill="none" stroke="#ffffff" stroke-width="1.2" />
+    <path d="M 90 30 Q 84 38 81 32" fill="none" stroke="#ffffff" stroke-width="1.2" />
+    <path d="M 70 27 Q 76 33 77 28" fill="none" stroke="#ffffff" stroke-width="1.0" />
+    <path d="M 86 27 Q 80 33 79 28" fill="none" stroke="#ffffff" stroke-width="1.0" />
   </g>
 </svg>

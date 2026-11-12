@@ -10,6 +10,10 @@
 *.tmp
 *.log
 .DS_Store
+scratch/
+site/preview/*_test*.png
+site/preview/*_zoom.png
+site/preview/billi_new_face.png
 
 # Metadados de agentes locais
 .antigravity/
