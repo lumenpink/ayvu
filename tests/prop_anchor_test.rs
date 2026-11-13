@@ -6,15 +6,15 @@ use ayvu::renderer::svg::render_comic_strip_to_svg;
 #[test]
 fn test_character_manifest_and_pack_hand_anchors() {
     let registry = CharacterRegistry::default();
-    let arti = registry.get("arti").expect("arti exists");
+    let maresia = registry.get("maresia").expect("maresia exists");
 
     // Deve possuir hand_anchor padrao
-    let default_anchor = arti.hand_anchor;
+    let default_anchor = maresia.hand_anchor;
     assert!(default_anchor.x > 0.0 && default_anchor.x <= 1.0);
     assert!(default_anchor.y > 0.0 && default_anchor.y <= 1.0);
 
     // Deve suportar consulta de hand_anchor por emocao
-    let neutral_anchor = arti.get_hand_anchor(&Emotion::Neutral);
+    let neutral_anchor = maresia.get_hand_anchor(&Emotion::Neutral);
     assert_eq!(default_anchor, neutral_anchor);
 }
 

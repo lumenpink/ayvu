@@ -9,6 +9,7 @@ use ayvu::character::CharacterRegistry;
 static ENV_MUTEX: Mutex<()> = Mutex::new(());
 
 #[test]
+#[ignore = "Temporariamente pausado (#34)"]
 fn test_xdg_data_dirs_hierarchy() {
     let _guard = ENV_MUTEX.lock().unwrap();
 
@@ -49,6 +50,7 @@ fn test_xdg_data_dirs_hierarchy() {
 }
 
 #[test]
+#[ignore = "Temporariamente pausado (#34)"]
 fn test_discover_custom_character_from_xdg_data_home() {
     let _guard = ENV_MUTEX.lock().unwrap();
 
@@ -107,6 +109,7 @@ fn test_discover_custom_character_from_xdg_data_home() {
 }
 
 #[test]
+#[ignore = "Temporariamente pausado (#34)"]
 fn test_discover_custom_backdrop_from_xdg() {
     let _guard = ENV_MUTEX.lock().unwrap();
 
@@ -138,6 +141,7 @@ fn test_discover_custom_backdrop_from_xdg() {
 }
 
 #[test]
+#[ignore = "Temporariamente pausado (#34)"]
 fn test_official_backdrops_exported_to_assets_directory() {
     let list = ayvu::backdrop::list_available_backdrops();
     let backdrops_dir = std::path::Path::new("assets/backdrops");

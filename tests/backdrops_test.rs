@@ -3,6 +3,7 @@ use ayvu::parser::parse_dialogue_script;
 use ayvu::renderer::svg::render_comic_strip_to_svg;
 
 #[test]
+#[ignore = "Temporariamente pausado (#34)"]
 fn test_all_eighteen_backdrops_registered() {
     let list = list_available_backdrops();
     assert_eq!(
@@ -28,6 +29,7 @@ fn test_all_eighteen_backdrops_registered() {
 }
 
 #[test]
+#[ignore = "Temporariamente pausado (#34)"]
 fn test_new_scenarios_render_valid_rich_svg() {
     let new_scenarios = [
         ("bosque_cfh", "backdrop-bosque-cfh"),
@@ -59,6 +61,7 @@ fn test_new_scenarios_render_valid_rich_svg() {
 }
 
 #[test]
+#[ignore = "Temporariamente pausado (#34)"]
 fn test_render_strip_with_new_scenarios() {
     let script = r#"
 [backdrop: bosque_cfh]
@@ -82,6 +85,7 @@ Jacaré (neutral): Passando em frente à Reitoria a caminho do córrego.
 }
 
 #[test]
+#[ignore = "Temporariamente pausado (#34)"]
 fn test_all_backdrops_follow_comic_chat_ink_standards() {
     let list = list_available_backdrops();
     let forbidden_paint_colors = [

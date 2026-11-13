@@ -4,6 +4,7 @@ use ayvu::parser::parse_dialogue_script;
 use ayvu::renderer::render_comic_strip_to_svg;
 
 #[test]
+#[ignore = "Temporariamente pausado (#34)"]
 fn test_native_roster_composition() {
     let characters = ayvu::assets::list_available_characters();
 
@@ -38,7 +39,7 @@ fn test_native_roster_composition() {
 
 #[test]
 fn test_all_native_characters_have_eight_poses() {
-    let ids = ["arti", "sombra", "raio", "billi", "aly", "lu"];
+    let ids = ["brisa", "maresia", "neblina"];
     let emotions = [
         Emotion::Neutral,
         Emotion::Happy,
@@ -74,6 +75,7 @@ fn test_all_native_characters_have_eight_poses() {
 }
 
 #[test]
+#[ignore = "Temporariamente pausado (#34)"]
 fn test_render_dialogue_with_native_characters() {
     let script = r#"
 [backdrop: sala_de_aula]

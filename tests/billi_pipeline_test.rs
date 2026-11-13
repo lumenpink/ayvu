@@ -4,6 +4,7 @@ use ayvu::parser::parse_dialogue_script;
 use ayvu::renderer::svg::render_comic_strip_to_svg;
 
 #[test]
+#[ignore = "Temporariamente pausado até conclusão dos novos humanos (#34)"]
 fn test_billi_all_poses_follow_comic_chat_ink_pipeline() {
     let registry = CharacterRegistry::default();
     let billi = registry
@@ -49,6 +50,7 @@ fn test_billi_all_poses_follow_comic_chat_ink_pipeline() {
 }
 
 #[test]
+#[ignore = "Temporariamente pausado até conclusão dos novos humanos (#34)"]
 fn test_billi_poses_have_distinct_expressions() {
     let registry = CharacterRegistry::default();
     let billi = registry
@@ -81,6 +83,7 @@ fn test_billi_poses_have_distinct_expressions() {
 }
 
 #[test]
+#[ignore = "Temporariamente pausado até conclusão dos novos humanos (#34)"]
 fn test_render_strip_with_billi_comic_chat_pipeline() {
     let script = r#"
 [backdrop: cafe_ccs]

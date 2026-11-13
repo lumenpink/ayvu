@@ -1,754 +1,278 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Ayvu • Inspeção de Assets em Nanquim 1-bit (Preview)</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ayvu • Trio Antropomórfico (Maresia, Neblina & Brisa) & HU da UFSC</title>
   <style>
     :root {
-      --bg: #0f1117;
-      --card-bg: #181b23;
-      --border: #282d3d;
-      --text: #e1e4ea;
-      --text-muted: #8b949e;
-      --accent: #58a6ff;
-      --success: #3fb950;
+      --bg: #0b0f19;
+      --card-bg: #151d2f;
+      --border: #223049;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent-blue: #38bdf8;
+      --accent-green: #34d399;
+      --accent-purple: #a78bfa;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       background: var(--bg);
       color: var(--text);
-      padding: 24px;
       line-height: 1.5;
+      padding: 2rem 1.5rem;
     }
+    .container { max-width: 1100px; margin: 0 auto; }
     header {
-      max-width: 1400px;
-      margin: 0 auto 24px;
-      padding-bottom: 16px;
+      margin-bottom: 2.5rem;
       border-bottom: 1px solid var(--border);
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 16px;
+      padding-bottom: 1.5rem;
     }
-    h1 { font-size: 1.5rem; font-weight: 700; color: #fff; }
-    .status-badge {
-      font-size: 0.8rem;
+    .badge {
+      display: inline-block;
       padding: 4px 10px;
-      border-radius: 12px;
-      background: rgba(63, 185, 80, 0.15);
-      color: var(--success);
-      border: 1px solid rgba(63, 185, 80, 0.3);
-      font-weight: 600;
-    }
-    .controls {
-      display: flex;
-      gap: 10px;
-      align-items: center;
-    }
-    .btn {
-      background: #21262d;
-      border: 1px solid var(--border);
-      color: var(--text);
-      padding: 6px 12px;
-      border-radius: 6px;
-      cursor: pointer;
-      font-size: 0.85rem;
-      transition: background 0.15s, border-color 0.15s;
-    }
-    .btn:hover, .btn.active {
-      background: #30363d;
-      border-color: var(--accent);
+      font-size: 0.75rem;
+      font-weight: 700;
+      border-radius: 4px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 0.75rem;
+      background: #0284c7;
       color: #fff;
     }
-    .container {
-      max-width: 1400px;
-      margin: 0 auto;
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-      gap: 20px;
+    h1 { font-size: 1.8rem; font-weight: 800; color: #fff; margin-bottom: 0.5rem; }
+    p.lead { color: var(--muted); font-size: 1rem; max-width: 800px; }
+    
+    .section-title {
+      font-size: 1.3rem;
+      font-weight: 700;
+      color: #fff;
+      margin: 2.5rem 0 1rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
     }
-    .card {
+
+    /* Cards de Personagem */
+    .char-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 1.5rem;
+    }
+    .char-card {
       background: var(--card-bg);
       border: 1px solid var(--border);
       border-radius: 10px;
-      overflow: hidden;
+      padding: 1.25rem;
       display: flex;
       flex-direction: column;
     }
-    .card-header {
-      padding: 12px 16px;
-      border-bottom: 1px solid var(--border);
-      font-weight: 600;
-      font-size: 0.95rem;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
+    .char-card h3 {
+      font-size: 1.15rem;
+      margin-bottom: 0.25rem;
     }
-    .card-desc {
+    .char-meta {
       font-size: 0.8rem;
-      color: var(--text-muted);
-      padding: 8px 16px;
+      color: var(--muted);
+      margin-bottom: 1rem;
     }
-    .img-stage {
-      flex: 1;
-      min-height: 420px;
+
+    /* Caixa com Fundo Colorido para Teste de Vazamento */
+    .leak-test-box {
+      border-radius: 8px;
+      padding: 1.5rem 1rem;
       display: flex;
-      align-items: center;
       justify-content: center;
-      padding: 16px;
+      align-items: flex-end;
+      min-height: 380px;
       position: relative;
-      transition: background 0.2s;
+      transition: background-color 0.2s ease;
+      background-color: #ff007f; /* Magenta Elétrico por padrão para teste estrito */
     }
-    .bg-checker {
-      background-color: #e5e5e5;
-      background-image: linear-gradient(45deg, #ccc 25%, transparent 25%),
-                        linear-gradient(-45deg, #ccc 25%, transparent 25%),
-                        linear-gradient(45deg, transparent 75%, #ccc 75%),
-                        linear-gradient(-45deg, transparent 75%, #ccc 75%);
-      background-size: 20px 20px;
-      background-position: 0 0, 0 10px, 10px -10px, -10px 0px;
-    }
-    .bg-white { background: #ffffff; }
-    .bg-black { background: #111111; }
-    .bg-stripes {
-      background: repeating-linear-gradient(
-        45deg,
-        #f87171,
-        #f87171 12px,
-        #60a5fa 12px,
-        #60a5fa 24px
-      );
-    }
-    .img-stage img {
-      max-height: 400px;
-      max-width: 100%;
-      object-fit: contain;
-      image-rendering: pixelated;
-      image-rendering: crisp-edges;
-      filter: drop-shadow(0 4px 12px rgba(0,0,0,0.25));
-    }
-    .card-full {
-      grid-column: 1 / -1;
-    }
-    .card-full .img-stage {
-      min-height: 460px;
-    }
-    .card-full img {
-      max-height: 540px;
-      width: 100%;
-    }
-    .split-stage {
-      display: flex;
-      gap: 20px;
-      justify-content: center;
-      align-items: center;
-      padding: 20px;
-    }
-    .split-col {
-      text-align: center;
-    }
-    .split-col img {
-      max-height: 380px;
-      border-radius: 6px;
-    }
-    .split-col span {
+    .leak-test-box img {
+      max-height: 340px;
+      width: auto;
       display: block;
-      margin-top: 8px;
-      font-size: 0.8rem;
-      color: var(--text-muted);
+      filter: drop-shadow(0 4px 12px rgba(0,0,0,0.3));
     }
-    footer {
-      max-width: 1400px;
-      margin: 32px auto 0;
-      text-align: center;
-      color: var(--text-muted);
+    
+    /* Controles de Fundo de Teste */
+    .color-swatches {
+      display: flex;
+      gap: 0.5rem;
+      margin-top: 0.75rem;
+      align-items: center;
+    }
+    .color-swatches span { font-size: 0.75rem; color: var(--muted); }
+    .swatch-btn {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: 2px solid #fff;
+      cursor: pointer;
+      outline: none;
+    }
+
+    .char-desc {
+      margin-top: 1rem;
       font-size: 0.85rem;
+      color: #cbd5e1;
+      line-height: 1.4;
+      flex-grow: 1;
+    }
+
+    /* Cenários e Composições */
+    .hero-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.25rem;
+      margin-bottom: 1.5rem;
+    }
+    .hero-card img {
+      width: 100%;
+      height: auto;
+      display: block;
+      border-radius: 6px;
+      background: #000;
+    }
+
+    /* Tirinha */
+    .strip-card {
+      background: #ffffff;
+      border-radius: 10px;
+      padding: 1rem;
+      border: 1px solid var(--border);
+    }
+    .strip-card img {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    footer {
+      margin-top: 4rem;
+      padding-top: 1.5rem;
+      border-top: 1px solid var(--border);
+      font-size: 0.85rem;
+      color: var(--muted);
     }
   </style>
 </head>
 <body>
-  <header>
-    <div>
-      <h1>Ayvu • Galeria de Homologação de Assets (1-bit Estrito)</h1>
-      <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 4px;">
-        Pipeline de nanquim e nimbus mask opaca (0 ou 255 puro, sem tons de cinza intermediários).
+  <div class="container">
+    <header>
+      <div class="badge">Elenco Antropomórfico Canônico • Graphic Novel Noir</div>
+      <h1>Maresia, Neblina & Brisa • Hospital Universitário da UFSC</h1>
+      <p class="lead">
+        Catálogo oficial focado no trio de mascotes antropomórficos universitários da UFSC e na fachada real do HU em estilo chiaroscuro geométrico (Frank Miller / Mazzucchelli).
       </p>
-    </div>
-    <div style="display: flex; gap: 12px; align-items: center;">
-      <span class="status-badge">Elenco Completo Homologado (Com Aly)</span>
-      <div class="controls">
-        <span style="font-size: 0.8rem; color: var(--text-muted);">Testar Oclusão:</span>
-        <button class="btn active" onclick="setBg('bg-checker', this)">Xadrez</button>
-        <button class="btn" onclick="setBg('bg-white', this)">Branco</button>
-        <button class="btn" onclick="setBg('bg-black', this)">Preto</button>
-        <button class="btn" onclick="setBg('bg-stripes', this)">Listrado</button>
-      </div>
-    </div>
-  </header>
+    </header>
 
-  
-  <!-- SEÇÃO DE REFINO COMPLETA: ARTI (SARUEL), BRISA (HUMANÓIDE), ALY E BILLI (ROSTOS DETALHADOS) -->
-  <section class="hero" style="background: #0f172a; border-color: #10b981; margin-bottom: 2rem;">
-    <div style="display: inline-block; padding: 4px 10px; background: #059669; color: #fff; font-size: 0.75rem; font-weight: 700; border-radius: 4px; text-transform: uppercase; margin-bottom: 0.5rem;">
-      Novas Correções de Anatomia & Rosto Concluídas
-    </div>
-    <h2 style="margin: 0 0 0.5rem 0; font-size: 1.4rem; color: #f8fafc;">Refino Definitivo: Saruel do Arti, Brisa Humanóide e Rostos Detalhados</h2>
-    <p style="color: #94a3b8; font-size: 0.9rem; margin-bottom: 1.5rem;">
-      ✓ <strong>Arti:</strong> Calças saruel com gancho rebaixado e dobras volumosas restauradas, mantendo o rosto doce e o sobretudo.<br/>
-      ✓ <strong>Brisa:</strong> Corpo humanoide proporcional e esguio (~1:3 de largura/altura, não rechonchuda), mantendo cabeça de capivara e blusão Villarrenal.<br/>
-      ✓ <strong>Aly:</strong> Rosto trabalhado em bico-de-pena com ponte nasal, narinas e sorriso aberto com dentes, preservando o corpo curvilíneo valorizado.<br/>
-      ✓ <strong>Billi:</strong> Nariz com traço contínuo e conjunto completo de piercings faciais em alto contraste.
+    <!-- 1. INSPEÇÃO ANTI-VAZAMENTO -->
+    <h2 class="section-title">🧪 1. Inspeção Individual com Fundo de Detecção de Vazamento</h2>
+    <p style="color: var(--muted); font-size: 0.9rem; margin-bottom: 1rem;">
+      O fundo magenta vivo (<code style="color: #ff007f;">#ff007f</code>) comprova que a máscara convexa branca opaca (<code>.silhouette</code>) veda completamente o interior dos personagens, garantindo que nenhum pixel do fundo escuro vaze nos detalhes faciais ou roupas.
     </p>
 
-    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1.5rem;">
-      
-      <!-- Card Arti Saruel -->
-      <div style="background: #1e293b; border: 1px solid #334155; border-radius: 8px; padding: 1rem;">
-        <h3 style="color: #38bdf8; font-size: 1.05rem; margin-top: 0;">Arti • Calças Saruel Restauradas</h3>
-        <p style="font-size: 0.8rem; color: #94a3b8;">Gancho baixo, pregas volumosas e botas tratoradas sobre casaco longo:</p>
-        <div style="text-align: center; background: #ffffff; border-radius: 6px; padding: 1rem;">
-          <img src="arti_sarouel_noir.svg?v=8" style="height: 290px; display: block; margin: 0 auto;" alt="Arti Saruel"/>
+    <div class="char-grid">
+      <!-- MARESIA -->
+      <div class="char-card">
+        <h3 style="color: var(--accent-blue);">Maresia</h3>
+        <div class="char-meta">Tubarão da AAAMED-UFSC • 1,85 m (423 pt)</div>
+        <div class="leak-test-box" id="box-maresia">
+          <img src="maresia_noir.svg?v=9" alt="Maresia Noir" />
         </div>
-        <div style="margin-top: 0.75rem; font-size: 0.8rem; color: #cbd5e1;">
-          ✓ Calças saruel autênticas de cavalo baixo<br/>
-          ✓ Rosto amigável, sorridente e acolhedor<br/>
-          ✓ Óculos redondos e fones no pescoço
+        <div class="color-swatches">
+          <span>Testar Fundo:</span>
+          <button class="swatch-btn" style="background: #ff007f;" onclick="setBg('box-maresia', '#ff007f')" title="Magenta"></button>
+          <button class="swatch-btn" style="background: #00e5ff;" onclick="setBg('box-maresia', '#00e5ff')" title="Ciano"></button>
+          <button class="swatch-btn" style="background: #eab308;" onclick="setBg('box-maresia', '#eab308')" title="Amarelo"></button>
+          <button class="swatch-btn" style="background: #1e293b;" onclick="setBg('box-maresia', '#1e293b')" title="Escuro"></button>
+          <button class="swatch-btn" style="background: #ffffff;" onclick="setBg('box-maresia', '#ffffff')" title="Branco"></button>
         </div>
-      </div>
-
-      <!-- Card Brisa Humanóide -->
-      <div style="background: #1e293b; border: 1px solid #334155; border-radius: 8px; padding: 1rem;">
-        <h3 style="color: #a78bfa; font-size: 1.05rem; margin-top: 0;">Brisa • Proporção Humanoide</h3>
-        <p style="font-size: 0.8rem; color: #94a3b8;">Corpo bípede proporcional e gracioso (sem o volume esférico excessivo):</p>
-        <div style="display: flex; gap: 0.5rem; justify-content: center; align-items: flex-end; background: #ffffff; border-radius: 6px; padding: 1rem;">
-          <div style="text-align: center;">
-            <span style="font-size: 0.65rem; color: #64748b;">Anterior (rechonchuda)</span>
-            <img src="brisa_villarrenal_noir.svg?v=8" style="height: 240px; display: block; margin: 0.5rem auto 0;" alt="Brisa Gordinha"/>
-          </div>
-          <div style="text-align: center; border-left: 1px dashed #cbd5e1; padding-left: 0.5rem;">
-            <span style="font-size: 0.65rem; color: #7c3aed; font-weight: 700;">Nova (Humanoide)</span>
-            <img src="brisa_humanoid_noir.svg?v=8" style="height: 240px; display: block; margin: 0.5rem auto 0;" alt="Brisa Humanoide"/>
-          </div>
-        </div>
-        <div style="margin-top: 0.75rem; font-size: 0.8rem; color: #cbd5e1;">
-          ✓ Silhueta bípede feminina esguia (proporção ~1:3)<br/>
-          ✓ Inscrição Villarrenal nítida no blusão e saia<br/>
-          ✓ Focinho característico e orelhas de capivara
+        <div class="char-desc">
+          Mascote atlético e musculoso da Associação Atlética Acadêmica da Medicina da UFSC. Camiseta com letreiro <strong>AAAMED-UFSC</strong> em negativo branco e traço geométrico afiado.
         </div>
       </div>
 
-      <!-- Card Aly Rosto Detalhado -->
-      <div style="background: #1e293b; border: 1px solid #334155; border-radius: 8px; padding: 1rem;">
-        <h3 style="color: #f472b6; font-size: 1.05rem; margin-top: 0;">Aly • Rosto em Bico-de-Pena</h3>
-        <p style="font-size: 0.8rem; color: #94a3b8;">Ponte nasal esculpida, dentes no sorriso e olhos amendoados:</p>
-        <div style="text-align: center; background: #ffffff; border-radius: 6px; padding: 1rem;">
-          <img src="aly_detailed_v2_noir.svg?v=8" style="height: 260px; display: block; margin: 0 auto;" alt="Aly Detalhada"/>
+      <!-- BRISA -->
+      <div class="char-card">
+        <h3 style="color: var(--accent-purple);">Brisa</h3>
+        <div class="char-meta">Capivara da Villarrenal • 1,40 m (320 pt)</div>
+        <div class="leak-test-box" id="box-brisa">
+          <img src="brisa_noir.svg?v=9" alt="Brisa Noir" />
         </div>
-        <div style="margin-top: 0.75rem; font-size: 0.8rem; color: #cbd5e1;">
-          ✓ Nariz tridimensional desenhado a nanquim<br/>
-          ✓ Sorriso aberto mostrando dentes superiores<br/>
-          ✓ Silhueta graciosa com cintura sutilmente valorizada
+        <div class="color-swatches">
+          <span>Testar Fundo:</span>
+          <button class="swatch-btn" style="background: #ff007f;" onclick="setBg('box-brisa', '#ff007f')" title="Magenta"></button>
+          <button class="swatch-btn" style="background: #00e5ff;" onclick="setBg('box-brisa', '#00e5ff')" title="Ciano"></button>
+          <button class="swatch-btn" style="background: #eab308;" onclick="setBg('box-brisa', '#eab308')" title="Amarelo"></button>
+          <button class="swatch-btn" style="background: #1e293b;" onclick="setBg('box-brisa', '#1e293b')" title="Escuro"></button>
+          <button class="swatch-btn" style="background: #ffffff;" onclick="setBg('box-brisa', '#ffffff')" title="Branco"></button>
         </div>
-      </div>
-
-      <!-- Card Billi Bico-de-Pena -->
-      <div style="background: #1e293b; border: 1px solid #334155; border-radius: 8px; padding: 1rem;">
-        <h3 style="color: #34d399; font-size: 1.05rem; margin-top: 0;">Billi • Piercings & Nariz Nítidos</h3>
-        <p style="font-size: 0.8rem; color: #94a3b8;">Nanquim detalhado com piercings metálicos completos e nariz definido:</p>
-        <div style="text-align: center; background: #ffffff; border-radius: 6px; padding: 1rem;">
-          <img src="billi_detailed_ink_noir.svg?v=8" style="height: 290px; display: block; margin: 0 auto;" alt="Billi Detalhada"/>
-        </div>
-        <div style="margin-top: 0.75rem; font-size: 0.8rem; color: #cbd5e1;">
-          ✓ Bridge piercing metálico entre os olhos<br/>
-          ✓ Nariz com traço contínuo e narina marcada<br/>
-          ✓ Blazer estruturado e postura canônica
+        <div class="char-desc">
+          Capivara bípede com silhueta humanoide proporcional e graciosa (~1:3 de proporção). Veste blusão clássico da turma médica com a inscrição <strong>Villarrenal</strong> e saia plissada.
         </div>
       </div>
 
+      <!-- NEBLINA -->
+      <div class="char-card">
+        <h3 style="color: var(--accent-green);">Neblina</h3>
+        <div class="char-meta">Jacaré da CALIMED • 1,35 m (310 pt)</div>
+        <div class="leak-test-box" id="box-neblina">
+          <img src="neblina_noir.svg?v=9" alt="Neblina Noir" />
+        </div>
+        <div class="color-swatches">
+          <span>Testar Fundo:</span>
+          <button class="swatch-btn" style="background: #ff007f;" onclick="setBg('box-neblina', '#ff007f')" title="Magenta"></button>
+          <button class="swatch-btn" style="background: #00e5ff;" onclick="setBg('box-neblina', '#00e5ff')" title="Ciano"></button>
+          <button class="swatch-btn" style="background: #eab308;" onclick="setBg('box-neblina', '#eab308')" title="Amarelo"></button>
+          <button class="swatch-btn" style="background: #1e293b;" onclick="setBg('box-neblina', '#1e293b')" title="Escuro"></button>
+          <button class="swatch-btn" style="background: #ffffff;" onclick="setBg('box-neblina', '#ffffff')" title="Branco"></button>
+        </div>
+        <div class="char-desc">
+          Jacaré-de-papo-amarelo bípede com biotipo <em>Twink</em> (delicado e esguio). Camiseta com o letreiro <strong>CALIMED</strong> (Centro Acadêmico da Medicina da UFSC) e cauda apoiada no solo.
+        </div>
+      </div>
     </div>
-  </section>
 
-
-
-  <div class="container">
-    <!-- POC DE ESTILO: GRAPHIC NOVEL CHIAROSCURO GEOMÉTRICO (FRANK MILLER / MIGNOLA) -->
-    <div class="card card-full" style="border: 3px solid #f59e0b; background: #131722; box-shadow: 0 8px 30px rgba(245, 158, 11, 0.2);">
-      <div class="card-header" style="background: rgba(245, 158, 11, 0.15); border-bottom-color: #f59e0b;">
-        <div>
-          <span style="font-size: 1.25rem; font-weight: 800; color: #f59e0b;">🔥 PoC de Estilo: Graphic Novel Chiaroscuro Geométrico (Sombras em Blocos Pretos Puros)</span>
-          <span class="status-badge" style="margin-left: 10px; background: rgba(245, 158, 11, 0.25); color: #fbbf24; border-color: #f59e0b; font-weight: 700;">Frank Miller / Mignola Style</span>
-        </div>
-        <span style="font-size: 0.8rem; color: #fbbf24;">Luz Direcional 3/4 • Zero Tons de Cinza • Zero Hachura Fina</span>
-      </div>
-      <p class="card-desc" style="font-size: 0.95rem; line-height: 1.6; color: #e1e4ea;">
-        Avaliação da nova proposta estética: a anatomia e as roupas do Arti (sobretudo longo, calça saruel, óculos, fones e botas) esculpidas por <strong>massas geométricas de sombra pura</strong> contra negativo branco. O rosto é mantido no plano iluminado para preservar a leitura das expressões faciais. Compare o nanquim clássico atual com as duas novas vertentes vetoriais puras:
+    <!-- 2. CENA E LINEUP NO HU -->
+    <h2 class="section-title">🏥 2. O Trio na Fachada Real do Hospital Universitário da UFSC</h2>
+    <div class="hero-card">
+      <h3 style="margin-bottom: 0.75rem; font-size: 1rem; color: var(--accent-blue);">Composição Noturna no HU (Chiaroscuro)</h3>
+      <img src="scene_trio_hu_noir.svg?v=9" alt="Cena do Trio no HU" />
+      <p style="margin-top: 0.5rem; font-size: 0.8rem; color: var(--muted);">
+        Fachada brutalista real do HU Polydoro Ernani de São Thiago (Trindade, Florianópolis): torre à esquerda com brasão, blocos escalonados, brises e totem na calçada da Rua Prof. Maria Flora Pausewang.
       </p>
-
-      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 20px; padding: 20px;">
-        <!-- OPÇÃO 0: ATUAL (JIM WOODRING NANQUIM LINÓLEO) -->
-        <div style="background: #ffffff; border-radius: 8px; padding: 18px; display: flex; flex-direction: column; align-items: center; border: 1px solid #d0d7de;">
-          <div style="display: flex; align-items: center; gap: 6px; margin-bottom: 4px;">
-            <span style="background: #57606a; color: #fff; font-size: 0.7rem; font-weight: 700; padding: 2px 6px; border-radius: 4px;">REFERÊNCIA ATUAL</span>
-            <h4 style="color: #24292f; font-size: 0.95rem;">Nanquim Clássico (Jim Woodring)</h4>
-          </div>
-          <span style="font-size: 0.75rem; color: #57606a; margin-bottom: 14px;">Curvas Bézier • Traço de Pena &amp; Linóleo</span>
-          <div style="height: 410px; display: flex; align-items: flex-end; justify-content: center;">
-            <img src="arti_organic_neutral.svg?v=1" alt="Arti Nanquim Clássico" style="height: 396px; width: auto;">
-          </div>
-          <div style="margin-top: 14px; font-size: 0.8rem; color: #57606a; background: #f6f8fa; padding: 8px 12px; border-radius: 6px; width: 100%; text-align: center;">
-            Linhas finas, vincos vazados e estilo de tira clássica de 1996.
-          </div>
-        </div>
-
-        <!-- OPÇÃO 1: NOIR PESADO (FRANK MILLER / SIN CITY) -->
-        <div style="background: #ffffff; border-radius: 8px; padding: 18px; display: flex; flex-direction: column; align-items: center; border: 2px solid #f59e0b; box-shadow: 0 4px 16px rgba(245, 158, 11, 0.15);">
-          <div style="display: flex; align-items: center; gap: 6px; margin-bottom: 4px;">
-            <span style="background: #f59e0b; color: #000; font-size: 0.7rem; font-weight: 800; padding: 2px 6px; border-radius: 4px;">OPÇÃO 1 • NOIR PESADO</span>
-            <h4 style="color: #b45309; font-size: 0.95rem; font-weight: 700;">Blocos Sólidos de Sombra</h4>
-          </div>
-          <span style="font-size: 0.75rem; color: #b45309; margin-bottom: 14px; font-weight: 600;">174 × 396 pt • SVG Puro (18,5 KB)</span>
-          <div style="height: 410px; display: flex; align-items: flex-end; justify-content: center;">
-            <img src="arti_chiaroscuro_noir.svg?v=1" alt="Arti Chiaroscuro Noir" style="height: 396px; width: auto;">
-          </div>
-          <div style="margin-top: 14px; font-size: 0.8rem; color: #78350f; background: #fef3c7; padding: 8px 12px; border-radius: 6px; width: 100%; text-align: center; font-weight: 600;">
-            Sobretudo com grandes massas de sombra preta, saruel drapeada e presença visual imponente.
-          </div>
-        </div>
-
-        <!-- OPÇÃO 2: GRÁFICO ANGULAR (MIKE MIGNOLA / HELLBOY) -->
-        <div style="background: #ffffff; border-radius: 8px; padding: 18px; display: flex; flex-direction: column; align-items: center; border: 2px solid #38bdf8; box-shadow: 0 4px 16px rgba(56, 189, 248, 0.15);">
-          <div style="display: flex; align-items: center; gap: 6px; margin-bottom: 4px;">
-            <span style="background: #38bdf8; color: #000; font-size: 0.7rem; font-weight: 800; padding: 2px 6px; border-radius: 4px;">OPÇÃO 2 • GRÁFICO ANGULAR</span>
-            <h4 style="color: #0284c7; font-size: 0.95rem; font-weight: 700;">Cortes Geométricos Afiados</h4>
-          </div>
-          <span style="font-size: 0.75rem; color: #0284c7; margin-bottom: 14px; font-weight: 600;">132 × 396 pt • SVG Puro (16,5 KB)</span>
-          <div style="height: 410px; display: flex; align-items: flex-end; justify-content: center;">
-            <img src="arti_chiaroscuro_clean.svg?v=1" alt="Arti Chiaroscuro Angular" style="height: 396px; width: auto;">
-          </div>
-          <div style="margin-top: 14px; font-size: 0.8rem; color: #0369a1; background: #e0f2fe; padding: 8px 12px; border-radius: 6px; width: 100%; text-align: center; font-weight: 600;">
-            Silhueta esguia, linhas de corte angulares e sombras geométricas concisas nos tecidos.
-          </div>
-        </div>
-      </div>
     </div>
 
-    <!-- O SEXTETO NOIR NO HU REAL DA UFSC (FRANK MILLER STYLE) -->
-    <div class="card card-full" style="border: 3px solid #e11d48; background: #131722; box-shadow: 0 8px 30px rgba(225, 29, 72, 0.25);">
-      <div class="card-header" style="background: rgba(225, 29, 72, 0.15); border-bottom-color: #e11d48;">
-        <div>
-          <span style="font-size: 1.25rem; font-weight: 800; color: #fb7185;">⚡ O Elenco Completo no HU Real da UFSC — Graphic Novel Noir (Frank Miller Style)</span>
-          <span class="status-badge" style="margin-left: 10px; background: rgba(225, 29, 72, 0.25); color: #fb7185; border-color: #e11d48; font-weight: 700;">6 Personagens Calibrados • 100% SVG Nativo</span>
-        </div>
-        <span style="font-size: 0.8rem; color: #f43f5e;">Arquitetura Real da UFSC • Rosto Opaco • Sem John Wick</span>
-      </div>
-      <p class="card-desc" style="font-size: 0.95rem; line-height: 1.6; color: #e1e4ea;">
-        A composição definitiva da turma no campus da UFSC: <strong>Tubarão AAAMED</strong> (musculoso), <strong>Garoa Twink</strong> (CALIMED), <strong>Arti</strong> (acadêmico doce e sorridente), <strong>Billi</strong> (modelo original restaurado com covinhas), <strong>Aly</strong> (curvilínea e encorpada de perfil.jpg) e <strong>Brisa</strong> (capivara antropomórfica rechonchuda com blusão Villarrenal), todos na calçada real do Hospital Universitário com oclusão 100% opaca.
+    <div class="hero-card">
+      <h3 style="margin-bottom: 0.75rem; font-size: 1rem; color: var(--accent-green);">📏 Régua Métrica Canônica (Pés no Chão • Y=440)</h3>
+      <img src="lineup_trio_noir.svg?v=9" style="background: #fff;" alt="Lineup do Trio" />
+    </div>
+
+    <!-- 3. TIRINHA DE TESTE COM O MOTOR AYVU -->
+    <h2 class="section-title">💬 3. Tirinha de Teste Oficial (Renderizada pelo Ayvu)</h2>
+    <p style="color: var(--muted); font-size: 0.9rem; margin-bottom: 1rem;">
+      Tirinha de 3 quadros gerada diretamente pelo motor CLI do Ayvu (<code>ayvu render</code>), integrando os diálogos, balões e o novo trio na fachada do HU:
+    </p>
+    <div class="strip-card">
+      <img src="tirinha_trio_hu.svg?v=9" alt="Tirinha de Teste do Trio no HU" />
+    </div>
+
+    <footer>
+      <p>
+        <strong>Ayvu Core v2.0 • GOST 1.4.0</strong><br/>
+        Os personagens humanos anteriores e os 17 cenários secundários estão integralmente preservados na branch permanente <code>archive/human-roster-and-legacy-scenarios</code> para restauração futura.
       </p>
-
-      <!-- CENA OFICIAL NO HU NOIR -->
-      <div class="img-stage bg-white" style="min-height: 480px; padding: 24px; display: flex; justify-content: center; align-items: center;">
-        <img src="scene_sexteto_hu_noir.svg?v=8" alt="Cena Oficial no HU Real Noir com Sexteto" style="max-width: 100%; height: auto; box-shadow: 0 8px 32px rgba(0,0,0,0.2);">
-      </div>
-
-      <!-- RÉGUA MÉTRICA DO SEXTETO NOIR -->
-      <div style="padding: 20px 20px 0;">
-        <h4 style="color: #fb7185; font-size: 1rem; font-weight: 700; margin-bottom: 6px;">📏 Régua de Proporção Real Métrica (Pés no Chão)</h4>
-        <span style="font-size: 0.8rem; color: var(--text-muted);">Tubarão AAAMED (1,85m • 423pt) &gt; Arti (1,73m • 396pt) &gt; Billi (1,69m • 387pt) &gt; Aly (1,50m • 343pt) &gt; Brisa Villarrenal (1,40m • 320pt) &gt; Garoa Twink (1,35m • 310pt)</span>
-      </div>
-      <div class="img-stage bg-white" style="min-height: 460px; padding: 24px; display: flex; justify-content: center; align-items: center;">
-        <img src="lineup_sexteto_noir.svg?v=8" alt="Lineup Sexteto Noir" style="max-width: 100%; height: auto; box-shadow: 0 6px 24px rgba(0,0,0,0.15);">
-      </div>
-
-      <!-- CARDS LADO A LADO DO ELENCO NOIR -->
-      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; padding: 20px;">
-        <!-- TUBARÃO AAAMED NOIR -->
-        <div style="background: #ffffff; border-radius: 8px; padding: 18px; display: flex; flex-direction: column; align-items: center; border: 2px solid #0284c7; box-shadow: 0 4px 14px rgba(2, 132, 199, 0.15);">
-          <div style="display: flex; align-items: center; gap: 6px; margin-bottom: 4px;">
-            <span style="background: #0284c7; color: #fff; font-size: 0.7rem; font-weight: 700; padding: 2px 6px; border-radius: 4px;">NOVO MASCOTE</span>
-            <h4 style="color: #0369a1; font-size: 0.95rem; font-weight: 700;">Tubarão AAAMED (1,85m)</h4>
-          </div>
-          <span style="font-size: 0.75rem; color: #0284c7; margin-bottom: 14px; font-weight: 600;">310 × 423 pt • SVG Puro (64,4 KB)</span>
-          <div style="height: 410px; display: flex; align-items: flex-end; justify-content: center;">
-            <img src="tubarao_aaamed_noir.svg?v=5" alt="Tubarão AAAMED Noir" style="height: 410px; width: auto;">
-          </div>
-          <div style="margin-top: 14px; font-size: 0.8rem; color: #0369a1; background: #e0f2fe; padding: 8px 12px; border-radius: 6px; width: 100%; text-align: center; font-weight: 600;">
-            Tubarão antropomórfico bípede, musculoso e atlético, camiseta AAAMED UFSC e dentes afiados.
-          </div>
-        </div>
-
-        <!-- ARTI DOCE & SORRIDENTE -->
-        <div style="background: #ffffff; border-radius: 8px; padding: 18px; display: flex; flex-direction: column; align-items: center; border: 1px solid #d0d7de;">
-          <h4 style="color: #111; font-size: 0.95rem; font-weight: 700; margin-bottom: 4px;">Arti • Doce &amp; Sorridente (1,73m)</h4>
-          <span style="font-size: 0.75rem; color: #57606a; margin-bottom: 14px;">133 × 396 pt • SVG Puro (25,0 KB)</span>
-          <div style="height: 410px; display: flex; align-items: flex-end; justify-content: center;">
-            <img src="arti_gentle_noir.svg?v=5" alt="Arti Doce Noir" style="height: 396px; width: auto;">
-          </div>
-          <div style="margin-top: 14px; font-size: 0.8rem; color: #24292f; background: #f6f8fa; padding: 8px 12px; border-radius: 6px; width: 100%; text-align: center;">
-            Adeus John Wick: semblante caloroso, sorriso acolhedor, óculos redondos e silhueta 100% opaca.
-          </div>
-        </div>
-
-        <!-- BILLI RESTAURADA -->
-        <div style="background: #ffffff; border-radius: 8px; padding: 18px; display: flex; flex-direction: column; align-items: center; border: 1px solid #d0d7de;">
-          <h4 style="color: #111; font-size: 0.95rem; font-weight: 700; margin-bottom: 4px;">Billi • Modelo Original Correto (1,69m)</h4>
-          <span style="font-size: 0.75rem; color: #57606a; margin-bottom: 14px;">126 × 387 pt • SVG Puro (42,6 KB)</span>
-          <div style="height: 410px; display: flex; align-items: flex-end; justify-content: center;">
-            <img src="billi_chiaroscuro_noir.svg?v=5" alt="Billi Original Restaurada" style="height: 387px; width: auto;">
-          </div>
-          <div style="margin-top: 14px; font-size: 0.8rem; color: #24292f; background: #f6f8fa; padding: 8px 12px; border-radius: 6px; width: 100%; text-align: center;">
-            Corpo aprovado restaurado: blazer de alfaiataria, corte shag com franja, piercings e covinhas de perfil.jpg.
-          </div>
-        </div>
-
-        <!-- ALY ENCORPADA -->
-        <div style="background: #ffffff; border-radius: 8px; padding: 18px; display: flex; flex-direction: column; align-items: center; border: 1px solid #d0d7de;">
-          <h4 style="color: #111; font-size: 0.95rem; font-weight: 700; margin-bottom: 4px;">Aly • Encorpada &amp; perfil.jpg (1,50m)</h4>
-          <span style="font-size: 0.75rem; color: #57606a; margin-bottom: 14px;">115 × 343 pt • SVG Puro (24,5 KB)</span>
-          <div style="height: 410px; display: flex; align-items: flex-end; justify-content: center;">
-            <img src="aly_curvy_noir.svg?v=5" alt="Aly Encorpada Noir" style="height: 343px; width: auto;">
-          </div>
-          <div style="margin-top: 14px; font-size: 0.8rem; color: #24292f; background: #f6f8fa; padding: 8px 12px; border-radius: 6px; width: 100%; text-align: center;">
-            Biotipo real: curvilínea e encorpada de perfil.jpg, coxas naturais, sorriso aberto radiante e All-Star.
-          </div>
-        </div>
-
-        <!-- BRISA RECHONCHUDA VILLARRENAL -->
-        <div style="background: #ffffff; border-radius: 8px; padding: 18px; display: flex; flex-direction: column; align-items: center; border: 2px solid #8b5cf6; box-shadow: 0 4px 14px rgba(139, 92, 246, 0.15);">
-          <div style="display: flex; align-items: center; gap: 6px; margin-bottom: 4px;">
-            <span style="background: #8b5cf6; color: #fff; font-size: 0.7rem; font-weight: 700; padding: 2px 6px; border-radius: 4px;">ANTROPOMÓRFICA</span>
-            <h4 style="color: #6d28d9; font-size: 0.95rem; font-weight: 700;">Brisa Villarrenal (1,40m)</h4>
-          </div>
-          <span style="font-size: 0.75rem; color: #6d28d9; margin-bottom: 14px; font-weight: 600;">162 × 320 pt • SVG Puro (35,9 KB)</span>
-          <div style="height: 410px; display: flex; align-items: flex-end; justify-content: center;">
-            <img src="brisa_villarrenal_noir.svg?v=5" alt="Brisa Villarrenal Noir" style="height: 320px; width: auto;">
-          </div>
-          <div style="margin-top: 14px; font-size: 0.8rem; color: #5b21b6; background: #f3e8ff; padding: 8px 12px; border-radius: 6px; width: 100%; text-align: center; font-weight: 600;">
-            Capivara bípede rechonchuda, saia plissada e blusão confortável com estampa da turma 'Villarrenal'.
-          </div>
-        </div>
-
-        <!-- GAROA TWINK CALIMED -->
-        <div style="background: #ffffff; border-radius: 8px; padding: 18px; display: flex; flex-direction: column; align-items: center; border: 1px solid #d0d7de;">
-          <h4 style="color: #111; font-size: 0.95rem; font-weight: 700; margin-bottom: 4px;">Garoa Twink • CALIMED (1,35m)</h4>
-          <span style="font-size: 0.75rem; color: #57606a; margin-bottom: 14px;">183 × 310 pt • SVG Puro (33,1 KB)</span>
-          <div style="height: 410px; display: flex; align-items: flex-end; justify-content: center;">
-            <img src="garoa_twink_calimed.svg?v=5" alt="Garoa Twink CALIMED Noir" style="height: 310px; width: auto;">
-          </div>
-          <div style="margin-top: 14px; font-size: 0.8rem; color: #24292f; background: #f6f8fa; padding: 8px 12px; border-radius: 6px; width: 100%; text-align: center;">
-            Biotipo Twink: esguio, delicado e ágil, bípede, cauda no chão e camiseta com estampa 'CALI / MED'.
-          </div>
-        </div>
-
-        <!-- HU BACKDROP NOIR REAL -->
-        <div style="background: #ffffff; border-radius: 8px; padding: 18px; display: flex; flex-direction: column; align-items: center; border: 2px solid #16a34a; box-shadow: 0 4px 14px rgba(22, 163, 74, 0.15); grid-column: 1 / -1;">
-          <div style="display: flex; align-items: center; gap: 6px; margin-bottom: 4px;">
-            <span style="background: #16a34a; color: #fff; font-size: 0.7rem; font-weight: 700; padding: 2px 6px; border-radius: 4px;">ARQUITETURA APROVADA</span>
-            <h4 style="color: #15803d; font-size: 0.95rem; font-weight: 700;">HU Fachada REAL da UFSC (Trindade, Florianópolis)</h4>
-          </div>
-          <span style="font-size: 0.75rem; color: #15803d; margin-bottom: 14px; font-weight: 600;">800 × 447 pt • SVG Puro (135,5 KB)</span>
-          <div style="height: 410px; display: flex; align-items: center; justify-content: center; width: 100%;">
-            <img src="hu_fachada_chiaroscuro_noir.svg?v=5" alt="HU Fachada Real Noir" style="max-width: 100%; height: auto;">
-          </div>
-          <div style="margin-top: 14px; font-size: 0.8rem; color: #166534; background: #dcfce7; padding: 8px 12px; border-radius: 6px; width: 100%; text-align: center; font-weight: 600;">
-            Torre cilíndrica da caixa d'água no lado esquerdo com brasão da UFSC, 3 pavilhões em perspectiva escalonada, brises e totem monumental.
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- MONTAGEM NO BACKDROP DO HU (CENA COMPLETA COM OS 5 PERSONAGENS) -->
-    <div class="card card-full" style="border: 2px solid #2da44e;">
-      <div class="card-header" style="background: rgba(45, 164, 78, 0.12); border-bottom-color: #2da44e;">
-        <div>
-          <span style="font-size: 1.15rem; font-weight: 700; color: #2da44e;">🎬 Montagem Oficial no HU — 100% SVG Vetorial Orgânico</span>
-          <span class="status-badge" style="margin-left: 10px;">Zero Raster • Curvas Bézier Nativas</span>
-        </div>
-        <span style="font-size: 0.75rem; color: #57606a;">Composição de Quadrinho com Oclusão de Silhueta</span>
-      </div>
-      <p class="card-desc">Cena completa renderizada exclusivamente com vetores SVG Bézier de alta precisão: Garoa (jacaré), Arti (1,73m), Billi (1,69m), Aly (1,50m) e Brisa (capivara) sobre a fachada brutalista do HU UFSC. As silhuetas opacas embutidas em cada personagem bloqueiam o nanquim de fundo com precisão cirúrgica sem vazamentos.</p>
-      <div class="img-stage bg-white" style="min-height: 480px; padding: 24px;">
-        <img src="scene_vector_organic.svg?v=2" alt="Cena no HU com Quinteto Completo Vetorial" style="max-width: 100%; height: auto; box-shadow: 0 4px 20px rgba(0,0,0,0.12);">
-      </div>
-    </div>
-
-    <!-- COMPARATIVO DE ESCALA EM LINHA NO CHÃO -->
-    <div class="card card-full" style="border: 2px solid #38bdf8;">
-      <div class="card-header" style="background: rgba(56, 189, 248, 0.12); border-bottom-color: #38bdf8;">
-        <div>
-          <span style="font-size: 1.15rem; font-weight: 700; color: #38bdf8;">📏 Lineup Métrico em Vetor Nativo (Pés no Chão)</span>
-          <span class="status-badge" style="margin-left: 10px; background: rgba(56, 189, 248, 0.2); color: #38bdf8; border-color: #38bdf8;">Escala Métrica 100% Calibrada</span>
-        </div>
-      </div>
-      <p class="card-desc">Calibração métrica real em vetor puro: Arti (1,73m • 396px) &gt; Billi (1,69m • 387px) &gt; Aly (1,50m • 343px) &gt; Garoa (macho atlético • 310px) &gt; Brisa (fêmea • 185px, altura do quadril humano).</p>
-      <div class="img-stage bg-white" style="min-height: 400px; padding: 20px;">
-        <img src="lineup_vector_organic.svg?v=2" alt="Lineup Proporcional dos Personagens Vetorial" style="max-width: 100%; height: auto; box-shadow: 0 4px 14px rgba(0,0,0,0.08);">
-      </div>
-    </div>
-
-    <!-- COMPARATIVO TRIPLO DE ESTILO DO ARTI (RASTER vs VETOR ORGÂNICO vs VETOR BITMOJI) -->
-    <div class="card card-full" style="border: 2px solid #a371f7; background: #131722;">
-      <div class="card-header" style="background: rgba(163, 113, 247, 0.12); border-bottom-color: #a371f7;">
-        <div>
-          <span style="font-size: 1.15rem; font-weight: 700; color: #a371f7;">🧪 Comparativo de Estilo: Arti Raster vs Vetor Orgânico Autêntico vs Vetor Bitmoji</span>
-          <span class="status-badge" style="margin-left: 10px; background: rgba(163, 113, 247, 0.2); color: #d2a8ff; border-color: #a371f7;">Avaliação de Maturidade Gráfica</span>
-        </div>
-        <div class="controls">
-          <span style="font-size: 0.8rem; color: var(--text-muted);">Expressão Orgânica:</span>
-          <button class="btn active" onclick="setOrganicPose('neutral', this)">Neutro</button>
-          <button class="btn" onclick="setOrganicPose('happy', this)">Feliz</button>
-          <button class="btn" onclick="setOrganicPose('thinking', this)">Pensando</button>
-          <button class="btn" onclick="setOrganicPose('laughing', this)">Rindo</button>
-          <button class="btn" onclick="setOrganicPose('shouting', this)">Gritando</button>
-          <button class="btn" onclick="setOrganicPose('angry', this)">Bravo</button>
-          <button class="btn" onclick="setOrganicPose('sad', this)">Triste</button>
-          <button class="btn" onclick="setOrganicPose('scared', this)">Assustado</button>
-        </div>
-      </div>
-      <p class="card-desc" style="font-size: 0.9rem; line-height: 1.6; color: #c9d1d9;">
-        Compare lado a lado as três abordagens para o Arti: a <strong>matriz raster 1-bit original</strong> (pixels finos), o novo <strong>vetor orgânico autêntico</strong> (curvas Bézier puras geradas via traçado de alta densidade da pena, mantendo peso, maturidade e imperfeições de nanquim), e o <strong>vetor procedural</strong> (que simplificou em demasia e resultou no visual infantil tipo Bitmoji).
-      </p>
-
-      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; padding: 20px;">
-        <!-- COLUNA 1: RASTER 1-BIT ORIGINAL -->
-        <div style="background: #ffffff; border-radius: 8px; padding: 18px; display: flex; flex-direction: column; align-items: center; border: 1px solid #d0d7de;">
-          <h4 style="color: #24292f; margin-bottom: 4px; font-size: 0.95rem;">1. Raster 1-bit (Matriz Original)</h4>
-          <span style="font-size: 0.75rem; color: #57606a; margin-bottom: 14px;">157 × 396 px • Bitmap Nanquim</span>
-          <div style="height: 410px; display: flex; align-items: flex-end; justify-content: center;">
-            <img src="arti_1bit.png?v=14" alt="Arti Raster Original" style="height: 396px; width: auto; image-rendering: pixelated;">
-          </div>
-          <div style="margin-top: 14px; font-size: 0.8rem; color: #57606a; background: #f6f8fa; padding: 6px 12px; border-radius: 6px; width: 100%; text-align: center;">
-            Autêntico, mas sofre perda de traço e serrilhamento ao reduzir ou redimensionar.
-          </div>
-        </div>
-
-        <!-- COLUNA 2: NOVO VETOR ORGÂNICO AUTÊNTICO (BÉZIER NATIVO) -->
-        <div style="background: #ffffff; border-radius: 8px; padding: 18px; display: flex; flex-direction: column; align-items: center; border: 2px solid #2da44e; box-shadow: 0 4px 14px rgba(45, 164, 78, 0.15);">
-          <div style="display: flex; align-items: center; gap: 6px; margin-bottom: 4px;">
-            <span style="background: #2da44e; color: #fff; font-size: 0.7rem; font-weight: 700; padding: 2px 6px; border-radius: 4px;">RECOMENDADO</span>
-            <h4 style="color: #1a7f37; font-size: 0.95rem; font-weight: 700;">2. Vetor Orgânico Autêntico</h4>
-          </div>
-          <span style="font-size: 0.75rem; color: #1a7f37; margin-bottom: 14px; font-weight: 600;">SVG Puro (19 KB) • Bézier Nanquim Fiel</span>
-          <div style="height: 410px; display: flex; align-items: flex-end; justify-content: center;">
-            <img id="arti-organic-display" src="arti_organic_neutral.svg?v=1" alt="Arti Vetor Orgânico" style="height: 396px; width: auto;">
-          </div>
-          <div style="margin-top: 14px; font-size: 0.8rem; color: #1a7f37; background: #dafbe1; padding: 6px 12px; border-radius: 6px; width: 100%; text-align: center; font-weight: 600;">
-            100% vetorial e escalável, preservando cada traço manual de pena sem infantilização.
-          </div>
-        </div>
-
-        <!-- COLUNA 3: VETOR PROCEDURAL "BITMOJI" -->
-        <div style="background: #ffffff; border-radius: 8px; padding: 18px; display: flex; flex-direction: column; align-items: center; border: 1px solid #cf222e; opacity: 0.85;">
-          <div style="display: flex; align-items: center; gap: 6px; margin-bottom: 4px;">
-            <span style="background: #cf222e; color: #fff; font-size: 0.7rem; font-weight: 700; padding: 2px 6px; border-radius: 4px;">DESCARTADO</span>
-            <h4 style="color: #cf222e; font-size: 0.95rem;">3. Vetor Procedural "Bitmoji"</h4>
-          </div>
-          <span style="font-size: 0.75rem; color: #cf222e; margin-bottom: 14px;">Curvas Geométricas Lisas • 6,8 KB</span>
-          <div style="height: 410px; display: flex; align-items: flex-end; justify-content: center;">
-            <img src="arti_vector_neutral.svg?v=14" alt="Arti Vetor Procedural" style="height: 396px; width: auto;">
-          </div>
-          <div style="margin-top: 14px; font-size: 0.8rem; color: #cf222e; background: #ffebe9; padding: 6px 12px; border-radius: 6px; width: 100%; text-align: center;">
-            Traço duro e simplificado demais, gerando efeito cartoon infantil indesejado.
-          </div>
-        </div>
-
-        <!-- COLUNA 4: ZOOM MACRO NO ROSTO E ÓCULOS (300%) -->
-        <div style="background: #ffffff; border-radius: 8px; padding: 18px; display: flex; flex-direction: column; align-items: center; border: 1px solid #d0d7de;">
-          <h4 style="color: #24292f; margin-bottom: 4px; font-size: 0.95rem;">4. Zoom Macro (Rosto & Óculos 300%)</h4>
-          <span style="font-size: 0.75rem; color: #57606a; margin-bottom: 14px;">Comparação da curvatura vetorial orgânica</span>
-          <div style="height: 410px; width: 100%; overflow: hidden; border: 1px solid #e1e4ea; border-radius: 6px; background: #fff; position: relative; display: flex; align-items: center; justify-content: center;">
-            <div style="transform: scale(2.8) translate(0, 110px); transform-origin: center top;">
-              <img id="arti-organic-zoom" src="arti_organic_neutral.svg?v=1" alt="Arti Zoom Macro" style="height: 396px; width: auto;">
-            </div>
-          </div>
-          <div style="margin-top: 14px; font-size: 0.8rem; color: #57606a; background: #f6f8fa; padding: 6px 12px; border-radius: 6px; width: 100%; text-align: center;">
-            Curvas Bézier limpas sem serrilhado de pixel, mantendo a expressividade madura.
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- COMPARATIVO ALY: FOTO REAL VS DESENHO NANQUIM -->
-    <div class="card card-full">
-      <div class="card-header">
-        <span>Aly • Comparativo Direto: Foto Real (perfil.jpg) vs Comic Chat 1-bit</span>
-        <span style="font-size: 0.75rem; color: var(--success);">Silhueta Esguia (1,50m) • Sem Colar • Rosto Fidedigno</span>
-      </div>
-      <p class="card-desc">Corrigida: silhueta esguia e delicada (106px de largura, sem aspecto gorducho), cabeça estritamente proporcional ao corpo de 1,50m (6,7 cabeças de altura), sorriso radiante fiel à foto perfil.jpg, colo limpo sem colar e cachos naturais.</p>
-      <div class="split-stage bg-white">
-        <div class="split-col">
-          <img src="ref_aly_full.jpg" alt="Foto Real perfil.jpg">
-          <span>Foto Real (perfil.jpg)</span>
-        </div>
-        <div class="split-col">
-          <img src="aly_1bit.png?v=13" alt="Aly Comic Chat 1-bit" style="image-rendering: pixelated; filter: drop-shadow(0 4px 10px rgba(0,0,0,0.15));">
-          <span>Comic Chat 1-bit (106 × 343 px • 1,50m)</span>
-        </div>
-      </div>
-    </div>
-
-    <!-- COMPARATIVO BILLI: FOTO REAL VS DESENHO NANQUIM -->
-    <div class="card card-full">
-      <div class="card-header">
-        <span>Billi • Comparativo: Foto Real (perfil.jpg) vs Comic Chat 1-bit</span>
-        <span style="font-size: 0.75rem; color: var(--success);">Fisionomia Fiel, Covinhas &amp; Sorriso da Foto</span>
-      </div>
-      <p class="card-desc">Expressão facial fidedigna à foto real: formato de rosto redondo, sorriso aberto sincero mostrando dentes com covinhas de riso, olhos amendoados com delineador gatinho, corte shag escuro com franja desfiada, piercings metálicos e altura de 1,69m (387px).</p>
-      <div class="split-stage bg-white">
-        <div class="split-col">
-          <img src="ref_billi_full.jpg" alt="Foto Real perfil.jpg">
-          <span>Foto Real (perfil.jpg)</span>
-        </div>
-        <div class="split-col">
-          <img src="billi_1bit.png?v=13" alt="Billi Comic Chat 1-bit" style="image-rendering: pixelated; filter: drop-shadow(0 4px 10px rgba(0,0,0,0.15));">
-          <span>Comic Chat 1-bit (126 × 387 px • 1,69m)</span>
-        </div>
-      </div>
-    </div>
-
-    <!-- ARTI VETORIAL ORGÂNICO -->
-    <div class="card">
-      <div class="card-header">
-        <span>1. Arti (1,73m • Vetor Bézier Orgânico)</span>
-        <span style="font-size: 0.75rem; color: var(--success);">157 × 396 pt (SVG Puro)</span>
-      </div>
-      <p class="card-desc">Vetorização fiel da matriz original: vincos de linóleo na saruel e sobretudo, fones, barba e óculos em curvas Bézier de alta precisão.</p>
-      <div class="img-stage bg-checker">
-        <img src="arti_organic_neutral.svg?v=1" alt="Arti Vetor Orgânico">
-      </div>
-    </div>
-
-    <!-- BILLI VETORIAL ORGÂNICO -->
-    <div class="card">
-      <div class="card-header">
-        <span>2. Billi (1,69m • Vetor Bézier Orgânico)</span>
-        <span style="font-size: 0.75rem; color: var(--success);">126 × 387 pt (SVG Puro)</span>
-      </div>
-      <p class="card-desc">Rosto fidedigno à foto real (covinhas e sorriso aberto), corte shag escuro, piercings, mariposa e blazer de alfaiataria em nanquim vetorial autêntico.</p>
-      <div class="img-stage bg-checker">
-        <img src="billi_organic_neutral.svg?v=1" alt="Billi Vetor Orgânico">
-      </div>
-    </div>
-
-    <!-- ALY VETORIAL ORGÂNICO -->
-    <div class="card">
-      <div class="card-header">
-        <span>3. Aly (1,50m • Vetor Bézier Orgânico)</span>
-        <span style="font-size: 0.75rem; color: var(--success);">106 × 343 pt (SVG Puro)</span>
-      </div>
-      <p class="card-desc">Silhueta esguia e delicada, cachos naturais nos ombros, sem colar, jaqueta esportiva com zíper e All-Star com biqueira branca.</p>
-      <div class="img-stage bg-checker">
-        <img src="aly_organic_neutral.svg?v=1" alt="Aly Vetor Orgânico">
-      </div>
-    </div>
-
-    <!-- GAROA VETORIAL ORGÂNICO -->
-    <div class="card">
-      <div class="card-header">
-        <span>4. Garoa (1,35m • Vetor Bézier Orgânico)</span>
-        <span style="font-size: 0.75rem; color: var(--success);">176 × 310 pt (SVG Puro)</span>
-      </div>
-      <p class="card-desc">Jacaré macho atlético em nanquim vetorial: espaços negativos 100% vazados entre as pernas e membros, silhueta opaca embutida e textura de escamas.</p>
-      <div class="img-stage bg-checker">
-        <img src="garoa_organic_neutral.svg?v=1" alt="Garoa Vetor Orgânico">
-      </div>
-    </div>
-
-    <!-- BRISA VETORIAL ORGÂNICO -->
-    <div class="card">
-      <div class="card-header">
-        <span>5. Brisa (0,80m • Vetor Bézier Orgânico)</span>
-        <span style="font-size: 0.75rem; color: var(--success);">148 × 185 pt (SVG Puro)</span>
-      </div>
-      <p class="card-desc">Capivara fêmea na altura do quadril humano: pelagem densa traçada em curvas Bézier orgânicas com silhueta sólida.</p>
-      <div class="img-stage bg-checker">
-        <img src="brisa_organic_neutral.svg?v=1" alt="Brisa Vetor Orgânico">
-      </div>
-    </div>
-
-    <!-- HU BACKDROP VETORIAL ORGÂNICO -->
-    <div class="card card-full">
-      <div class="card-header">
-        <span>6. HU Fachada (Cenário Vetorial Orgânico • Retícula &amp; Torre)</span>
-        <span style="font-size: 0.75rem; color: var(--success);">800 × 447 pt (SVG Puro)</span>
-      </div>
-      <p class="card-desc">Cenário completo da fachada do Hospital Universitário da UFSC vetorizado: torre cilíndrica com cruz e retícula de concreto, marquise modernista e canteiro HU UFSC.</p>
-      <div class="img-stage bg-white">
-        <img src="hu_fachada_organic.svg?v=1" alt="HU Fachada Vetor Orgânico">
-      </div>
-    </div>
-
-    <!-- TESTE DE OCLUSÃO COMBINADO -->
-    <div class="card card-full">
-      <div class="card-header">
-        <span>7. Teste de Oclusão da Nimbus Mask (Fundo Listrado com os 5 Personagens)</span>
-        <span style="font-size: 0.75rem; color: var(--success);">Prova de Não-Transparência Interna</span>
-      </div>
-      <p class="card-desc">Comprova que todas as silhuetas são 100% sólidas e opacas: nenhuma linha externa vaza através de corpos, peles ou roupas.</p>
-      <div class="img-stage bg-white" style="min-height: 380px;">
-        <img src="nimbus_occlusion_test.png?v=11" alt="Teste de Oclusão Nimbus Mask">
-      </div>
-    </div>
+    </footer>
   </div>
 
-  <footer>
-    Ayvu Engine • Teste de oclusão confirma que a silhueta é opaca e não vaza o fundo através do corpo.
-  </footer>
-
   <script>
-    let currentFace = 'neutral';
-    let currentArm = 'relaxed';
-
-    function updateArtiDisplay() {
-      let file = '';
-      if (currentArm === 'pointing') {
-        file = 'arti_vector_pointing.svg';
-      } else {
-        file = 'arti_vector_' + currentFace + '.svg';
-      }
-      const display = document.getElementById('arti-vector-display');
-      const mini = document.getElementById('arti-vector-mini');
-      if (display) display.src = file + '?v=' + Date.now();
-      if (mini) mini.src = file + '?v=' + Date.now();
-    }
-
-    function setArtiFace(face, btn) {
-      currentFace = face;
-      btn.parentElement.querySelectorAll('button').forEach(b => {
-        if (['Neutro', 'Feliz', 'Pensando', 'Gritando'].includes(b.textContent.trim())) {
-          b.classList.remove('active');
-        }
-      });
-      btn.classList.add('active');
-      updateArtiDisplay();
-    }
-
-    function setArtiArm(arm, btn) {
-      currentArm = arm;
-      document.getElementById('btn-arm-relaxed').classList.remove('active');
-      document.getElementById('btn-arm-pointing').classList.remove('active');
-      btn.classList.add('active');
-      updateArtiDisplay();
-    }
-
-    function setOrganicPose(pose, btn) {
-      const display = document.getElementById('arti-organic-display');
-      const zoom = document.getElementById('arti-organic-zoom');
-      const file = 'arti_organic_' + pose + '.svg?v=' + Date.now();
-      if (display) display.src = file;
-      if (zoom) zoom.src = file;
-      btn.parentElement.querySelectorAll('button').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-    }
-
-    function setBg(cls, btn) {
-      document.querySelectorAll('.img-stage').forEach(el => {
-        el.className = 'img-stage ' + cls;
-      });
-      document.querySelectorAll('header .controls .btn').forEach(b => b.classList.remove('active'));
-      if (btn) btn.classList.add('active');
+    function setBg(boxId, color) {
+      document.getElementById(boxId).style.backgroundColor = color;
     }
   </script>
 </body>

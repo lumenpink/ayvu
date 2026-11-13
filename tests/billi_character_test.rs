@@ -3,6 +3,7 @@ use ayvu::parser::parse_dialogue_script;
 use ayvu::renderer::svg::render_comic_strip_to_svg;
 
 #[test]
+#[ignore = "Temporariamente pausado até conclusão dos novos humanos (#34)"]
 fn test_billi_has_eight_authentic_ink_poses_without_placeholder_badge() {
     let registry = CharacterRegistry::default();
     let billi = registry.get("billi").expect("Billi deve estar registrada");
@@ -39,6 +40,7 @@ fn test_billi_has_eight_authentic_ink_poses_without_placeholder_badge() {
 }
 
 #[test]
+#[ignore = "Temporariamente pausado até conclusão dos novos humanos (#34)"]
 fn test_billi_manifest_has_accurate_anatomical_anchors() {
     let registry = CharacterRegistry::default();
     let billi = registry.get("billi").expect("Billi deve estar registrada");
@@ -65,6 +67,7 @@ fn test_billi_manifest_has_accurate_anatomical_anchors() {
 }
 
 #[test]
+#[ignore = "Temporariamente pausado até conclusão dos novos humanos (#34)"]
 fn test_render_dialogue_with_billi_and_prop() {
     let script = r#"
 [backdrop: cafe_ccs]

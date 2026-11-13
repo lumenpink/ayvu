@@ -120,432 +120,171 @@ pub fn load_backdrop_from_disk(name: &str) -> Option<String> {
 }
 
 pub fn list_available_characters() -> Vec<&'static str> {
-    vec![
-        "aly", "arti", "billi", "capivara", "jacare", "lu", "raio", "sombra",
-    ]
+    vec!["brisa", "maresia", "neblina"]
 }
 
 pub fn get_character(id: &str) -> Option<CharacterPack> {
     match id.to_lowercase().as_str() {
-        "arti" => Some(load_arti()),
-        "sombra" => Some(load_sombra()),
-        "billi" => Some(load_billi()),
-        "aly" => Some(load_aly()),
-        "lu" => Some(load_lu()),
-        "raio" => Some(load_raio()),
-        "capivara" => Some(load_capivara()),
-        "jacare" | "jacaré" => Some(load_jacare()),
+        "maresia" | "tubarao" | "tubarão" => Some(load_maresia()),
+        "neblina" | "garoa" | "jacare" | "jacaré" => Some(load_neblina()),
+        "brisa" | "capivara" => Some(load_brisa()),
         _ => None,
     }
 }
 
 pub fn load_official_packs() -> Vec<CharacterPack> {
-    vec![
-        load_arti(),
-        load_sombra(),
-        load_billi(),
-        load_aly(),
-        load_lu(),
-        load_raio(),
-        load_capivara(),
-        load_jacare(),
-    ]
+    vec![load_maresia(), load_neblina(), load_brisa()]
 }
 
 pub fn get_backdrop_b64(_name: &str) -> Option<&'static str> {
     None
 }
 
-fn load_arti() -> CharacterPack {
+fn load_maresia() -> CharacterPack {
     let mut poses = HashMap::new();
     poses.insert(
         "neutral".to_string(),
-        include_str!("../assets/characters/arti/neutral.svg").to_string(),
+        include_str!("../assets/characters/maresia/neutral.svg").to_string(),
     );
     poses.insert(
         "happy".to_string(),
-        include_str!("../assets/characters/arti/happy.svg").to_string(),
+        include_str!("../assets/characters/maresia/happy.svg").to_string(),
     );
     poses.insert(
         "laughing".to_string(),
-        include_str!("../assets/characters/arti/laughing.svg").to_string(),
+        include_str!("../assets/characters/maresia/laughing.svg").to_string(),
     );
     poses.insert(
         "shouting".to_string(),
-        include_str!("../assets/characters/arti/shouting.svg").to_string(),
+        include_str!("../assets/characters/maresia/shouting.svg").to_string(),
     );
     poses.insert(
         "thinking".to_string(),
-        include_str!("../assets/characters/arti/thinking.svg").to_string(),
+        include_str!("../assets/characters/maresia/thinking.svg").to_string(),
     );
     poses.insert(
         "angry".to_string(),
-        include_str!("../assets/characters/arti/angry.svg").to_string(),
+        include_str!("../assets/characters/maresia/angry.svg").to_string(),
     );
     poses.insert(
         "sad".to_string(),
-        include_str!("../assets/characters/arti/sad.svg").to_string(),
+        include_str!("../assets/characters/maresia/sad.svg").to_string(),
     );
     poses.insert(
         "scared".to_string(),
-        include_str!("../assets/characters/arti/scared.svg").to_string(),
+        include_str!("../assets/characters/maresia/scared.svg").to_string(),
     );
 
     CharacterPack {
-        id: "arti".to_string(),
-        name: "Arti".to_string(),
+        id: "maresia".to_string(),
+        name: "Maresia".to_string(),
         author: "Lumen Pink".to_string(),
         license: "CC-BY".to_string(),
         description:
-            "Arti, o acadêmico misterioso de sobretudo preto, cabelos longos lisos, óculos de grau e calça saruel"
+            "Maresia, o tubarão atlético e musculoso da AAAMED-UFSC em estilo Graphic Novel Noir"
                 .to_string(),
-        balloon_anchor: Anchor { x: 0.45, y: 0.12 },
-        hand_anchor: Anchor { x: 0.65, y: 0.55 },
+        balloon_anchor: Anchor { x: 0.50, y: 0.12 },
+        hand_anchor: Anchor { x: 0.72, y: 0.52 },
         pose_hand_anchors: HashMap::new(),
         poses,
     }
 }
 
-fn load_sombra() -> CharacterPack {
+fn load_neblina() -> CharacterPack {
     let mut poses = HashMap::new();
     poses.insert(
         "neutral".to_string(),
-        include_str!("../assets/characters/sombra/neutral.svg").to_string(),
+        include_str!("../assets/characters/neblina/neutral.svg").to_string(),
     );
     poses.insert(
         "happy".to_string(),
-        include_str!("../assets/characters/sombra/happy.svg").to_string(),
+        include_str!("../assets/characters/neblina/happy.svg").to_string(),
     );
     poses.insert(
         "laughing".to_string(),
-        include_str!("../assets/characters/sombra/laughing.svg").to_string(),
+        include_str!("../assets/characters/neblina/laughing.svg").to_string(),
     );
     poses.insert(
         "shouting".to_string(),
-        include_str!("../assets/characters/sombra/shouting.svg").to_string(),
+        include_str!("../assets/characters/neblina/shouting.svg").to_string(),
     );
     poses.insert(
         "thinking".to_string(),
-        include_str!("../assets/characters/sombra/thinking.svg").to_string(),
+        include_str!("../assets/characters/neblina/thinking.svg").to_string(),
     );
     poses.insert(
         "angry".to_string(),
-        include_str!("../assets/characters/sombra/angry.svg").to_string(),
+        include_str!("../assets/characters/neblina/angry.svg").to_string(),
     );
     poses.insert(
         "sad".to_string(),
-        include_str!("../assets/characters/sombra/sad.svg").to_string(),
+        include_str!("../assets/characters/neblina/sad.svg").to_string(),
     );
     poses.insert(
         "scared".to_string(),
-        include_str!("../assets/characters/sombra/scared.svg").to_string(),
+        include_str!("../assets/characters/neblina/scared.svg").to_string(),
     );
 
     CharacterPack {
-        id: "sombra".to_string(),
-        name: "Sombra".to_string(),
-        author: "Lumen Pink".to_string(),
-        license: "CC-BY".to_string(),
-        description: "Silhueta humanoide feminina em nanquim com estampa S no peito".to_string(),
-        balloon_anchor: Anchor { x: 0.50, y: 0.19 },
-        hand_anchor: Anchor { x: 0.71, y: 0.50 },
-        pose_hand_anchors: HashMap::new(),
-        poses,
-    }
-}
-
-fn load_billi() -> CharacterPack {
-    let mut poses = HashMap::new();
-    poses.insert(
-        "neutral".to_string(),
-        include_str!("../assets/characters/billi/neutral.svg").to_string(),
-    );
-    poses.insert(
-        "happy".to_string(),
-        include_str!("../assets/characters/billi/happy.svg").to_string(),
-    );
-    poses.insert(
-        "laughing".to_string(),
-        include_str!("../assets/characters/billi/laughing.svg").to_string(),
-    );
-    poses.insert(
-        "shouting".to_string(),
-        include_str!("../assets/characters/billi/shouting.svg").to_string(),
-    );
-    poses.insert(
-        "thinking".to_string(),
-        include_str!("../assets/characters/billi/thinking.svg").to_string(),
-    );
-    poses.insert(
-        "angry".to_string(),
-        include_str!("../assets/characters/billi/angry.svg").to_string(),
-    );
-    poses.insert(
-        "sad".to_string(),
-        include_str!("../assets/characters/billi/sad.svg").to_string(),
-    );
-    poses.insert(
-        "scared".to_string(),
-        include_str!("../assets/characters/billi/scared.svg").to_string(),
-    );
-
-    CharacterPack {
-        id: "billi".to_string(),
-        name: "Billi".to_string(),
-        author: "Lumen Pink".to_string(),
-        license: "CC-BY".to_string(),
-        description: "Billi, estudante de Medicina da UFSC em nanquim autêntico com blazer de alfaiataria, piercings faciais e tatuagem de mariposa"
-            .to_string(),
-        balloon_anchor: Anchor { x: 0.50, y: 0.18 },
-        hand_anchor: Anchor { x: 0.65, y: 0.48 },
-        pose_hand_anchors: HashMap::new(),
-        poses,
-    }
-}
-
-fn load_aly() -> CharacterPack {
-    let mut poses = HashMap::new();
-    poses.insert(
-        "neutral".to_string(),
-        include_str!("../assets/characters/aly/neutral.svg").to_string(),
-    );
-    poses.insert(
-        "happy".to_string(),
-        include_str!("../assets/characters/aly/happy.svg").to_string(),
-    );
-    poses.insert(
-        "laughing".to_string(),
-        include_str!("../assets/characters/aly/laughing.svg").to_string(),
-    );
-    poses.insert(
-        "shouting".to_string(),
-        include_str!("../assets/characters/aly/shouting.svg").to_string(),
-    );
-    poses.insert(
-        "thinking".to_string(),
-        include_str!("../assets/characters/aly/thinking.svg").to_string(),
-    );
-    poses.insert(
-        "angry".to_string(),
-        include_str!("../assets/characters/aly/angry.svg").to_string(),
-    );
-    poses.insert(
-        "sad".to_string(),
-        include_str!("../assets/characters/aly/sad.svg").to_string(),
-    );
-    poses.insert(
-        "scared".to_string(),
-        include_str!("../assets/characters/aly/scared.svg").to_string(),
-    );
-
-    CharacterPack {
-        id: "aly".to_string(),
-        name: "Aly".to_string(),
+        id: "neblina".to_string(),
+        name: "Neblina".to_string(),
         author: "Lumen Pink".to_string(),
         license: "CC-BY".to_string(),
         description:
-            "Aly, jovem estudante em nanquim autêntico com jaqueta casual esportiva azul-acinzentada com zíper, jeans clássico, tênis canvas e cabelos cacheados volumosos"
+            "Neblina, o jacaré twink delicado e esguio da CALIMED em estilo Graphic Novel Noir"
                 .to_string(),
-        balloon_anchor: Anchor { x: 0.50, y: 0.18 },
-        hand_anchor: Anchor { x: 0.68, y: 0.49 },
+        balloon_anchor: Anchor { x: 0.50, y: 0.16 },
+        hand_anchor: Anchor { x: 0.68, y: 0.54 },
         pose_hand_anchors: HashMap::new(),
         poses,
     }
 }
 
-fn load_lu() -> CharacterPack {
+fn load_brisa() -> CharacterPack {
     let mut poses = HashMap::new();
     poses.insert(
         "neutral".to_string(),
-        include_str!("../assets/characters/lu/neutral.svg").to_string(),
+        include_str!("../assets/characters/brisa/neutral.svg").to_string(),
     );
     poses.insert(
         "happy".to_string(),
-        include_str!("../assets/characters/lu/happy.svg").to_string(),
+        include_str!("../assets/characters/brisa/happy.svg").to_string(),
     );
     poses.insert(
         "laughing".to_string(),
-        include_str!("../assets/characters/lu/laughing.svg").to_string(),
+        include_str!("../assets/characters/brisa/laughing.svg").to_string(),
     );
     poses.insert(
         "shouting".to_string(),
-        include_str!("../assets/characters/lu/shouting.svg").to_string(),
+        include_str!("../assets/characters/brisa/shouting.svg").to_string(),
     );
     poses.insert(
         "thinking".to_string(),
-        include_str!("../assets/characters/lu/thinking.svg").to_string(),
+        include_str!("../assets/characters/brisa/thinking.svg").to_string(),
     );
     poses.insert(
         "angry".to_string(),
-        include_str!("../assets/characters/lu/angry.svg").to_string(),
+        include_str!("../assets/characters/brisa/angry.svg").to_string(),
     );
     poses.insert(
         "sad".to_string(),
-        include_str!("../assets/characters/lu/sad.svg").to_string(),
+        include_str!("../assets/characters/brisa/sad.svg").to_string(),
     );
     poses.insert(
         "scared".to_string(),
-        include_str!("../assets/characters/lu/scared.svg").to_string(),
+        include_str!("../assets/characters/brisa/scared.svg").to_string(),
     );
 
     CharacterPack {
-        id: "lu".to_string(),
-        name: "Lu".to_string(),
-        author: "Lumen Pink".to_string(),
-        license: "CC-BY".to_string(),
-        description: "Lu, silhueta humanoide feminina em nanquim com estampa L no peito"
-            .to_string(),
-        balloon_anchor: Anchor { x: 0.50, y: 0.19 },
-        hand_anchor: Anchor { x: 0.71, y: 0.50 },
-        pose_hand_anchors: HashMap::new(),
-        poses,
-    }
-}
-
-fn load_raio() -> CharacterPack {
-    let mut poses = HashMap::new();
-    poses.insert(
-        "neutral".to_string(),
-        include_str!("../assets/characters/raio/neutral.svg").to_string(),
-    );
-    poses.insert(
-        "happy".to_string(),
-        include_str!("../assets/characters/raio/happy.svg").to_string(),
-    );
-    poses.insert(
-        "laughing".to_string(),
-        include_str!("../assets/characters/raio/laughing.svg").to_string(),
-    );
-    poses.insert(
-        "shouting".to_string(),
-        include_str!("../assets/characters/raio/shouting.svg").to_string(),
-    );
-    poses.insert(
-        "thinking".to_string(),
-        include_str!("../assets/characters/raio/thinking.svg").to_string(),
-    );
-    poses.insert(
-        "angry".to_string(),
-        include_str!("../assets/characters/raio/angry.svg").to_string(),
-    );
-    poses.insert(
-        "sad".to_string(),
-        include_str!("../assets/characters/raio/sad.svg").to_string(),
-    );
-    poses.insert(
-        "scared".to_string(),
-        include_str!("../assets/characters/raio/scared.svg").to_string(),
-    );
-
-    CharacterPack {
-        id: "raio".to_string(),
-        name: "Raio".to_string(),
-        author: "Lumen Pink".to_string(),
-        license: "CC-BY".to_string(),
-        description: "Raio, silhueta humanoide masculina em branco com contorno preto e estampa R"
-            .to_string(),
-        balloon_anchor: Anchor { x: 0.50, y: 0.19 },
-        hand_anchor: Anchor { x: 0.71, y: 0.50 },
-        pose_hand_anchors: HashMap::new(),
-        poses,
-    }
-}
-
-fn load_capivara() -> CharacterPack {
-    let mut poses = HashMap::new();
-    poses.insert(
-        "neutral".to_string(),
-        include_str!("../assets/characters/capivara/neutral.svg").to_string(),
-    );
-    poses.insert(
-        "happy".to_string(),
-        include_str!("../assets/characters/capivara/happy.svg").to_string(),
-    );
-    poses.insert(
-        "laughing".to_string(),
-        include_str!("../assets/characters/capivara/laughing.svg").to_string(),
-    );
-    poses.insert(
-        "shouting".to_string(),
-        include_str!("../assets/characters/capivara/shouting.svg").to_string(),
-    );
-    poses.insert(
-        "thinking".to_string(),
-        include_str!("../assets/characters/capivara/thinking.svg").to_string(),
-    );
-    poses.insert(
-        "angry".to_string(),
-        include_str!("../assets/characters/capivara/angry.svg").to_string(),
-    );
-    poses.insert(
-        "sad".to_string(),
-        include_str!("../assets/characters/capivara/sad.svg").to_string(),
-    );
-    poses.insert(
-        "scared".to_string(),
-        include_str!("../assets/characters/capivara/scared.svg").to_string(),
-    );
-
-    CharacterPack {
-        id: "capivara".to_string(),
-        name: "Capivara".to_string(),
+        id: "brisa".to_string(),
+        name: "Brisa".to_string(),
         author: "Lumen Pink".to_string(),
         license: "CC-BY".to_string(),
         description:
-            "Capivara, moradora clássica dos gramados e córregos da UFSC em nanquim autêntico preto e branco"
+            "Brisa, a capivara humanóide graciosa com blusão Villarrenal em estilo Graphic Novel Noir"
                 .to_string(),
-        balloon_anchor: Anchor { x: 0.50, y: 0.15 },
-        hand_anchor: Anchor { x: 0.70, y: 0.65 },
-        pose_hand_anchors: HashMap::new(),
-        poses,
-    }
-}
-
-fn load_jacare() -> CharacterPack {
-    let mut poses = HashMap::new();
-    poses.insert(
-        "neutral".to_string(),
-        include_str!("../assets/characters/jacare/neutral.svg").to_string(),
-    );
-    poses.insert(
-        "happy".to_string(),
-        include_str!("../assets/characters/jacare/happy.svg").to_string(),
-    );
-    poses.insert(
-        "laughing".to_string(),
-        include_str!("../assets/characters/jacare/laughing.svg").to_string(),
-    );
-    poses.insert(
-        "shouting".to_string(),
-        include_str!("../assets/characters/jacare/shouting.svg").to_string(),
-    );
-    poses.insert(
-        "thinking".to_string(),
-        include_str!("../assets/characters/jacare/thinking.svg").to_string(),
-    );
-    poses.insert(
-        "angry".to_string(),
-        include_str!("../assets/characters/jacare/angry.svg").to_string(),
-    );
-    poses.insert(
-        "sad".to_string(),
-        include_str!("../assets/characters/jacare/sad.svg").to_string(),
-    );
-    poses.insert(
-        "scared".to_string(),
-        include_str!("../assets/characters/jacare/scared.svg").to_string(),
-    );
-
-    CharacterPack {
-        id: "jacare".to_string(),
-        name: "Jacaré".to_string(),
-        author: "Lumen Pink".to_string(),
-        license: "CC-BY".to_string(),
-        description:
-            "Jacaré-de-papo-amarelo, habitante lendário dos córregos e manguezais da UFSC em nanquim autêntico preto e branco"
-                .to_string(),
-        balloon_anchor: Anchor { x: 0.50, y: 0.18 },
-        hand_anchor: Anchor { x: 0.68, y: 0.55 },
+        balloon_anchor: Anchor { x: 0.50, y: 0.14 },
+        hand_anchor: Anchor { x: 0.70, y: 0.58 },
         pose_hand_anchors: HashMap::new(),
         poses,
     }

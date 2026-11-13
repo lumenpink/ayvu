@@ -73,28 +73,16 @@ fn test_anti_crossing_balloons() {
 fn test_native_ayvu_characters_available() {
     let registry = CharacterRegistry::default();
     assert!(
-        registry.get("arti").is_some(),
-        "Deve conter o personagem nativo Arti"
+        registry.get("maresia").is_some(),
+        "Deve conter o personagem nativo Maresia (Tubarão AAAMED)"
     );
     assert!(
-        registry.get("sombra").is_some(),
-        "Deve conter a personagem nativa Sombra"
+        registry.get("neblina").is_some(),
+        "Deve conter o personagem nativo Neblina (Jacaré CALIMED)"
     );
     assert!(
-        registry.get("billi").is_some(),
-        "Deve conter a personagem nativa Billi"
-    );
-    assert!(
-        registry.get("aly").is_some(),
-        "Deve conter a personagem nativa Aly"
-    );
-    assert!(
-        registry.get("lu").is_some(),
-        "Deve conter a personagem nativa Lu"
-    );
-    assert!(
-        registry.get("raio").is_some(),
-        "Deve conter o personagem nativo Raio"
+        registry.get("brisa").is_some(),
+        "Deve conter a personagem nativa Brisa (Capivara Villarrenal)"
     );
     assert!(
         registry.get("tiki").is_none(),

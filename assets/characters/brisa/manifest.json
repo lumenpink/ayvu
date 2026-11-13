@@ -1,0 +1,25 @@
+{
+  "id": "brisa",
+  "name": "Brisa",
+  "author": "Lumen Pink",
+  "license": "CC-BY",
+  "description": "Brisa, a capivara human\u00f3ide graciosa com blus\u00e3o Villarrenal em estilo Graphic Novel Noir",
+  "balloon_anchor": {
+    "x": 0.5,
+    "y": 0.14
+  },
+  "hand_anchor": {
+    "x": 0.7,
+    "y": 0.58
+  },
+  "poses": {
+    "neutral": "neutral.svg",
+    "happy": "happy.svg",
+    "laughing": "laughing.svg",
+    "shouting": "shouting.svg",
+    "thinking": "thinking.svg",
+    "angry": "angry.svg",
+    "sad": "sad.svg",
+    "scared": "scared.svg"
+  }
+}

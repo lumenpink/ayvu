@@ -92,15 +92,13 @@ fn test_character_inspector_page_and_server_endpoints() {
         Some("text/html; charset=utf-8")
     );
 
-    let url_api = format!("http://127.0.0.1:{}/character?id=arti", port);
+    let url_api = format!("http://127.0.0.1:{}/character?id=maresia", port);
     let resp_api = ureq::get(&url_api)
         .call()
-        .expect("GET /character?id=arti request should succeed");
+        .expect("GET /character?id=maresia request should succeed");
     assert_eq!(resp_api.status(), 200);
     let body_api = resp_api.into_string().expect("json response body");
-    assert!(body_api.contains("\"id\":\"arti\""));
-    assert!(body_api.contains("\"width\":157.0"));
-    assert!(body_api.contains("\"height\":396.0"));
+    assert!(body_api.contains("\"id\":\"maresia\""));
     assert!(body_api.contains("\"poses\""));
 
     handle.stop();

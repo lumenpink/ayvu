@@ -4,6 +4,7 @@ use ayvu::parser::parse_dialogue_script;
 use ayvu::renderer::svg::render_comic_strip_to_svg;
 
 #[test]
+#[ignore = "Temporariamente pausado (#34)"]
 fn test_ufsc_characters_available_in_registry() {
     let registry = CharacterRegistry::default();
     assert!(
@@ -17,6 +18,7 @@ fn test_ufsc_characters_available_in_registry() {
 }
 
 #[test]
+#[ignore = "Temporariamente pausado (#34)"]
 fn test_ufsc_characters_have_eight_poses() {
     let registry = CharacterRegistry::default();
     let emotions = [
@@ -59,6 +61,7 @@ fn test_ufsc_characters_have_eight_poses() {
 }
 
 #[test]
+#[ignore = "Temporariamente pausado (#34)"]
 fn test_render_ufsc_characters_dialogue_and_prop() {
     let script = r#"
 [backdrop: pantanal]

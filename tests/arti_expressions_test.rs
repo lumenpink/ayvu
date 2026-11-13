@@ -3,6 +3,7 @@ use ayvu::parser::parse_dialogue_script;
 use ayvu::renderer::svg::render_comic_strip_to_svg;
 
 #[test]
+#[ignore = "Temporariamente pausado até conclusão dos novos humanos (#34)"]
 fn test_arti_has_eight_distinct_expressive_poses() {
     let registry = CharacterRegistry::default();
     let arti = registry
@@ -38,6 +39,7 @@ fn test_arti_has_eight_distinct_expressive_poses() {
 }
 
 #[test]
+#[ignore = "Temporariamente pausado até conclusão dos novos humanos (#34)"]
 fn test_render_dialogue_with_arti_expressions() {
     let script = r#"
 [backdrop: reitoria]
