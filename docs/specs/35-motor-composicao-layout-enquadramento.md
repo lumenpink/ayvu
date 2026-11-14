@@ -51,7 +51,8 @@ Em vez de aplicar zoom cego no centro da imagem, cada cenário declara recortes 
 ### Formato Visual (*Organic Squircle* — Estilo Microsoft Comic Chat 96)
 * **Contorno:** Retângulo de bordas levemente abauladas para fora (`3px` a `5px` de curvatura Bézier suave) com cantos suavizados (`4px`–`6px`), traçado em `<path>` SVG único com preenchimento `#FFFFFF` e contorno `#000000` (`stroke-width: 2.5px` a `3.5px`).
 * **Eficiência de Área:** Ao contrário de balões ovais (que desperdiçam ~25% da área nos cantos), o retângulo abaulado aproveita quase 100% da largura útil em todas as linhas de texto.
-* **Rabicho Unificado (*Continuous Wedge Tail*):** A cunha curva assimétrica é integrada diretamente à borda inferior do `<path>` do balão, em um único comando contínuo de caminho vetorial. Isso impede que a borda preta do balão atravesse a saída do rabicho.
+* **Rabicho Unificado (*Continuous Wedge Tail*):** A cunha curva assimétrica é integrada diretamente à borda inferior do `<path>` do balão, em um único comando contínuo de caminho vetorial.
+* **Invariante Geométrica do Rabicho:** O rabicho **DEVE SEMPRE** apontar para fora do balão em direção à âncora de boca do personagem (`tip_y > y + h`). É estritamente proibido que a cunha aponte para cima, crie dobras para dentro do corpo do balão ou sobreponha o texto interno.
 
 ### Variações Semânticas por Tom (Classificador Léxico WASM)
 * **Fala Padrão (`neutra`, `feliz`, `ironica`, `triste`):** Contorno contínuo abaulado com rabicho curvo em cunha.
@@ -60,11 +61,12 @@ Em vez de aplicar zoom cego no centro da imagem, cada cenário declara recortes 
 
 ### Regras de Empilhamento (*Stepped Docking*) e Densidade
 1. **Ancoragem no Topo:** O primeiro balão (ou etiqueta de narração) nasce colado na borda interna superior do quadro (`y = 0`), eliminando "céu morto".
-2. **Acoplamento em Degrau:** O segundo balão encosta diretamente na base do anterior (com leve sobreposição de borda de `2px`), deslocado horizontalmente em direção ao eixo `X` do segundo falante.
-3. **Espelhamento por Falante Inicial:**
+2. **Proximidade e Clareza de Interlocução:** Em planos gerais ou de grupo (`establishing` / 3+ atores), o balão deve ser posicionado na mesma coluna ou adjacente ao falante, com rabicho direto apontando para a sua boca, garantindo identificação imediata de quem fala.
+3. **Acoplamento em Degrau:** O segundo balão encosta diretamente na base do anterior (com leve sobreposição de borda de `2px`), deslocado horizontalmente em direção ao eixo `X` do segundo falante.
+4. **Espelhamento por Falante Inicial:**
    * Se o falante da **esquerda** fala primeiro, a pilha nasce no **topo-esquerda** e desce em degrau para a direita.
    * Se o falante da **direita** fala primeiro, a pilha nasce no **topo-direita** e desce em degrau para a esquerda.
-4. **Tetos de Densidade:**
+5. **Tetos de Densidade:**
    * Máximo de 1 balão por personagem por quadro (até 2 em bate-bola rápido `A -> B -> A`).
    * Máximo de 3 balões por quadro (ideal: 2). Falas excedentes são quebradas automaticamente em um novo quadro.
 
@@ -88,11 +90,12 @@ Em vez de aplicar zoom cego no centro da imagem, cada cenário declara recortes 
 ### Moldura da Prancha
 * **Cabeçalho Superior (Opcional):**
   * Título da história em caixa alta/negrito.
-  * Autoria e créditos alinhados à direita.
+  * Autoria alinhada à direita contendo exclusivamente o nome (ex.: "Lumen Pink"), sem rótulos artificiais ou prefixos.
 * **Rodapé Inferior:**
   * Assinatura padronizada alinhada à direita:
     `Feito com [svg_coracao_1bit] e [svg_novelo_1bit] no Ayvu - https://ayvu.2lp.in`
   * Os ícones de **coração** e **novelo de lã** são embutidos como `<path>` vetoriais 1-bit chiaroscuro puros.
+  * O glifo do novelo de lã deve ter formato inconfundível de esfera de tricô/lã com laçadas curvas e ponta de linha solta saindo, sem qualquer aparência de ideograma ou kanji.
 
 ---
 
