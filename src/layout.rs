@@ -143,32 +143,29 @@ pub fn calculate_cohesive_panel_layout(
 
         let (mut bw, bh, _) = measure_balloon(&turn.text, max_balloon_w);
 
-        // 1. Posição inicial: fusão de borda compartilhada para o mesmo falante ou degrau
+        // 1. Posição inicial: fusão de borda compartilhada para o mesmo falante ou alocação no topo
+        let top_ceiling_y = obstacles
+            .captions
+            .iter()
+            .map(|c| c.bottom() + 4.0)
+            .fold(12.0_f64, f64::max);
+
         let (mut bx, mut by) = if is_same_speaker_continuation {
             let prev = &balloons[i - 1];
             bw = prev.w; // Compartilha borda perfeitamente na mesma coluna
             (prev.x, prev.y + prev.h)
-        } else if i == 0 {
+        } else {
             let init_x = if turn.speaker_x < panel_w * 0.45 {
-                (turn.speaker_x - 30.0).clamp(12.0, panel_w - bw - 12.0)
+                12.0
             } else if turn.speaker_x > panel_w * 0.55 {
-                (turn.speaker_x - bw + 30.0).clamp(12.0, panel_w - bw - 12.0)
+                (panel_w - bw - 12.0).max(12.0)
             } else {
                 ((panel_w - bw) * 0.5).clamp(12.0, panel_w - bw - 12.0)
             };
-            (init_x, 12.0)
-        } else {
-            let prev = &balloons[i - 1];
-            let stepped_x = if turn.speaker_x > prev.x + (prev.w * 0.5) {
-                (prev.x + 35.0)
-                    .max(turn.speaker_x - bw * 0.5)
-                    .clamp(12.0, panel_w - bw - 12.0)
-            } else {
-                (prev.x - 35.0)
-                    .min(turn.speaker_x - bw * 0.5)
-                    .clamp(12.0, panel_w - bw - 12.0)
-            };
-            (stepped_x, prev.y + prev.h - 2.0)
+            // No Comic Chat, todos os balões tentam ficar no topo!
+            // Aplica-se apenas um leve degrau de leitura Z (8px por turno entre colunas)
+            let stagger = (i as f64) * 8.0;
+            (init_x, top_ceiling_y + stagger)
         };
 
         // 2. Resolução de conflito contra narração/captions (Invariante 1)
@@ -207,12 +204,16 @@ pub fn calculate_cohesive_panel_layout(
         }
 
         // 4. Resolução de conflito contra balões anteriores (balões nunca se sobrepõem)
+        // Balões só descem se houver sobreposição no eixo horizontal (mesma coluna)
         if !is_same_speaker_continuation {
             for prev in &balloons {
-                let b_rect = Rect::new(bx, by, bw, bh);
-                let prev_rect = Rect::new(prev.x, prev.y, prev.w, prev.h);
-                if b_rect.intersects_with_margin(&prev_rect, 2.0) {
-                    by = (prev.y + prev.h + 4.0).max(by);
+                let horiz_overlap = bx < prev.x + prev.w + 4.0 && bx + bw + 4.0 > prev.x;
+                if horiz_overlap {
+                    let b_rect = Rect::new(bx, by, bw, bh);
+                    let prev_rect = Rect::new(prev.x, prev.y, prev.w, prev.h);
+                    if b_rect.intersects_with_margin(&prev_rect, 2.0) {
+                        by = (prev.y + prev.h + 4.0).max(by);
+                    }
                 }
             }
         }
@@ -232,29 +233,27 @@ pub fn calculate_cohesive_panel_layout(
         let has_later_speech_same_speaker =
             turns.iter().skip(i + 1).any(|t| t.speaker == turn.speaker);
 
-        let safe_tip_y = if has_later_speech_same_speaker {
-            by + bh + 14.0
-        } else {
-            head_limit_y.max(by + bh + 14.0)
-        };
-
-        // Base fina de 7.0px alinhada na borda inferior do balão na direção do falante
-        let tail_base_x = if turn.speaker_x < bx + (bw * 0.4) {
-            (bx + 14.0).clamp(bx + 6.0, (bx + bw - 14.0).max(bx + 6.0))
-        } else if turn.speaker_x > bx + (bw * 0.6) {
-            ((bx + bw - 21.0).max(bx + 14.0)).clamp(bx + 6.0, (bx + bw - 14.0).max(bx + 6.0))
-        } else {
-            ((bx + bw * 0.5) - 3.5).clamp(bx + 6.0, (bx + bw - 14.0).max(bx + 6.0))
-        };
-
-        let tip_x = if has_later_speech_same_speaker {
+        // Se houver falas posteriores do mesmo falante, o rabicho é compacto e aponta
+        // para a lateral externa para nunca perfurar o balão seguinte abaixo dele
+        let (tail_base_x, tip_x, safe_tip_y) = if has_later_speech_same_speaker {
             if turn.speaker_x < panel_w * 0.45 {
-                (tail_base_x - 6.0).max(bx + 4.0)
+                (bx + 6.0, (bx - 6.0).max(4.0), by + bh + 8.0)
             } else {
-                (tail_base_x + 12.0).min(bx + bw - 4.0)
+                (
+                    (bx + bw - 13.0).max(bx + 6.0),
+                    (bx + bw + 6.0).min(panel_w - 4.0),
+                    by + bh + 8.0,
+                )
             }
         } else {
-            turn.speaker_x
+            let base_x = if turn.speaker_x < bx + (bw * 0.4) {
+                (bx + 14.0).clamp(bx + 6.0, (bx + bw - 14.0).max(bx + 6.0))
+            } else if turn.speaker_x > bx + (bw * 0.6) {
+                ((bx + bw - 21.0).max(bx + 14.0)).clamp(bx + 6.0, (bx + bw - 14.0).max(bx + 6.0))
+            } else {
+                ((bx + bw * 0.5) - 3.5).clamp(bx + 6.0, (bx + bw - 14.0).max(bx + 6.0))
+            };
+            (base_x, turn.speaker_x, head_limit_y.max(by + bh + 14.0))
         };
 
         let tail = BalloonTail {

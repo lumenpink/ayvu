@@ -135,3 +135,82 @@ Billi (scared): GRITO BEM PERTO DA BOCA!
         "A cauda do balão no Closeup deve descer até próximo da boca (y >= 190)"
     );
 }
+
+#[test]
+fn test_top_aligned_staggered_balloons() {
+    let turns = vec![
+        DialogueTurn {
+            speaker: "Maresia".to_string(),
+            speaker_x: 80.0,
+            mouth_y: 200.0,
+            text: "Fala 1 na esquerda".to_string(),
+            balloon_type: BalloonType::Speech,
+        },
+        DialogueTurn {
+            speaker: "Brisa".to_string(),
+            speaker_x: 300.0,
+            mouth_y: 200.0,
+            text: "Fala 2 na direita".to_string(),
+            balloon_type: BalloonType::Speech,
+        },
+    ];
+    let obstacles = PanelObstacles {
+        captions: vec![],
+        characters: vec![],
+    };
+
+    let layout = calculate_cohesive_panel_layout(&turns, 380.0, 300.0, &obstacles);
+
+    // No Comic Chat, ambos os balões de colunas distintas disputam e ficam no topo (céu do painel)
+    assert!(
+        layout.balloons[0].y <= 16.0,
+        "O balão da esquerda ({:.1}px) deve começar no topo (<= 16px)",
+        layout.balloons[0].y
+    );
+    assert!(
+        layout.balloons[1].y <= 24.0,
+        "O balão da direita ({:.1}px) deve permanecer no topo com leve degrau (<= 24px), sem despencar",
+        layout.balloons[1].y
+    );
+}
+
+#[test]
+fn test_balloon_font_size_compact() {
+    let script = r#"---
+titulo: Teste Fonte Compacta
+autor: Lumen Pink
+rodape: false
+---
+
+## Quadro 1 [cenario: hu_fachada, plano: establishing]
+Maresia: Teste tipografia compacta
+"#;
+    let strip = parse_markdown_script(script).expect("Script válido");
+    let svg = render_markdown_strip_to_svg(&strip);
+
+    assert!(
+        svg.contains("font-size=\"11.5\"") || svg.contains("font-size=\"12\""),
+        "A fonte dos balões deve ser compacta (~11.5px / 12px)"
+    );
+}
+
+#[test]
+fn test_pen_pressure_stroke_variation() {
+    let script = r#"---
+titulo: Teste Pressao Nanquim
+autor: Lumen Pink
+rodape: false
+---
+
+## Quadro 1 [cenario: hu_fachada, plano: establishing]
+Maresia: Nanquim com variacao de traco
+"#;
+    let strip = parse_markdown_script(script).expect("Script válido");
+    let svg = render_markdown_strip_to_svg(&strip);
+
+    // O traço de nanquim deve ter variação de espessura (pressão da pena)
+    assert!(
+        svg.contains("stroke-width=\"1.6\"") && svg.contains("stroke-width=\"2.5\""),
+        "O balão deve ter variação na grossura do traço (1.6px e 2.5px) simulando bico de pena"
+    );
+}

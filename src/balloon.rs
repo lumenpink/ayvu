@@ -382,6 +382,9 @@ pub fn render_organic_ink_rect_path(
     d
 }
 
+pub const BALLOON_FONT_SIZE: f64 = 11.5;
+pub const BALLOON_LINE_HEIGHT: f64 = 15.0;
+
 /// Renderiza um balão retangular com traço de nanquim manual e tipografia Patrick Hand
 pub fn render_rectangular_balloon_svg(
     text: &str,
@@ -390,8 +393,8 @@ pub fn render_rectangular_balloon_svg(
     target: Point,
     max_width: f64,
 ) -> String {
-    let font_size = 14.0;
-    let line_height = 18.0;
+    let font_size = BALLOON_FONT_SIZE;
+    let line_height = BALLOON_LINE_HEIGHT;
     let (bw, bh, lines) = measure_balloon(text, max_width);
 
     let bx = origin.x;
@@ -421,10 +424,34 @@ pub fn render_rectangular_balloon_svg(
     match balloon_type {
         BalloonType::Speech => {
             let path_d = render_organic_ink_rect_path(bx, by, bw, bh, tail);
+            // Traço base suave nas arestas horizontais (1.6px) com preenchimento branco opaco
             out.push_str(&format!(
-                r##"<path d="{}" fill="#ffffff" stroke="#000000" stroke-width="2.0" stroke-linejoin="round" />"##,
+                r##"<path d="{}" fill="#ffffff" stroke="#000000" stroke-width="1.6" stroke-linejoin="round" />"##,
                 path_d
             ));
+
+            // Reforço caligráfico de bico de pena nas descidas verticais (2.5px)
+            out.push_str(&format!(
+                r##"<path d="M {:.1} {:.1} L {:.1} {:.1}" fill="none" stroke="#000000" stroke-width="2.5" stroke-linecap="round" />"##,
+                bx + bw, by + 4.0, bx + bw, by + bh - 4.0
+            ));
+            out.push_str(&format!(
+                r##"<path d="M {:.1} {:.1} L {:.1} {:.1}" fill="none" stroke="#000000" stroke-width="2.5" stroke-linecap="round" />"##,
+                bx, by + 4.0, bx, by + bh - 4.0
+            ));
+
+            // Reforço de pressão na raiz do rabicho (2.2px afunilando)
+            if let Some(t) = tail {
+                let t_base_x1 = t
+                    .base_x
+                    .clamp(bx + 4.0, (bx + bw - 4.0 - t.base_w).max(bx + 4.0));
+                let t_base_x2 = (t_base_x1 + t.base_w).min(bx + bw - 4.0);
+                let safe_tip_y = t.tip_y.max(by + bh + 14.0);
+                out.push_str(&format!(
+                    r##"<path d="M {:.1} {:.1} L {:.1} {:.1} L {:.1} {:.1}" fill="none" stroke="#000000" stroke-width="2.2" stroke-linejoin="round" />"##,
+                    t_base_x2, by + bh, t.tip_x, safe_tip_y, t_base_x1, by + bh
+                ));
+            }
         }
         BalloonType::Shout => {
             let path_d = render_jagged_squircle_path(bx, by, bw, bh, tail);
@@ -489,10 +516,10 @@ pub fn render_rectangular_balloon_svg(
         }
     }
 
-    let text_start_y = by + 20.0;
+    let text_start_y = by + 15.0;
     out.push_str(&format!(
         r##"<text x="{:.1}" y="{:.1}" font-family="'Comic Relief', 'Comic Sans MS', sans-serif" font-size="{font_size}" fill="#000000">"##,
-        bx + 14.0,
+        bx + 10.0,
         text_start_y
     ));
 
@@ -502,7 +529,7 @@ pub fn render_rectangular_balloon_svg(
         } else {
             out.push_str(&format!(
                 r##"<tspan x="{:.1}" dy="{line_height}">{}</tspan>"##,
-                bx + 14.0,
+                bx + 10.0,
                 escape_xml(line)
             ));
         }
@@ -647,19 +674,19 @@ pub fn render_cloud_balloon_path(x: f64, y: f64, w: f64, h: f64) -> String {
 
 /// Mede balão baseado na tipografia Comic Relief em caixa alta
 pub fn measure_balloon(text: &str, max_width: f64) -> (f64, f64, Vec<String>) {
-    let font_size = 14.0;
-    let line_height = 18.0;
+    let font_size = BALLOON_FONT_SIZE;
+    let line_height = BALLOON_LINE_HEIGHT;
     let text_upper = text.to_uppercase();
-    let usable_width = (max_width - 24.0).max(60.0) as f32;
-    let lines = typo_wrap_text(&text_upper, usable_width, font_size);
+    let usable_width = (max_width - 18.0).max(45.0) as f32;
+    let lines = typo_wrap_text(&text_upper, usable_width, font_size as f32);
 
     let max_line_width = lines
         .iter()
-        .map(|l| measure_text_width(l, font_size))
+        .map(|l| measure_text_width(l, font_size as f32))
         .fold(0.0_f32, f32::max) as f64;
 
-    let bubble_width = (max_line_width + 28.0).clamp(60.0, max_width);
-    let bubble_height = (lines.len() as f64 * line_height) + 18.0;
+    let bubble_width = (max_line_width + 18.0).clamp(45.0, max_width);
+    let bubble_height = (lines.len() as f64 * line_height) + 12.0;
     (bubble_width, bubble_height, lines)
 }
 
@@ -671,8 +698,8 @@ pub fn render_balloon_svg(
     target: Point,
     max_width: f64,
 ) -> String {
-    let font_size = 14.0;
-    let line_height = 18.0;
+    let font_size = BALLOON_FONT_SIZE;
+    let line_height = BALLOON_LINE_HEIGHT;
     let (bw, bh, lines) = measure_balloon(text, max_width);
 
     let bx = origin.x;
@@ -771,8 +798,8 @@ pub fn render_balloon_svg(
     }
 
     // Texto no interior do balão com fonte Comic Relief
-    let text_x = bx + 14.0;
-    let text_y = by + 20.0;
+    let text_x = bx + 9.0;
+    let text_y = by + 15.0;
 
     out.push_str(&format!(
         r##"<text x="{text_x:.1}" y="{text_y:.1}" font-family="'Comic Relief', 'Comic Sans MS', sans-serif" font-size="{font_size}" fill="#000000">"##
