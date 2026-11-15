@@ -6,6 +6,7 @@
 pub mod assets;
 pub mod backdrop;
 pub mod balloon;
+pub mod camera;
 pub mod character;
 pub mod model;
 pub mod parser;
