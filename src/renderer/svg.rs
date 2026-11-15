@@ -1,9 +1,10 @@
-use crate::balloon::{escape_xml, measure_balloon, render_balloon_svg, Point};
+use crate::balloon::{
+    escape_xml, measure_balloon, render_balloon_svg, render_organic_ink_rect_path,
+    render_rectangular_balloon_svg, Point,
+};
 use crate::camera::CameraPlan;
 use crate::character::CharacterRegistry;
-use crate::editorial::{
-    render_caption_box_svg, render_editorial_footer_svg, render_editorial_header_svg,
-};
+use crate::editorial::{render_editorial_footer_svg, render_editorial_header_svg};
 use crate::embedded::{extract_hu_backdrop_ink, get_character_asset};
 use crate::layout::{
     calculate_cohesive_panel_layout, DialogueTurn, PanelObstacles, Rect, SceneContinuityTracker,
@@ -1007,7 +1008,7 @@ pub fn render_markdown_strip_to_svg(strip: &MarkdownStrip) -> String {
         match panel.camera_plan {
             CameraPlan::Establishing => {
                 let scale = 0.43;
-                let ground_y = py + 285.0;
+                let ground_y = py + 296.0;
                 let default_establishing_cast = ["Maresia", "Arti", "Billi", "Brisa", "Neblina"];
                 let active_cast = &default_establishing_cast[..];
 
@@ -1031,8 +1032,8 @@ pub fn render_markdown_strip_to_svg(strip: &MarkdownStrip) -> String {
                 }
             }
             CameraPlan::TwoShot => {
-                let scale = 0.62;
-                let ground_y = py + 470.0; // Corte na coxa/joelho, cabeça abaixo de py + 200
+                let scale = 0.58;
+                let ground_y = py + 415.0; // Corte na cintura do mais baixo (Brisa) na borda inferior
 
                 let left_speaker = cast.first().map(|s| s.as_str()).unwrap_or("Maresia");
                 let right_speaker = cast.get(1).map(|s| s.as_str()).unwrap_or("Brisa");
@@ -1110,26 +1111,50 @@ pub fn render_markdown_strip_to_svg(strip: &MarkdownStrip) -> String {
 
         out.push_str("</g>"); // Fecha clip-path
 
-        // Moldura do quadro 1-bit sobre o cenário e personagens
+        // Moldura orgânica de nanquim manual (Comic Chat / Jim Woodring style)
+        let frame_path = render_organic_ink_rect_path(px, py, panel_w, panel_h, None);
         out.push_str(&format!(
-            r##"<rect x="{px:.1}" y="{py:.1}" width="{panel_w:.1}" height="{panel_h:.1}" fill="none" stroke="#000000" stroke-width="2.5" />"##
+            r##"<path d="{frame_path}" fill="none" stroke="#000000" stroke-width="2.6" stroke-linejoin="round" />"##
         ));
 
-        // 4. Captions / Narração contextuais por plano de câmera
+        // 4. Captions / Narração integrada à moldura superior (Flush Top Caption)
         let mut caption_obstacles: Vec<Rect> = Vec::new();
         let mut caption_accum_h = 0.0;
 
         for cap in &panel.captions {
-            let cap_y = py + 12.0 + caption_accum_h;
-            let (cap_x, cap_w) = match panel.camera_plan {
-                CameraPlan::Establishing => (px + panel_w * 0.40, panel_w * 0.58),
-                CameraPlan::SoloMedium => (px + 12.0, panel_w * 0.65),
-                _ => (px + 12.0, panel_w - 24.0),
-            };
-            let cap_svg = render_caption_box_svg(&cap.text, cap.style, cap_x, cap_y, cap_w);
-            out.push_str(&cap_svg);
-            caption_obstacles.push(Rect::new(cap_x - px, cap_y - py, cap_w, 36.0));
-            caption_accum_h += 30.0;
+            let cap_w = panel_w;
+            let lines = crate::typography::wrap_text(&cap.text, (cap_w - 24.0) as f32, 12.0);
+            let cap_h = (lines.len() as f64 * 16.0) + 16.0;
+            let cap_y = py + caption_accum_h;
+
+            // Retângulo com fundo branco puro compartilhando a borda superior do quadrinho
+            let cap_box_path = render_organic_ink_rect_path(px, cap_y, cap_w, cap_h, None);
+            out.push_str(&format!(
+                r##"<path d="{cap_box_path}" fill="#ffffff" stroke="#000000" stroke-width="2.0" stroke-linejoin="round" />"##
+            ));
+
+            // Texto centralizado Patrick Hand
+            let text_y = cap_y + 16.0;
+            out.push_str(&format!(
+                r##"<text x="{:.1}" y="{:.1}" font-family="'Patrick Hand', cursive" font-size="12" font-weight="bold" fill="#000000">"##,
+                px + 14.0,
+                text_y
+            ));
+            for (l_idx, line) in lines.iter().enumerate() {
+                if l_idx == 0 {
+                    out.push_str(&escape_xml(line));
+                } else {
+                    out.push_str(&format!(
+                        r##"<tspan x="{:.1}" dy="16">{}</tspan>"##,
+                        px + 14.0,
+                        escape_xml(line)
+                    ));
+                }
+            }
+            out.push_str("</text>");
+
+            caption_obstacles.push(Rect::new(0.0, caption_accum_h, cap_w, cap_h));
+            caption_accum_h += cap_h;
         }
 
         // 5. Layout com Resolução Geométrica de Não-Colisão (Comic Chat Style)
@@ -1151,10 +1176,10 @@ pub fn render_markdown_strip_to_svg(strip: &MarkdownStrip) -> String {
                     },
                 };
                 let safe_anchor_y = match panel.camera_plan {
-                    CameraPlan::Establishing => 92.0, // Topo da cabeça do Maresia começa em 103.1
+                    CameraPlan::Establishing => 104.0, // Topo da cabeça do Maresia começa em 114.1
                     CameraPlan::TwoShot => match slot {
-                        "left" => 105.0, // Topo da cabeça do Maresia em 114.7
-                        _ => 136.0,      // Topo da cabeça da Brisa em 148.3
+                        "left" => 150.0, // Topo da cabeça do Maresia em 161.2
+                        _ => 184.0,      // Topo da cabeça da Brisa em 196.0
                     },
                     CameraPlan::SoloMedium => 115.0, // Topo da cabeça da Neblina em 123.6
                     CameraPlan::Closeup => 98.0,     // Topo da cabeça do Billi em 111.5
@@ -1184,8 +1209,13 @@ pub fn render_markdown_strip_to_svg(strip: &MarkdownStrip) -> String {
                 x: px + b.tail.tip_x,
                 y: py + b.tail.tip_y,
             };
-            let balloon_svg =
-                render_balloon_svg(&b.text, b.balloon_type, abs_origin, abs_target, b.w);
+            let balloon_svg = render_rectangular_balloon_svg(
+                &b.text,
+                b.balloon_type,
+                abs_origin,
+                abs_target,
+                b.w,
+            );
             out.push_str(&balloon_svg);
         }
 

@@ -179,6 +179,277 @@ pub fn render_squircle_path(
     d
 }
 
+/// Renderiza o contorno retangular orgânico de nanquim manual (Comic Chat / Jim Woodring style)
+/// com micro-ondulações sutis Bézier e rabicho triangular integrado.
+pub fn render_organic_ink_rect_path(
+    x: f64,
+    y: f64,
+    w: f64,
+    h: f64,
+    tail: Option<BalloonTail>,
+) -> String {
+    let mut d = String::new();
+    let r = 2.5; // Levíssimo chanfro nos cantos característico do nanquim manual
+
+    // Canto superior-esquerdo
+    d.push_str(&format!("M {:.1} {:.1} ", x + r, y));
+
+    // Aresta Superior (com micro-ondulação de pena manual)
+    d.push_str(&format!(
+        "C {:.1} {:.1}, {:.1} {:.1}, {:.1} {:.1} ",
+        x + w * 0.35,
+        y - 0.7,
+        x + w * 0.70,
+        y + 0.5,
+        x + w - r,
+        y
+    ));
+
+    // Canto superior-direito
+    d.push_str(&format!(
+        "C {:.1} {:.1}, {:.1} {:.1}, {:.1} {:.1} ",
+        x + w - 0.5,
+        y,
+        x + w,
+        y + 0.5,
+        x + w,
+        y + r
+    ));
+
+    // Aresta Direita
+    d.push_str(&format!(
+        "C {:.1} {:.1}, {:.1} {:.1}, {:.1} {:.1} ",
+        x + w + 0.6,
+        y + h * 0.35,
+        x + w - 0.4,
+        y + h * 0.70,
+        x + w,
+        y + h - r
+    ));
+
+    // Canto inferior-direito
+    d.push_str(&format!(
+        "C {:.1} {:.1}, {:.1} {:.1}, {:.1} {:.1} ",
+        x + w,
+        y + h - 0.5,
+        x + w - 0.5,
+        y + h,
+        x + w - r,
+        y + h
+    ));
+
+    // Aresta Inferior (com rabicho se houver)
+    if let Some(t) = tail {
+        let safe_tip_y = t.tip_y.max(y + h + 14.0);
+        let t_base_x1 = t.base_x.clamp(x + r, x + w - r - 12.0);
+        let t_base_x2 = (t.base_x + t.base_w).clamp(t_base_x1 + 10.0, x + w - r);
+
+        // Segmento da direita até o rabicho
+        d.push_str(&format!(
+            "C {:.1} {:.1}, {:.1} {:.1}, {:.1} {:.1} ",
+            (x + w - r + t_base_x2) * 0.5,
+            y + h + 0.4,
+            (x + w - r + t_base_x2) * 0.5,
+            y + h - 0.3,
+            t_base_x2,
+            y + h
+        ));
+
+        // Cunha do rabicho descendo até a ponta e subindo
+        d.push_str(&format!(
+            "C {:.1} {:.1}, {:.1} {:.1}, {:.1} {:.1} ",
+            t_base_x2 - 1.5,
+            y + h + (safe_tip_y - (y + h)) * 0.4,
+            t.tip_x + 2.0,
+            safe_tip_y - 4.0,
+            t.tip_x,
+            safe_tip_y
+        ));
+        d.push_str(&format!(
+            "C {:.1} {:.1}, {:.1} {:.1}, {:.1} {:.1} ",
+            t.tip_x - 2.0,
+            safe_tip_y - 4.0,
+            t_base_x1 + 1.5,
+            y + h + (safe_tip_y - (y + h)) * 0.4,
+            t_base_x1,
+            y + h
+        ));
+
+        // Segmento do rabicho até o canto inferior-esquerdo
+        d.push_str(&format!(
+            "C {:.1} {:.1}, {:.1} {:.1}, {:.1} {:.1} ",
+            (t_base_x1 + x + r) * 0.5,
+            y + h - 0.4,
+            (t_base_x1 + x + r) * 0.5,
+            y + h + 0.3,
+            x + r,
+            y + h
+        ));
+    } else {
+        d.push_str(&format!(
+            "C {:.1} {:.1}, {:.1} {:.1}, {:.1} {:.1} ",
+            x + w * 0.65,
+            y + h + 0.6,
+            x + w * 0.30,
+            y + h - 0.5,
+            x + r,
+            y + h
+        ));
+    }
+
+    // Canto inferior-esquerdo
+    d.push_str(&format!(
+        "C {:.1} {:.1}, {:.1} {:.1}, {:.1} {:.1} ",
+        x + 0.5,
+        y + h,
+        x,
+        y + h - 0.5,
+        x,
+        y + h - r
+    ));
+
+    // Aresta Esquerda
+    d.push_str(&format!(
+        "C {:.1} {:.1}, {:.1} {:.1}, {:.1} {:.1} ",
+        x - 0.5,
+        y + h * 0.65,
+        x + 0.4,
+        y + h * 0.30,
+        x,
+        y + r
+    ));
+
+    // Fechamento no canto superior-esquerdo
+    d.push_str(&format!(
+        "C {:.1} {:.1}, {:.1} {:.1}, {:.1} {:.1} Z",
+        x,
+        y + 0.5,
+        x + 0.5,
+        y,
+        x + r,
+        y
+    ));
+
+    d
+}
+
+/// Renderiza um balão retangular com traço de nanquim manual e tipografia Patrick Hand
+pub fn render_rectangular_balloon_svg(
+    text: &str,
+    balloon_type: BalloonType,
+    origin: Point,
+    target: Point,
+    max_width: f64,
+) -> String {
+    let font_size = 14.0;
+    let line_height = 18.0;
+    let (bw, bh, lines) = measure_balloon(text, max_width);
+
+    let bx = origin.x;
+    let by = origin.y;
+
+    let tail = if balloon_type == BalloonType::Thought {
+        None
+    } else {
+        let (tail_base_x, tail_base_w) = if target.x < bx + (bw * 0.35) {
+            (bx + 14.0, 18.0)
+        } else if target.x > bx + (bw * 0.65) {
+            ((bx + bw - 32.0).max(bx + 14.0), 18.0)
+        } else {
+            let mid = bx + (bw * 0.5);
+            (mid - 9.0, 18.0)
+        };
+        Some(BalloonTail {
+            tip_x: target.x,
+            tip_y: target.y,
+            base_x: tail_base_x,
+            base_w: tail_base_w,
+        })
+    };
+
+    let mut out = String::new();
+
+    match balloon_type {
+        BalloonType::Speech => {
+            let path_d = render_organic_ink_rect_path(bx, by, bw, bh, tail);
+            out.push_str(&format!(
+                r##"<path d="{}" fill="#ffffff" stroke="#000000" stroke-width="2.5" stroke-linejoin="round" />"##,
+                path_d
+            ));
+        }
+        BalloonType::Shout => {
+            let path_d = render_jagged_squircle_path(bx, by, bw, bh, tail);
+            out.push_str(&format!(
+                r##"<path d="{}" fill="#ffffff" stroke="#000000" stroke-width="3.2" stroke-linejoin="miter" />"##,
+                path_d
+            ));
+        }
+        BalloonType::Thought => {
+            let path_d = render_cloud_balloon_path(bx, by, bw, bh);
+            out.push_str(&format!(
+                r##"<path d="{}" fill="#ffffff" stroke="#000000" stroke-width="2.2" />"##,
+                path_d
+            ));
+
+            let safe_target_y = target.y.max(by + bh + 18.0);
+            let p1 = Point {
+                x: (bx + bw * 0.5) * 0.6 + target.x * 0.4,
+                y: (by + bh) * 0.6 + safe_target_y * 0.4,
+            };
+            let p2 = Point {
+                x: (bx + bw * 0.5) * 0.3 + target.x * 0.7,
+                y: (by + bh) * 0.3 + safe_target_y * 0.7,
+            };
+            let p3 = Point {
+                x: target.x,
+                y: safe_target_y,
+            };
+
+            out.push_str(&format!(
+                r##"<circle cx="{:.1}" cy="{:.1}" r="6.5" fill="#ffffff" stroke="#000000" stroke-width="2" />"##,
+                p1.x, p1.y
+            ));
+            out.push_str(&format!(
+                r##"<circle cx="{:.1}" cy="{:.1}" r="4.5" fill="#ffffff" stroke="#000000" stroke-width="2" />"##,
+                p2.x, p2.y
+            ));
+            out.push_str(&format!(
+                r##"<circle cx="{:.1}" cy="{:.1}" r="2.5" fill="#ffffff" stroke="#000000" stroke-width="1.8" />"##,
+                p3.x, p3.y
+            ));
+        }
+        BalloonType::Whisper => {
+            let path_d = render_organic_ink_rect_path(bx, by, bw, bh, tail);
+            out.push_str(&format!(
+                r##"<path d="{}" fill="#ffffff" stroke="#000000" stroke-width="2.0" stroke-dasharray="4,3" stroke-linejoin="round" />"##,
+                path_d
+            ));
+        }
+    }
+
+    let text_start_y = by + 20.0;
+    out.push_str(&format!(
+        r##"<text x="{:.1}" y="{:.1}" font-family="'Patrick Hand', cursive" font-size="{font_size}" fill="#000000">"##,
+        bx + 14.0,
+        text_start_y
+    ));
+
+    for (i, line) in lines.iter().enumerate() {
+        if i == 0 {
+            out.push_str(&escape_xml(line));
+        } else {
+            out.push_str(&format!(
+                r##"<tspan x="{:.1}" dy="{line_height}">{}</tspan>"##,
+                bx + 14.0,
+                escape_xml(line)
+            ));
+        }
+    }
+    out.push_str("</text>");
+
+    out
+}
+
 /// Renderiza contorno serrilhado/pontiagudo (Jagged Squircle) para gritos e pânico
 pub fn render_jagged_squircle_path(
     x: f64,
