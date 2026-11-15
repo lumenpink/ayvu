@@ -1,0 +1,153 @@
+use ayvu::layout::{calculate_stepped_docking, DialogueTurn, SceneContinuityTracker};
+use ayvu::model::BalloonType;
+
+#[test]
+fn test_stepped_docking_two_speakers_left_to_right() {
+    let panel_w = 380.0;
+    let panel_h = 300.0;
+
+    let turns = vec![
+        DialogueTurn {
+            speaker: "Maresia".to_string(),
+            speaker_x: 95.0,
+            mouth_y: 160.0,
+            text: "Você viu o edital do internato?!".to_string(),
+            balloon_type: BalloonType::Speech,
+        },
+        DialogueTurn {
+            speaker: "Brisa".to_string(),
+            speaker_x: 285.0,
+            mouth_y: 190.0,
+            text: "Relaxa! A Villarrenal vai dominar a pediatria com folga.".to_string(),
+            balloon_type: BalloonType::Speech,
+        },
+    ];
+
+    let layout = calculate_stepped_docking(&turns, panel_w, panel_h, None);
+    assert_eq!(layout.balloons.len(), 2);
+
+    let b1 = &layout.balloons[0];
+    let b2 = &layout.balloons[1];
+
+    // O primeiro balão nasce no topo-esquerda próximo do primeiro falante (Maresia na esquerda)
+    assert!(b1.y <= 20.0, "Primeiro balão deve nascer ancorado no topo");
+    assert!(
+        b1.x < panel_w * 0.4,
+        "Primeiro balão deve nascer no lado esquerdo"
+    );
+
+    // O segundo balão desce em degrau (stepped docking) encostado na base do primeiro
+    assert!(
+        b2.y >= b1.y + b1.h - 6.0,
+        "Segundo balão deve encostar na base do primeiro em degrau"
+    );
+    // E se desloca para o lado direito em direção à Brisa
+    assert!(
+        b2.x > b1.x,
+        "Segundo balão deve se deslocar horizontalmente para a direita"
+    );
+
+    // Rabichos devem apontar estritamente para fora e para baixo
+    assert!(
+        b1.tail.tip_y >= b1.y + b1.h + 15.0,
+        "Rabicho de b1 deve ser descendente"
+    );
+    assert!(
+        b2.tail.tip_y >= b2.y + b2.h + 15.0,
+        "Rabicho de b2 deve ser descendente"
+    );
+}
+
+#[test]
+fn test_stepped_docking_three_turns_a_b_a() {
+    let panel_w = 380.0;
+    let panel_h = 300.0;
+
+    let turns = vec![
+        DialogueTurn {
+            speaker: "Maresia".to_string(),
+            speaker_x: 95.0,
+            mouth_y: 160.0,
+            text: "Primeira fala".to_string(),
+            balloon_type: BalloonType::Speech,
+        },
+        DialogueTurn {
+            speaker: "Brisa".to_string(),
+            speaker_x: 285.0,
+            mouth_y: 190.0,
+            text: "Resposta rápida".to_string(),
+            balloon_type: BalloonType::Speech,
+        },
+        DialogueTurn {
+            speaker: "Maresia".to_string(),
+            speaker_x: 95.0,
+            mouth_y: 160.0,
+            text: "Tréplica no mesmo quadro!".to_string(),
+            balloon_type: BalloonType::Speech,
+        },
+    ];
+
+    let layout = calculate_stepped_docking(&turns, panel_w, panel_h, None);
+    assert_eq!(layout.balloons.len(), 3);
+
+    let b1 = &layout.balloons[0];
+    let b2 = &layout.balloons[1];
+    let b3 = &layout.balloons[2];
+
+    assert!(b2.y >= b1.y + b1.h - 6.0);
+    assert!(b3.y >= b2.y + b2.h - 6.0);
+}
+
+#[test]
+fn test_group_establishing_speaker_alignment() {
+    // Em cena com 5 personagens (establishing), o balão deve ficar na coluna do falante
+    let panel_w = 380.0;
+    let panel_h = 300.0;
+
+    let turns = vec![DialogueTurn {
+        speaker: "Maresia".to_string(),
+        speaker_x: 75.0, // maresia na extrema esquerda
+        mouth_y: 150.0,
+        text: "Partiu treino da AAAMED aqui no HU!".to_string(),
+        balloon_type: BalloonType::Speech,
+    }];
+
+    let layout = calculate_stepped_docking(&turns, panel_w, panel_h, None);
+    let b1 = &layout.balloons[0];
+
+    // O balão não pode ficar no canto direito oposto
+    assert!(
+        b1.x <= 100.0,
+        "Balão do Maresia no plano de grupo deve estar alinhado sobre ele na esquerda"
+    );
+    // Distância horizontal do centro do balão ao ator deve ser pequena
+    let b1_center = b1.x + b1.w * 0.5;
+    assert!(
+        (b1_center - 75.0).abs() < 120.0,
+        "Distância entre centro do balão e o falante deve ser reduzida para clareza"
+    );
+}
+
+#[test]
+fn test_scene_continuity_lock_preserves_slots() {
+    let mut tracker = SceneContinuityTracker::new();
+
+    // Quadro 1: Cenário HU, Maresia e Brisa
+    let panel1_cast = vec!["Maresia".to_string(), "Brisa".to_string()];
+    let slots1 = tracker.assign_slots("hu_fachada", &panel1_cast);
+
+    assert_eq!(slots1.get("Maresia"), Some(&"left".to_string()));
+    assert_eq!(slots1.get("Brisa"), Some(&"right".to_string()));
+
+    // Quadro 2: Mesmo cenário, mesmos personagens (continuidade travada)
+    let slots2 = tracker.assign_slots("hu_fachada", &panel1_cast);
+    assert_eq!(
+        slots1, slots2,
+        "Continuidade espacial de slots deve ser preservada entre quadros consecutivos"
+    );
+
+    // Quadro 3: Mudança de cenário ou novo elenco destrava e reconfigura
+    let panel3_cast = vec!["Neblina".to_string(), "Billi".to_string()];
+    let slots3 = tracker.assign_slots("centro_cirurgico", &panel3_cast);
+    assert_eq!(slots3.get("Neblina"), Some(&"left".to_string()));
+}

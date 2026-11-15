@@ -8,6 +8,7 @@ pub mod backdrop;
 pub mod balloon;
 pub mod camera;
 pub mod character;
+pub mod layout;
 pub mod model;
 pub mod parser;
 pub mod props;
