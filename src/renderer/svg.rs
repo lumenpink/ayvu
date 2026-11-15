@@ -1,8 +1,14 @@
 use crate::balloon::{escape_xml, measure_balloon, render_balloon_svg, Point};
 use crate::character::CharacterRegistry;
+use crate::editorial::{
+    render_caption_box_svg, render_editorial_footer_svg, render_editorial_header_svg,
+};
+use crate::layout::{calculate_stepped_docking, DialogueTurn, SceneContinuityTracker};
 use crate::model::{
     ComicStrip, DialogueLine, Emotion, Panel, StickerType, StripLayout, VisualEffect,
 };
+use crate::parser::MarkdownStrip;
+use crate::typography::font_face_css;
 
 pub const PANEL_WIDTH: f64 = 280.0;
 pub const PANEL_HEIGHT: f64 = 280.0;
@@ -854,4 +860,129 @@ fn render_sticker(out: &mut String, sticker: StickerType, sx: f64, sy: f64) {
             ));
         }
     }
+}
+
+/// Renderiza uma prancha completa a partir da estrutura MarkdownStrip hermética
+pub fn render_markdown_strip_to_svg(strip: &MarkdownStrip) -> String {
+    let panel_w = 380.0;
+    let panel_h = 300.0;
+    let panel_gap = 14.0;
+    let margin = 16.0;
+
+    let has_header = strip.title.is_some() || strip.author.is_some();
+    let header_h = if has_header { 44.0 } else { 0.0 };
+    let footer_h = if strip.show_footer { 38.0 } else { 0.0 };
+
+    let n = strip.panels.len().max(1);
+    let total_w = (margin * 2.0) + (n as f64 * panel_w) + (((n - 1) as f64) * panel_gap);
+    let total_h = margin * 2.0 + header_h + panel_h + footer_h;
+
+    let mut out = String::new();
+    out.push_str(&format!(
+        r##"<svg xmlns="http://www.w3.org/2000/svg" width="{total_w:.1}" height="{total_h:.1}" viewBox="0 0 {total_w:.1} {total_h:.1}">"##
+    ));
+
+    out.push_str("<defs><style>");
+    out.push_str(&font_face_css());
+    out.push_str("</style></defs>");
+
+    out.push_str(r##"<rect width="100%" height="100%" fill="#ffffff" />"##);
+
+    // Cabeçalho Editorial
+    if has_header {
+        let title = strip.title.as_deref().unwrap_or("");
+        let author = strip.author.as_deref().unwrap_or("");
+        out.push_str(&render_editorial_header_svg(title, author, total_w));
+    }
+
+    let mut continuity = SceneContinuityTracker::new();
+
+    // Renderização dos Quadros
+    for (idx, panel) in strip.panels.iter().enumerate() {
+        let px = margin + (idx as f64 * (panel_w + panel_gap));
+        let py = margin + header_h;
+
+        out.push_str(&format!(r##"<g id="panel-{}">"##, panel.id));
+
+        // Borda e fundo do quadro 1-bit
+        out.push_str(&format!(
+            r##"<rect x="{px:.1}" y="{py:.1}" width="{panel_w:.1}" height="{panel_h:.1}" fill="#ffffff" stroke="#000000" stroke-width="2.5" />"##
+        ));
+
+        // Continuidade espacial dos personagens
+        let mut cast: Vec<String> = Vec::new();
+        for d in &panel.dialogues {
+            if !cast.contains(&d.speaker) {
+                cast.push(d.speaker.clone());
+            }
+        }
+        let backdrop_key = panel.backdrop.as_deref().unwrap_or("default");
+        let slots = continuity.assign_slots(backdrop_key, &cast);
+
+        // Captions / Narração
+        let mut caption_accum_h = 0.0;
+        for cap in &panel.captions {
+            let cap_y = py + 12.0 + caption_accum_h;
+            let cap_svg =
+                render_caption_box_svg(&cap.text, cap.style, px + 12.0, cap_y, panel_w - 24.0);
+            out.push_str(&cap_svg);
+            caption_accum_h += 32.0;
+        }
+
+        // Stepped Docking e Balões
+        let caption_h_opt = if caption_accum_h > 0.0 {
+            Some(caption_accum_h)
+        } else {
+            None
+        };
+        let turns: Vec<DialogueTurn> = panel
+            .dialogues
+            .iter()
+            .map(|d| {
+                let slot = slots
+                    .get(&d.speaker)
+                    .map(|s| s.as_str())
+                    .unwrap_or("center");
+                let sp_x = match slot {
+                    "left" => 80.0,
+                    "right" => panel_w - 80.0,
+                    _ => panel_w * 0.5,
+                };
+                DialogueTurn {
+                    speaker: d.speaker.clone(),
+                    speaker_x: sp_x,
+                    mouth_y: 160.0,
+                    text: d.text.clone(),
+                    balloon_type: d.balloon_type,
+                }
+            })
+            .collect();
+
+        let layout = calculate_stepped_docking(&turns, panel_w, panel_h, caption_h_opt);
+
+        for b in layout.balloons {
+            let abs_origin = Point {
+                x: px + b.x,
+                y: py + b.y,
+            };
+            let abs_target = Point {
+                x: px + b.tail.tip_x,
+                y: py + b.tail.tip_y,
+            };
+            let balloon_svg =
+                render_balloon_svg(&b.text, b.balloon_type, abs_origin, abs_target, b.w);
+            out.push_str(&balloon_svg);
+        }
+
+        out.push_str("</g>");
+    }
+
+    // Rodapé Editorial
+    if strip.show_footer {
+        let footer_y = total_h - margin - 22.0;
+        out.push_str(&render_editorial_footer_svg(total_w, footer_y));
+    }
+
+    out.push_str("</svg>");
+    out
 }

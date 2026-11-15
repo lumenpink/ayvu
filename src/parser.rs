@@ -1,7 +1,229 @@
+use crate::camera::CameraPlan;
+use crate::editorial::CaptionStyle;
 use crate::model::{
     BalloonType, ComicStrip, DialogueLine, Emotion, Panel, PanelWidth, PropItem, PropType,
     StickerType, StripLayout, VisualEffect,
 };
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct MarkdownCaption {
+    pub text: String,
+    pub style: CaptionStyle,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct MarkdownDialogue {
+    pub speaker: String,
+    pub text: String,
+    pub emotion: Option<Emotion>,
+    pub balloon_type: BalloonType,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct MarkdownPanel {
+    pub id: usize,
+    pub backdrop: Option<String>,
+    pub camera_plan: CameraPlan,
+    pub captions: Vec<MarkdownCaption>,
+    pub dialogues: Vec<MarkdownDialogue>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct MarkdownStrip {
+    pub title: Option<String>,
+    pub author: Option<String>,
+    pub show_footer: bool,
+    pub panels: Vec<MarkdownPanel>,
+}
+
+/// Analisador hermético de roteiro em formato Markdown estruturado
+pub fn parse_markdown_script(script: &str) -> Result<MarkdownStrip, String> {
+    let mut lines = script.lines().peekable();
+
+    let mut title: Option<String> = None;
+    let mut author: Option<String> = None;
+    let mut show_footer = false;
+
+    // 1. Processar Frontmatter YAML opcional
+    if let Some(&first) = lines.peek() {
+        if first.trim() == "---" {
+            lines.next(); // consome "---" de abertura
+            for line in lines.by_ref() {
+                let trimmed = line.trim();
+                if trimmed == "---" {
+                    break; // fim do frontmatter
+                }
+                if let Some((k, v)) = trimmed.split_once(':') {
+                    let key = k.trim().to_lowercase();
+                    let val = v.trim();
+                    match key.as_str() {
+                        "titulo" | "title" => title = Some(val.to_string()),
+                        "autor" | "author" => author = Some(val.to_string()),
+                        "rodape" | "footer" => show_footer = val.eq_ignore_ascii_case("true"),
+                        _ => {}
+                    }
+                }
+            }
+        }
+    }
+
+    let mut panels: Vec<MarkdownPanel> = Vec::new();
+    let mut current_backdrop: Option<String> = None;
+    let mut current_camera = CameraPlan::TwoShot;
+    let mut current_captions: Vec<MarkdownCaption> = Vec::new();
+    let mut current_dialogues: Vec<MarkdownDialogue> = Vec::new();
+
+    let flush_panel = |panels: &mut Vec<MarkdownPanel>,
+                       backdrop: Option<String>,
+                       camera: CameraPlan,
+                       captions: &mut Vec<MarkdownCaption>,
+                       dialogues: &mut Vec<MarkdownDialogue>| {
+        if !captions.is_empty() || !dialogues.is_empty() {
+            let id = panels.len() + 1;
+            panels.push(MarkdownPanel {
+                id,
+                backdrop,
+                camera_plan: camera,
+                captions: std::mem::take(captions),
+                dialogues: std::mem::take(dialogues),
+            });
+        }
+    };
+
+    for line in lines {
+        let trimmed = line.trim();
+        if trimmed.is_empty() {
+            continue;
+        }
+
+        // Cabeçalho de quadro: ## Quadro N [...]
+        if trimmed.starts_with("##") {
+            flush_panel(
+                &mut panels,
+                current_backdrop.clone(),
+                current_camera,
+                &mut current_captions,
+                &mut current_dialogues,
+            );
+
+            // Extrair anotações entre colchetes [cenario: ..., plano: ...]
+            if let Some(open) = trimmed.find('[') {
+                if let Some(close) = trimmed[open..].find(']') {
+                    let meta = &trimmed[open + 1..open + close];
+                    for part in meta.split(',') {
+                        let part = part.trim();
+                        if let Some((k, v)) = part.split_once(':') {
+                            let k = k.trim().to_lowercase();
+                            let v = v.trim();
+                            if k == "cenario" || k == "backdrop" {
+                                current_backdrop = Some(v.to_string());
+                            } else if k == "plano" || k == "camera" {
+                                if let Some(plan) = CameraPlan::from_identifier(v) {
+                                    current_camera = plan;
+                                }
+                            }
+                        } else if let Some(plan) = CameraPlan::from_identifier(part) {
+                            current_camera = plan;
+                        } else {
+                            current_backdrop = Some(part.to_string());
+                        }
+                    }
+                }
+            }
+            continue;
+        }
+
+        // Narração / Ação: > [invertido] texto ou > texto
+        if let Some(rest) = trimmed.strip_prefix('>') {
+            let cap_content = rest.trim();
+            let (style, text) = if let Some(inner) = cap_content.strip_prefix("[invertido]") {
+                (CaptionStyle::Inverted, inner.trim().to_string())
+            } else {
+                (CaptionStyle::Standard, cap_content.to_string())
+            };
+            if !text.is_empty() {
+                current_captions.push(MarkdownCaption { text, style });
+            }
+            continue;
+        }
+
+        // Diálogo:
+        // Caso A: Pensamento com operador `~:` (ex: `Brisa ~: Fala...`)
+        if let Some((sp_part, speech)) = trimmed.split_once("~:") {
+            let speaker = sp_part.trim().to_string();
+            let text = speech.trim().to_string();
+            if !speaker.is_empty() && !text.is_empty() {
+                current_dialogues.push(MarkdownDialogue {
+                    speaker,
+                    text,
+                    emotion: Some(Emotion::Thinking),
+                    balloon_type: BalloonType::Thought,
+                });
+            }
+            continue;
+        }
+
+        // Caso B: Falas padrão com `:` (ex: `Maresia (happy): Fala` ou `Neblina: Fala`)
+        if let Some((speaker_part, speech_part)) = trimmed.split_once(':') {
+            let sp_raw = speaker_part.trim();
+            let mut speech = speech_part.trim().to_string();
+
+            if sp_raw.is_empty() || speech.is_empty() {
+                continue;
+            }
+
+            let (speaker, explicit_emotion) = if let Some(open) = sp_raw.find('(') {
+                if let Some(close) = sp_raw[open..].find(')') {
+                    let sp = sp_raw[..open].trim().to_string();
+                    let em = sp_raw[open + 1..open + close].trim().to_string();
+                    (sp, Some(em))
+                } else {
+                    (sp_raw.to_string(), None)
+                }
+            } else {
+                (sp_raw.to_string(), None)
+            };
+
+            let (emotion, balloon_type) = if let Some(em_str) = explicit_emotion {
+                let parsed_em = Emotion::from_str_loose(&em_str);
+                let bt = match em_str.to_lowercase().as_str() {
+                    "shout" | "shouting" | "grito" | "gritando" | "brava" | "assustada" => {
+                        BalloonType::Shout
+                    }
+                    "thought" | "pensamento" => BalloonType::Thought,
+                    "whisper" | "sussurro" => BalloonType::Whisper,
+                    _ => BalloonType::Speech,
+                };
+                (Some(parsed_em), bt)
+            } else {
+                let (em, bt) = detect_emotion_and_balloon(&mut speech);
+                (Some(em), bt)
+            };
+
+            current_dialogues.push(MarkdownDialogue {
+                speaker,
+                text: speech,
+                emotion,
+                balloon_type,
+            });
+        }
+    }
+
+    flush_panel(
+        &mut panels,
+        current_backdrop,
+        current_camera,
+        &mut current_captions,
+        &mut current_dialogues,
+    );
+
+    Ok(MarkdownStrip {
+        title,
+        author,
+        show_footer,
+        panels,
+    })
+}
 
 /// Parse plain text dialogue script into a structured ComicStrip
 pub fn parse_dialogue_script(script: &str, title: Option<&str>) -> Result<ComicStrip, String> {

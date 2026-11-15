@@ -119,19 +119,40 @@ fn main() {
                 }
             };
 
-            let mut strip = match ayvu::parser::parse_dialogue_script(&content, title.as_deref()) {
-                Ok(s) => s,
-                Err(e) => {
-                    eprintln!("Error parsing dialogue script: {}", e);
-                    std::process::exit(1);
+            let is_markdown = content.trim_start().starts_with("---")
+                || content.contains("## Quadro")
+                || content.contains("## Panel");
+
+            let svg = if is_markdown {
+                match ayvu::parser::parse_markdown_script(&content) {
+                    Ok(mut md_strip) => {
+                        if title.is_some() {
+                            md_strip.title = title;
+                        }
+                        ayvu::renderer::render_markdown_strip_to_svg(&md_strip)
+                    }
+                    Err(e) => {
+                        eprintln!("Error parsing markdown script: {}", e);
+                        std::process::exit(1);
+                    }
                 }
+            } else {
+                let mut strip =
+                    match ayvu::parser::parse_dialogue_script(&content, title.as_deref()) {
+                        Ok(s) => s,
+                        Err(e) => {
+                            eprintln!("Error parsing dialogue script: {}", e);
+                            std::process::exit(1);
+                        }
+                    };
+
+                if let Some(ref l) = layout {
+                    strip.layout = ayvu::model::StripLayout::from_str_loose(l);
+                }
+
+                ayvu::renderer::render_comic_strip_to_svg(&strip)
             };
 
-            if let Some(ref l) = layout {
-                strip.layout = ayvu::model::StripLayout::from_str_loose(l);
-            }
-
-            let svg = ayvu::renderer::render_comic_strip_to_svg(&strip);
             if let Err(e) = std::fs::write(&output, svg) {
                 eprintln!("Error writing output file '{}': {}", output, e);
                 std::process::exit(1);
