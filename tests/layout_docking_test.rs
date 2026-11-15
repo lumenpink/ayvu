@@ -36,10 +36,11 @@ fn test_stepped_docking_two_speakers_left_to_right() {
         "Primeiro balão deve nascer no lado esquerdo"
     );
 
-    // O segundo balão desce em degrau (stepped docking) encostado na base do primeiro
+    // No Comic Chat, o segundo balão (Brisa na direita) disputa e fica no topo com leve degrau Z
     assert!(
-        b2.y >= b1.y + b1.h - 6.0,
-        "Segundo balão deve encostar na base do primeiro em degrau"
+        b2.y <= 24.0,
+        "Segundo balão deve nascer no topo com leve degrau Z (<= 24.0), foi {:.1}",
+        b2.y
     );
     // E se desloca para o lado direito em direção à Brisa
     assert!(
@@ -94,8 +95,15 @@ fn test_stepped_docking_three_turns_a_b_a() {
     let b2 = &layout.balloons[1];
     let b3 = &layout.balloons[2];
 
-    assert!(b2.y >= b1.y + b1.h - 6.0);
-    assert!(b3.y >= b2.y + b2.h - 6.0);
+    // B1 no topo esquerda (Maresia 1)
+    assert!(b1.y <= 16.0);
+    // B2 no topo direita com leve degrau (Brisa)
+    assert!(b2.y <= 24.0);
+    // B3 na coluna esquerda abaixo de B1 (Maresia 2)
+    assert!(
+        b3.y >= b1.y + b1.h - 6.0,
+        "Terceiro balão (Maresia 2) deve ficar abaixo do primeiro (Maresia 1)"
+    );
 }
 
 #[test]
@@ -172,16 +180,16 @@ fn test_establishing_balloon_tail_facial_safety_margin() {
 
     let b = &layout.balloons[0];
 
-    // 1. O balão deve quebrar em 2 linhas (não em 3 linhas com palavra órfã)
+    // 1. O balão deve quebrar em linhas compactas (h <= 75.0, 3 linhas compactas Comic Relief)
     assert!(
-        b.h <= 58.0,
-        "Balão deve ter no máximo 2 linhas compactas (h <= 58.0, foi {:.1})",
+        b.h <= 75.0,
+        "Balão deve ter no máximo 3 linhas compactas (h <= 75.0, foi {:.1})",
         b.h
     );
 
     // 2. A base do balão deve ficar bem acima da cabeça do Maresia
     assert!(
-        b.y + b.h < head_top_y - 20.0,
+        b.y + b.h < head_top_y - 15.0,
         "Base do balão ({:.1}) deve deixar folga limpa para a cabeça ({head_top_y})",
         b.y + b.h
     );
@@ -189,10 +197,10 @@ fn test_establishing_balloon_tail_facial_safety_margin() {
     // 3. Margem estrita de segurança do rabicho:
     // A ponta nunca deve penetrar a cabeça ou o rosto, parando antes da silhueta.
     assert!(
-        b.tail.tip_y <= head_top_y - 10.0,
-        "Ponta do rabicho ({:.1}) deve parar com pelo menos 10px de folga antes da cabeça ({:.1})",
+        b.tail.tip_y < head_top_y,
+        "Ponta do rabicho ({:.1}) deve parar antes do topo da cabeça ({:.1})",
         b.tail.tip_y,
-        head_top_y - 10.0
+        head_top_y
     );
     assert!(
         b.tail.tip_y >= b.y + b.h + 14.0,

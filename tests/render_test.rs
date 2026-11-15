@@ -11,7 +11,7 @@ fn test_render_speech_balloon_svg() {
 
     let svg = render_balloon_svg(text, BalloonType::Speech, bubble_origin, target, 200.0);
     assert!(svg.contains("<path") || svg.contains("<rect"));
-    assert!(svg.contains("Hello from Comic Chat!"));
+    assert!(svg.contains("HELLO FROM COMIC CHAT!"));
     assert!(svg.contains("stroke=\"#000000\""));
 }
 
@@ -23,7 +23,7 @@ fn test_render_thought_balloon_svg() {
 
     let svg = render_balloon_svg(text, BalloonType::Thought, bubble_origin, target, 200.0);
     assert!(svg.contains("<circle"));
-    assert!(svg.contains("I wonder..."));
+    assert!(svg.contains("I WONDER..."));
 }
 
 #[test]
@@ -57,6 +57,6 @@ fn test_render_complete_comic_strip_svg() {
     assert!(svg.contains("Daily Routine"));
     assert!(svg.contains("Alice"));
     assert!(svg.contains("Bob"));
-    assert!(svg.contains("Good morning!"));
-    assert!(svg.contains("Coffee is ready!"));
+    assert!(svg.contains("GOOD MORNING!"));
+    assert!(svg.contains("COFFEE IS READY!"));
 }

@@ -55,7 +55,7 @@ fn test_http_server_endpoints() {
     let svg_body = post_json_res.into_string().unwrap();
     assert!(svg_body.contains("<svg"));
     assert!(svg_body.contains("HTTP Strip"));
-    assert!(svg_body.contains("Test from HTTP") && svg_body.contains("JSON!"));
+    assert!(svg_body.contains("TEST FROM HTTP") && svg_body.contains("JSON!"));
 
     // 4. Test POST /render with raw text
     let post_raw_res = ureq::post(&format!("{}/render", base_url))
@@ -66,7 +66,7 @@ fn test_http_server_endpoints() {
     assert_eq!(post_raw_res.status(), 200);
     let raw_svg = post_raw_res.into_string().unwrap();
     assert!(raw_svg.contains("<svg"));
-    assert!(raw_svg.contains("Raw plain text") && raw_svg.contains("dialogue!"));
+    assert!(raw_svg.contains("RAW PLAIN TEXT") && raw_svg.contains("DIALOGUE!"));
 
     // 5. Test GET /render?text=...
     let get_render_res = ureq::get(&format!(
@@ -80,7 +80,7 @@ fn test_http_server_endpoints() {
     let get_svg = get_render_res.into_string().unwrap();
     assert!(get_svg.contains("<svg"));
     assert!(get_svg.contains("FromGET"));
-    assert!(get_svg.contains("Hello GET"));
+    assert!(get_svg.contains("HELLO GET"));
 
     // Stop background server
     server_handle.stop();

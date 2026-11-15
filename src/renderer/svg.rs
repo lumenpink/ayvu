@@ -1,5 +1,6 @@
 use crate::balloon::{
-    escape_xml, measure_balloon, render_balloon_svg, render_rectangular_balloon_svg, Point,
+    escape_xml, measure_balloon, render_balloon_svg, render_rectangular_balloon_svg_with_tail,
+    BalloonTail, Point,
 };
 use crate::camera::CameraPlan;
 use crate::character::CharacterRegistry;
@@ -1220,10 +1221,21 @@ pub fn render_markdown_strip_to_svg(strip: &MarkdownStrip) -> String {
                 x: px + b.tail.tip_x,
                 y: py + b.tail.tip_y,
             };
-            let balloon_svg = render_rectangular_balloon_svg(
+            let abs_tail = if b.balloon_type == crate::model::BalloonType::Thought {
+                None
+            } else {
+                Some(BalloonTail {
+                    tip_x: px + b.tail.tip_x,
+                    tip_y: py + b.tail.tip_y,
+                    base_x: px + b.tail.base_x,
+                    base_w: b.tail.base_w,
+                })
+            };
+            let balloon_svg = render_rectangular_balloon_svg_with_tail(
                 &b.text.to_uppercase(),
                 b.balloon_type,
                 abs_origin,
+                abs_tail,
                 abs_target,
                 b.w,
             );

@@ -287,13 +287,39 @@ pub fn render_organic_ink_rect_path(
             y + h
         ));
 
-        // Cunha afunilada em agulha do Comic Chat descendo até a boca
+        let base_cx = (t_base_x1 + t_base_x2) * 0.5;
+        let base_y = y + h;
+        let t_dx = t.tip_x - base_cx;
+        let t_dy = (safe_tip_y - base_y).max(10.0);
+        let bow = if t_dx.abs() < 15.0 {
+            if base_cx > 190.0 {
+                -6.0
+            } else {
+                6.0
+            }
+        } else {
+            0.0
+        };
+
+        let cp1_x = t_base_x2 + t_dx * 0.10 + bow;
+        let cp1_y = base_y + t_dy * 0.45;
+        let cp2_x = t.tip_x - t_dx * 0.25 + bow * 0.7;
+        let cp2_y = safe_tip_y - t_dy * 0.25;
+
+        let cp3_x = t.tip_x - t_dx * 0.20 + bow * 0.7;
+        let cp3_y = safe_tip_y - t_dy * 0.30;
+        let cp4_x = t_base_x1 + t_dx * 0.15 + bow;
+        let cp4_y = base_y + t_dy * 0.45;
+
+        // Descida em curva suave até a boca (estilo Comic Chat)
         d.push_str(&format!(
-            "L {:.1} {:.1} L {:.1} {:.1} ",
-            t.tip_x,
-            safe_tip_y,
-            t_base_x1,
-            y + h
+            "C {:.1} {:.1}, {:.1} {:.1}, {:.1} {:.1} ",
+            cp1_x, cp1_y, cp2_x, cp2_y, t.tip_x, safe_tip_y
+        ));
+        // Subida em curva afunilada de volta à base
+        d.push_str(&format!(
+            "C {:.1} {:.1}, {:.1} {:.1}, {:.1} {:.1} ",
+            cp3_x, cp3_y, cp4_x, cp4_y, t_base_x1, base_y
         ));
 
         // Segmento do rabicho até o canto inferior-esquerdo
@@ -385,7 +411,7 @@ pub fn render_organic_ink_rect_path(
 pub const BALLOON_FONT_SIZE: f64 = 11.5;
 pub const BALLOON_LINE_HEIGHT: f64 = 15.0;
 
-/// Renderiza um balão retangular com traço de nanquim manual e tipografia Patrick Hand
+/// Renderiza um balão retangular com traço de nanquim manual e tipografia Comic Relief
 pub fn render_rectangular_balloon_svg(
     text: &str,
     balloon_type: BalloonType,
@@ -393,13 +419,8 @@ pub fn render_rectangular_balloon_svg(
     target: Point,
     max_width: f64,
 ) -> String {
-    let font_size = BALLOON_FONT_SIZE;
-    let line_height = BALLOON_LINE_HEIGHT;
-    let (bw, bh, lines) = measure_balloon(text, max_width);
-
+    let (bw, _, _) = measure_balloon(text, max_width);
     let bx = origin.x;
-    let by = origin.y;
-
     let tail = if balloon_type == BalloonType::Thought {
         None
     } else {
@@ -418,6 +439,24 @@ pub fn render_rectangular_balloon_svg(
             base_w: tail_base_w,
         })
     };
+    render_rectangular_balloon_svg_with_tail(text, balloon_type, origin, tail, target, max_width)
+}
+
+/// Renderiza um balão retangular com cauda calibrada explicitamente pelo layout solver
+pub fn render_rectangular_balloon_svg_with_tail(
+    text: &str,
+    balloon_type: BalloonType,
+    origin: Point,
+    tail: Option<BalloonTail>,
+    target: Point,
+    max_width: f64,
+) -> String {
+    let font_size = BALLOON_FONT_SIZE;
+    let line_height = BALLOON_LINE_HEIGHT;
+    let (bw, bh, lines) = measure_balloon(text, max_width);
+
+    let bx = origin.x;
+    let by = origin.y;
 
     let mut out = String::new();
 
@@ -440,16 +479,40 @@ pub fn render_rectangular_balloon_svg(
                 bx, by + 4.0, bx, by + bh - 4.0
             ));
 
-            // Reforço de pressão na raiz do rabicho (2.2px afunilando)
+            // Reforço de pressão na raiz do rabicho (2.2px afunilando em curva Bézier)
             if let Some(t) = tail {
                 let t_base_x1 = t
                     .base_x
                     .clamp(bx + 4.0, (bx + bw - 4.0 - t.base_w).max(bx + 4.0));
                 let t_base_x2 = (t_base_x1 + t.base_w).min(bx + bw - 4.0);
                 let safe_tip_y = t.tip_y.max(by + bh + 14.0);
+                let base_cx = (t_base_x1 + t_base_x2) * 0.5;
+                let base_y = by + bh;
+                let t_dx = t.tip_x - base_cx;
+                let t_dy = (safe_tip_y - base_y).max(10.0);
+                let bow = if t_dx.abs() < 15.0 {
+                    if base_cx > 190.0 {
+                        -6.0
+                    } else {
+                        6.0
+                    }
+                } else {
+                    0.0
+                };
+                let cp1_x = t_base_x2 + t_dx * 0.10 + bow;
+                let cp1_y = base_y + t_dy * 0.45;
+                let cp2_x = t.tip_x - t_dx * 0.25 + bow * 0.7;
+                let cp2_y = safe_tip_y - t_dy * 0.25;
+                let cp3_x = t.tip_x - t_dx * 0.20 + bow * 0.7;
+                let cp3_y = safe_tip_y - t_dy * 0.30;
+                let cp4_x = t_base_x1 + t_dx * 0.15 + bow;
+                let cp4_y = base_y + t_dy * 0.45;
+
                 out.push_str(&format!(
-                    r##"<path d="M {:.1} {:.1} L {:.1} {:.1} L {:.1} {:.1}" fill="none" stroke="#000000" stroke-width="2.2" stroke-linejoin="round" />"##,
-                    t_base_x2, by + bh, t.tip_x, safe_tip_y, t_base_x1, by + bh
+                    r##"<path d="M {:.1} {:.1} C {:.1} {:.1}, {:.1} {:.1}, {:.1} {:.1} C {:.1} {:.1}, {:.1} {:.1}, {:.1} {:.1}" fill="none" stroke="#000000" stroke-width="2.2" stroke-linejoin="round" />"##,
+                    t_base_x2, base_y,
+                    cp1_x, cp1_y, cp2_x, cp2_y, t.tip_x, safe_tip_y,
+                    cp3_x, cp3_y, cp4_x, cp4_y, t_base_x1, base_y
                 ));
             }
         }
@@ -590,9 +653,38 @@ pub fn render_jagged_squircle_path(
             y + h + amp
         ));
         d.push_str(&format!("L {:.1} {:.1} ", t_base_x2, end_y));
-        // Rabicho estreito afunilado descendo até a boca e voltando para a base
-        d.push_str(&format!("L {:.1} {:.1} ", t.tip_x, safe_tip_y));
-        d.push_str(&format!("L {:.1} {:.1} ", t_base_x1, end_y));
+
+        let base_cx = (t_base_x1 + t_base_x2) * 0.5;
+        let base_y = end_y;
+        let t_dx = t.tip_x - base_cx;
+        let t_dy = (safe_tip_y - base_y).max(10.0);
+        let bow = if t_dx.abs() < 15.0 {
+            if base_cx > 190.0 {
+                -6.0
+            } else {
+                6.0
+            }
+        } else {
+            0.0
+        };
+        let cp1_x = t_base_x2 + t_dx * 0.10 + bow;
+        let cp1_y = base_y + t_dy * 0.45;
+        let cp2_x = t.tip_x - t_dx * 0.25 + bow * 0.7;
+        let cp2_y = safe_tip_y - t_dy * 0.25;
+        let cp3_x = t.tip_x - t_dx * 0.20 + bow * 0.7;
+        let cp3_y = safe_tip_y - t_dy * 0.30;
+        let cp4_x = t_base_x1 + t_dx * 0.15 + bow;
+        let cp4_y = base_y + t_dy * 0.45;
+
+        // Rabicho curvo suave descendo até a boca e voltando para a base
+        d.push_str(&format!(
+            "C {:.1} {:.1}, {:.1} {:.1}, {:.1} {:.1} ",
+            cp1_x, cp1_y, cp2_x, cp2_y, t.tip_x, safe_tip_y
+        ));
+        d.push_str(&format!(
+            "C {:.1} {:.1}, {:.1} {:.1}, {:.1} {:.1} ",
+            cp3_x, cp3_y, cp4_x, cp4_y, t_base_x1, end_y
+        ));
         d.push_str(&format!(
             "L {:.1} {:.1} ",
             (t_base_x1 + x) * 0.5,

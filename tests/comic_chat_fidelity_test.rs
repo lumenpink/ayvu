@@ -1,5 +1,5 @@
-use ayvu::balloon::{render_jagged_squircle_path, BalloonTail};
-use ayvu::layout::{calculate_cohesive_panel_layout, DialogueTurn, PanelObstacles};
+use ayvu::balloon::{render_jagged_squircle_path, render_organic_ink_rect_path, BalloonTail};
+use ayvu::layout::{calculate_cohesive_panel_layout, DialogueTurn, PanelObstacles, Rect};
 use ayvu::model::BalloonType;
 use ayvu::parser::parse_markdown_script;
 use ayvu::renderer::render_markdown_strip_to_svg;
@@ -212,5 +212,96 @@ Maresia: Nanquim com variacao de traco
     assert!(
         svg.contains("stroke-width=\"1.6\"") && svg.contains("stroke-width=\"2.5\""),
         "O balão deve ter variação na grossura do traço (1.6px e 2.5px) simulando bico de pena"
+    );
+}
+
+#[test]
+fn test_balloons_centered_over_characters() {
+    let turns = vec![
+        DialogueTurn {
+            speaker: "Maresia".to_string(),
+            speaker_x: 80.0,
+            mouth_y: 200.0,
+            text: "Fala esquerda".to_string(),
+            balloon_type: BalloonType::Speech,
+        },
+        DialogueTurn {
+            speaker: "Brisa".to_string(),
+            speaker_x: 300.0,
+            mouth_y: 200.0,
+            text: "Fala direita".to_string(),
+            balloon_type: BalloonType::Speech,
+        },
+    ];
+    let obstacles = PanelObstacles {
+        captions: vec![],
+        characters: vec![],
+    };
+
+    let layout = calculate_cohesive_panel_layout(&turns, 380.0, 300.0, &obstacles);
+    let b1 = &layout.balloons[0];
+    let b2 = &layout.balloons[1];
+
+    let b1_center = b1.x + b1.w * 0.5;
+    let b2_center = b2.x + b2.w * 0.5;
+
+    assert!(
+        (b1_center - 80.0).abs() <= 15.0,
+        "Balão da esquerda deve ficar centralizado sobre o falante 80.0 (centro foi {:.1})",
+        b1_center
+    );
+    assert!(
+        (b2_center - 300.0).abs() <= 15.0,
+        "Balão da direita deve ficar centralizado sobre o falante 300.0 (centro foi {:.1})",
+        b2_center
+    );
+}
+
+#[test]
+fn test_curved_tail_bezier_paths() {
+    let tail = BalloonTail {
+        tip_x: 80.0,
+        tip_y: 200.0,
+        base_x: 80.0,
+        base_w: 7.0,
+    };
+    let path = render_organic_ink_rect_path(20.0, 12.0, 120.0, 50.0, Some(tail));
+
+    // O rabicho estilo Comic Chat deve ser suavemente curvo (usando curvas Bézier 'C')
+    // e não simples linhas retas 'L tip_x tip_y L base_x'
+    assert!(
+        !path.contains(&format!("L {:.1} {:.1} L", tail.tip_x, tail.tip_y)),
+        "O rabicho não deve ser desenhado com linhas poligonais retas 'L'"
+    );
+    assert!(
+        path.contains(&format!("{:.1} {:.1} ", tail.tip_x, tail.tip_y)),
+        "O rabicho deve convergir para o ponto de destino"
+    );
+}
+
+#[test]
+fn test_tail_tip_always_reaches_mouth_destination() {
+    let turns = vec![DialogueTurn {
+        speaker: "Brisa".to_string(),
+        speaker_x: 300.0,
+        mouth_y: 250.0,
+        text: "Fala com boca em 250".to_string(),
+        balloon_type: BalloonType::Speech,
+    }];
+    let obstacles = PanelObstacles {
+        captions: vec![],
+        // Obstáculo de personagem cobrindo a região superior do corpo
+        characters: vec![Rect::new(260.0, 200.0, 80.0, 90.0)],
+    };
+
+    let layout = calculate_cohesive_panel_layout(&turns, 380.0, 300.0, &obstacles);
+    let b = &layout.balloons[0];
+
+    // A ponta do rabicho SEMPRE deve chegar próxima do destino (mouth_y = 250.0),
+    // e NÃO parar travada acima da cabeça do personagem
+    assert!(
+        b.tail.tip_y >= 240.0,
+        "A ponta do rabicho ({:.1}) deve alcançar o destino próximo da boca (>= 240.0)",
+        b.tail.tip_y
     );
 }

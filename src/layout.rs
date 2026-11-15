@@ -155,13 +155,9 @@ pub fn calculate_cohesive_panel_layout(
             bw = prev.w; // Compartilha borda perfeitamente na mesma coluna
             (prev.x, prev.y + prev.h)
         } else {
-            let init_x = if turn.speaker_x < panel_w * 0.45 {
-                12.0
-            } else if turn.speaker_x > panel_w * 0.55 {
-                (panel_w - bw - 12.0).max(12.0)
-            } else {
-                ((panel_w - bw) * 0.5).clamp(12.0, panel_w - bw - 12.0)
-            };
+            // Tenta centralizar diretamente sobre o respectivo personagem (Comic Chat style)
+            let ideal_x = turn.speaker_x - (bw * 0.5);
+            let init_x = ideal_x.clamp(12.0, (panel_w - bw - 12.0).max(12.0));
             // No Comic Chat, todos os balões tentam ficar no topo!
             // Aplica-se apenas um leve degrau de leitura Z (8px por turno entre colunas)
             let stagger = (i as f64) * 8.0;
@@ -222,12 +218,8 @@ pub fn calculate_cohesive_panel_layout(
         by = by.clamp(8.0, (panel_h - bh - 12.0).max(8.0));
 
         // 5. Canal de rabicho estreito em agulha (Comic Chat Style)
-        let mut head_limit_y = turn.mouth_y - 2.0;
-        for char_rect in &obstacles.characters {
-            if (turn.speaker_x - (char_rect.x + char_rect.w * 0.5)).abs() < char_rect.w * 0.6 {
-                head_limit_y = head_limit_y.min(char_rect.y - 8.0);
-            }
-        }
+        // A ponta do rabicho sempre afunila até bem próximo do seu destino (boca)
+        let safe_mouth_y = (turn.mouth_y - 4.0).max(by + bh + 14.0);
 
         // Verifica se há falas posteriores do mesmo falante no painel
         let has_later_speech_same_speaker =
@@ -253,7 +245,7 @@ pub fn calculate_cohesive_panel_layout(
             } else {
                 ((bx + bw * 0.5) - 3.5).clamp(bx + 6.0, (bx + bw - 14.0).max(bx + 6.0))
             };
-            (base_x, turn.speaker_x, head_limit_y.max(by + bh + 14.0))
+            (base_x, turn.speaker_x, safe_mouth_y)
         };
 
         let tail = BalloonTail {

@@ -56,11 +56,12 @@ fn test_balloon_never_intersects_caption_box() {
 }
 
 #[test]
-fn test_tail_tip_stops_before_character_boundary() {
+fn test_tail_tip_reaches_mouth_destination() {
     let panel_w = 380.0;
     let panel_h = 300.0;
 
     let char_top_head_y = 105.0;
+    let mouth_y = 130.0;
     let char_rect = Rect::new(60.0, char_top_head_y, 80.0, 180.0);
     let obstacles = PanelObstacles {
         captions: vec![],
@@ -70,7 +71,7 @@ fn test_tail_tip_stops_before_character_boundary() {
     let turns = vec![DialogueTurn {
         speaker: "Maresia".to_string(),
         speaker_x: 80.0,
-        mouth_y: 130.0,
+        mouth_y,
         text: "Fala galera!".to_string(),
         balloon_type: BalloonType::Speech,
     }];
@@ -78,10 +79,10 @@ fn test_tail_tip_stops_before_character_boundary() {
     let layout = calculate_cohesive_panel_layout(&turns, panel_w, panel_h, &obstacles);
     let b = &layout.balloons[0];
 
-    // O rabicho deve apontar para o falante mas PARAR antes da cabeça
+    // No padrão Comic Chat, o rabicho sempre alcança o destino próximo da boca
     assert!(
-        b.tail.tip_y <= char_top_head_y - 8.0,
-        "Ponta do rabicho ({:.1}) deve parar com respiro antes da cabeça ({char_top_head_y})",
+        (b.tail.tip_y - mouth_y).abs() <= 6.0,
+        "Ponta do rabicho ({:.1}) deve alcançar o destino próximo da boca ({mouth_y})",
         b.tail.tip_y
     );
 }

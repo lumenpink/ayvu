@@ -40,17 +40,28 @@ fn test_font_face_css_generation() {
 fn test_glyph_advance_widths() {
     // Caracteres comuns devem ter larguras proporcionais reais
     let w_m = glyph_width('M');
-    let w_i = glyph_width('I');
+    let w_i = glyph_width('i');
+    let w_cap_i = glyph_width('I');
     let w_space = glyph_width(' ');
 
     assert!(
-        w_m > w_i,
+        w_m > w_cap_i,
         "'M' ({}) deve ser mais largo que 'I' ({})",
         w_m,
+        w_cap_i
+    );
+    assert!(
+        w_cap_i > w_i,
+        "'I' maiúsculo com serifa ({}) deve ser mais largo que 'i' minúsculo ({})",
+        w_cap_i,
         w_i
     );
-    assert!(w_i > 0.10 && w_i < 0.40, "'I' deve estar na faixa esperada");
-    assert!(w_m > 0.45 && w_m < 0.90, "'M' deve estar na faixa esperada");
+    assert!(w_i > 0.10 && w_i < 0.35, "'i' deve estar na faixa esperada");
+    assert!(
+        w_cap_i > 0.45 && w_cap_i < 0.65,
+        "'I' deve estar na faixa esperada com serifa"
+    );
+    assert!(w_m > 0.45 && w_m < 0.95, "'M' deve estar na faixa esperada");
     assert!(w_space > 0.15 && w_space < 0.35, "Espaço deve ter avanço");
 
     // Acentuação em português

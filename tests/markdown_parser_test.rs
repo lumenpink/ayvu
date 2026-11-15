@@ -104,6 +104,6 @@ Brisa (happy): Relaxa! A Villarrenal domina tudo.
     assert!(svg.contains("Lumen Pink"));
     assert!(svg.contains("Feito com"));
     assert!(svg.contains("https://ayvu.2lp.in"));
-    assert!(svg.contains("Partiu treino da AAAMED"));
-    assert!(svg.contains("Você viu o edital"));
+    assert!(svg.contains("PARTIU TREINO"));
+    assert!(svg.contains("VOCÊ VIU O EDITAL"));
 }
