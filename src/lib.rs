@@ -11,6 +11,7 @@ pub mod model;
 pub mod parser;
 pub mod props;
 pub mod renderer;
+pub mod typography;
 
 #[cfg(not(target_arch = "wasm32"))]
 pub mod server;

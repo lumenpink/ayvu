@@ -87,7 +87,7 @@ fn test_wrap_text_never_breaks_words() {
 
     for line in &lines {
         // Nenhuma linha deve ultrapassar max_width significativamente (tolerância para palavra longa)
-        let w = measure_text_width(line, font_size);
+        let _w = measure_text_width(line, font_size);
         // Não deve terminar com hífen quebrando palavra
         assert!(
             !line.ends_with('-'),
