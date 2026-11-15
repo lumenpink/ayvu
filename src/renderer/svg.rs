@@ -5,7 +5,9 @@ use crate::editorial::{
     render_caption_box_svg, render_editorial_footer_svg, render_editorial_header_svg,
 };
 use crate::embedded::{extract_hu_backdrop_ink, get_character_asset};
-use crate::layout::{calculate_stepped_docking, DialogueTurn, SceneContinuityTracker};
+use crate::layout::{
+    calculate_cohesive_panel_layout, DialogueTurn, PanelObstacles, Rect, SceneContinuityTracker,
+};
 use crate::model::{
     ComicStrip, DialogueLine, Emotion, Panel, StickerType, StripLayout, VisualEffect,
 };
@@ -1000,6 +1002,7 @@ pub fn render_markdown_strip_to_svg(strip: &MarkdownStrip) -> String {
         }
         let backdrop_key = panel.backdrop.as_deref().unwrap_or("default");
         let slots = continuity.assign_slots(backdrop_key, &cast);
+        let mut char_obstacles: Vec<Rect> = Vec::new();
 
         match panel.camera_plan {
             CameraPlan::Establishing => {
@@ -1014,6 +1017,12 @@ pub fn render_markdown_strip_to_svg(strip: &MarkdownStrip) -> String {
                     if let Some(asset) = get_character_asset(char_name) {
                         let c_x = positions[c_idx];
                         let c_y = ground_y - (asset.height * scale);
+                        char_obstacles.push(Rect::new(
+                            c_x - px,
+                            c_y - py,
+                            asset.width * scale,
+                            asset.height * scale,
+                        ));
                         out.push_str(&format!(
                             r##"<g transform="translate({:.1}, {:.1}) scale({scale})">{}</g>"##,
                             c_x, c_y, asset.inner_svg
@@ -1031,6 +1040,12 @@ pub fn render_markdown_strip_to_svg(strip: &MarkdownStrip) -> String {
                 if let Some(asset_left) = get_character_asset(left_speaker) {
                     let c_x = px + 10.0;
                     let c_y = ground_y - (asset_left.height * scale);
+                    char_obstacles.push(Rect::new(
+                        c_x - px,
+                        c_y - py,
+                        asset_left.width * scale,
+                        asset_left.height * scale,
+                    ));
                     out.push_str(&format!(
                         r##"<g transform="translate({:.1}, {:.1}) scale({scale})">{}</g>"##,
                         c_x, c_y, asset_left.inner_svg
@@ -1040,6 +1055,12 @@ pub fn render_markdown_strip_to_svg(strip: &MarkdownStrip) -> String {
                 if let Some(asset_right) = get_character_asset(right_speaker) {
                     let c_x = px + panel_w - (asset_right.width * scale) - 10.0;
                     let c_y = ground_y - (asset_right.height * scale);
+                    char_obstacles.push(Rect::new(
+                        c_x - px,
+                        c_y - py,
+                        asset_right.width * scale,
+                        asset_right.height * scale,
+                    ));
                     out.push_str(&format!(
                         r##"<g transform="translate({:.1}, {:.1}) scale({scale})">{}</g>"##,
                         c_x, c_y, asset_right.inner_svg
@@ -1054,6 +1075,12 @@ pub fn render_markdown_strip_to_svg(strip: &MarkdownStrip) -> String {
                     // Posiciona o ator na coluna direita para deixar a coluna esquerda livre para o monólogo!
                     let c_x = px + panel_w - (asset.width * scale) - 15.0;
                     let c_y = ground_y - (asset.height * scale);
+                    char_obstacles.push(Rect::new(
+                        c_x - px,
+                        c_y - py,
+                        asset.width * scale,
+                        asset.height * scale,
+                    ));
                     out.push_str(&format!(
                         r##"<g transform="translate({:.1}, {:.1}) scale({scale})">{}</g>"##,
                         c_x, c_y, asset.inner_svg
@@ -1067,6 +1094,12 @@ pub fn render_markdown_strip_to_svg(strip: &MarkdownStrip) -> String {
                 if let Some(asset) = get_character_asset(closeup_speaker) {
                     let c_x = px + (panel_w - asset.width * scale) * 0.5;
                     let c_y = ground_y - (asset.height * scale);
+                    char_obstacles.push(Rect::new(
+                        c_x - px,
+                        c_y - py,
+                        asset.width * scale,
+                        asset.height * scale,
+                    ));
                     out.push_str(&format!(
                         r##"<g transform="translate({:.1}, {:.1}) scale({scale})">{}</g>"##,
                         c_x, c_y, asset.inner_svg
@@ -1083,8 +1116,8 @@ pub fn render_markdown_strip_to_svg(strip: &MarkdownStrip) -> String {
         ));
 
         // 4. Captions / Narração contextuais por plano de câmera
+        let mut caption_obstacles: Vec<Rect> = Vec::new();
         let mut caption_accum_h = 0.0;
-        let is_establishing = panel.camera_plan == CameraPlan::Establishing;
 
         for cap in &panel.captions {
             let cap_y = py + 12.0 + caption_accum_h;
@@ -1095,17 +1128,11 @@ pub fn render_markdown_strip_to_svg(strip: &MarkdownStrip) -> String {
             };
             let cap_svg = render_caption_box_svg(&cap.text, cap.style, cap_x, cap_y, cap_w);
             out.push_str(&cap_svg);
+            caption_obstacles.push(Rect::new(cap_x - px, cap_y - py, cap_w, 36.0));
             caption_accum_h += 30.0;
         }
 
-        // 5. Stepped Docking e Balões
-        // No plano Establishing, o caption fica na metade direita superior sobre o HU,
-        // liberando o terço superior esquerdo (y = 12.0) para os balões do falante da esquerda!
-        let caption_h_opt = if caption_accum_h > 0.0 && !is_establishing {
-            Some(caption_accum_h)
-        } else {
-            None
-        };
+        // 5. Layout com Resolução Geométrica de Não-Colisão (Comic Chat Style)
         let turns: Vec<DialogueTurn> = panel
             .dialogues
             .iter()
@@ -1142,7 +1169,11 @@ pub fn render_markdown_strip_to_svg(strip: &MarkdownStrip) -> String {
             })
             .collect();
 
-        let layout = calculate_stepped_docking(&turns, panel_w, panel_h, caption_h_opt);
+        let obstacles = PanelObstacles {
+            captions: caption_obstacles,
+            characters: char_obstacles,
+        };
+        let layout = calculate_cohesive_panel_layout(&turns, panel_w, panel_h, &obstacles);
 
         for b in layout.balloons {
             let abs_origin = Point {

@@ -1,0 +1,87 @@
+use ayvu::layout::{calculate_cohesive_panel_layout, DialogueTurn, PanelObstacles, Rect};
+use ayvu::model::BalloonType;
+
+#[test]
+fn test_rect_aabb_intersection() {
+    let r1 = Rect::new(10.0, 10.0, 50.0, 30.0);
+    let r2 = Rect::new(40.0, 20.0, 50.0, 30.0); // Colide
+    let r3 = Rect::new(70.0, 10.0, 50.0, 30.0); // Não colide
+
+    assert!(r1.intersects(&r2));
+    assert!(!r1.intersects(&r3));
+}
+
+#[test]
+fn test_balloon_never_intersects_caption_box() {
+    let panel_w = 380.0;
+    let panel_h = 300.0;
+
+    let caption_rect = Rect::new(12.0, 12.0, 180.0, 36.0);
+    let obstacles = PanelObstacles {
+        captions: vec![caption_rect],
+        characters: vec![Rect::new(60.0, 120.0, 80.0, 180.0)],
+    };
+
+    let turns = vec![DialogueTurn {
+        speaker: "Maresia".to_string(),
+        speaker_x: 80.0,
+        mouth_y: 110.0,
+        text: "Partiu treino da AAAMED aqui no HU!".to_string(),
+        balloon_type: BalloonType::Speech,
+    }];
+
+    let layout = calculate_cohesive_panel_layout(&turns, panel_w, panel_h, &obstacles);
+    assert_eq!(layout.balloons.len(), 1);
+
+    let b = &layout.balloons[0];
+    let balloon_rect = Rect::new(b.x, b.y, b.w, b.h);
+
+    // Invariante 1: O balão NUNCA pode se sobrepor à narração
+    assert!(
+        !balloon_rect.intersects(&caption_rect),
+        "Balão ({:?}) colidiu com o Caption Box ({:?})!",
+        balloon_rect,
+        caption_rect
+    );
+
+    // Invariante 2: O balão NUNCA pode se sobrepor ao personagem
+    for char_rect in &obstacles.characters {
+        assert!(
+            !balloon_rect.intersects(char_rect),
+            "Balão ({:?}) colidiu com o personagem ({:?})!",
+            balloon_rect,
+            char_rect
+        );
+    }
+}
+
+#[test]
+fn test_tail_tip_stops_before_character_boundary() {
+    let panel_w = 380.0;
+    let panel_h = 300.0;
+
+    let char_top_head_y = 105.0;
+    let char_rect = Rect::new(60.0, char_top_head_y, 80.0, 180.0);
+    let obstacles = PanelObstacles {
+        captions: vec![],
+        characters: vec![char_rect],
+    };
+
+    let turns = vec![DialogueTurn {
+        speaker: "Maresia".to_string(),
+        speaker_x: 80.0,
+        mouth_y: 130.0,
+        text: "Fala galera!".to_string(),
+        balloon_type: BalloonType::Speech,
+    }];
+
+    let layout = calculate_cohesive_panel_layout(&turns, panel_w, panel_h, &obstacles);
+    let b = &layout.balloons[0];
+
+    // O rabicho deve apontar para o falante mas PARAR antes da cabeça
+    assert!(
+        b.tail.tip_y <= char_top_head_y - 8.0,
+        "Ponta do rabicho ({:.1}) deve parar com respiro antes da cabeça ({char_top_head_y})",
+        b.tail.tip_y
+    );
+}
