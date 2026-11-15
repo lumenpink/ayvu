@@ -1,0 +1,50 @@
+{
+  "id": "hu_fachada",
+  "name": "Hospital Universitário - Fachada",
+  "svg": "hu_fachada.svg",
+  "dimensions": {
+    "width": 800,
+    "height": 447
+  },
+  "ground_y": 424.0,
+  "cameras": {
+    "establishing": {
+      "x": 0.0,
+      "y": 0.0,
+      "width": 800.0,
+      "height": 447.0
+    },
+    "two_shot": {
+      "x": 120.0,
+      "y": 80.0,
+      "width": 600.0,
+      "height": 347.0
+    },
+    "solo_medium": {
+      "x": 200.0,
+      "y": 140.0,
+      "width": 460.0,
+      "height": 287.0
+    },
+    "closeup": {
+      "x": 280.0,
+      "y": 20.0,
+      "width": 320.0,
+      "height": 190.0
+    }
+  },
+  "slots": {
+    "left": {
+      "x": 180.0,
+      "ground_y": 424.0
+    },
+    "center": {
+      "x": 400.0,
+      "ground_y": 424.0
+    },
+    "right": {
+      "x": 620.0,
+      "ground_y": 424.0
+    }
+  }
+}
