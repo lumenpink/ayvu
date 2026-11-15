@@ -1,8 +1,10 @@
 use crate::balloon::{escape_xml, measure_balloon, render_balloon_svg, Point};
+use crate::camera::CameraPlan;
 use crate::character::CharacterRegistry;
 use crate::editorial::{
     render_caption_box_svg, render_editorial_footer_svg, render_editorial_header_svg,
 };
+use crate::embedded::{extract_hu_backdrop_ink, get_character_asset};
 use crate::layout::{calculate_stepped_docking, DialogueTurn, SceneContinuityTracker};
 use crate::model::{
     ComicStrip, DialogueLine, Emotion, Panel, StickerType, StripLayout, VisualEffect,
@@ -884,7 +886,30 @@ pub fn render_markdown_strip_to_svg(strip: &MarkdownStrip) -> String {
 
     out.push_str("<defs><style>");
     out.push_str(&font_face_css());
-    out.push_str("</style></defs>");
+    out.push_str(
+        r##"
+      .tubarao_aaamed_noir-silhouette, .arti_sarouel_noir-silhouette, .billi_detailed_ink_noir-silhouette,
+      .brisa_villarrenal_noir-silhouette, .garoa_twink_calimed-silhouette, .aly_detailed_v2_noir-silhouette {
+        fill: #ffffff; stroke: none;
+      }
+      .tubarao_aaamed_noir-ink, .arti_sarouel_noir-ink, .billi_detailed_ink_noir-ink,
+      .brisa_villarrenal_noir-ink, .garoa_twink_calimed-ink, .aly_detailed_v2_noir-ink {
+        fill: #000000; stroke: none;
+      }
+    "##,
+    );
+    out.push_str("</style>");
+
+    // Clipes para cada painel
+    for (idx, panel) in strip.panels.iter().enumerate() {
+        let px = margin + (idx as f64 * (panel_w + panel_gap));
+        let py = margin + header_h;
+        out.push_str(&format!(
+            r##"<clipPath id="clip-panel-{}"><rect x="{px:.1}" y="{py:.1}" width="{panel_w:.1}" height="{panel_h:.1}" /></clipPath>"##,
+            panel.id
+        ));
+    }
+    out.push_str("</defs>");
 
     out.push_str(r##"<rect width="100%" height="100%" fill="#ffffff" />"##);
 
@@ -904,12 +929,69 @@ pub fn render_markdown_strip_to_svg(strip: &MarkdownStrip) -> String {
 
         out.push_str(&format!(r##"<g id="panel-{}">"##, panel.id));
 
-        // Borda e fundo do quadro 1-bit
+        // Grupo recortado com cenário e personagens
         out.push_str(&format!(
-            r##"<rect x="{px:.1}" y="{py:.1}" width="{panel_w:.1}" height="{panel_h:.1}" fill="#ffffff" stroke="#000000" stroke-width="2.5" />"##
+            r##"<g clip-path="url(#clip-panel-{})">"##,
+            panel.id
         ));
 
-        // Continuidade espacial dos personagens
+        // 1. Fundo do painel
+        out.push_str(&format!(
+            r##"<rect x="{px:.1}" y="{py:.1}" width="{panel_w:.1}" height="{panel_h:.1}" fill="#ffffff" />"##
+        ));
+
+        // 2. Cenário HU
+        let is_hu = panel
+            .backdrop
+            .as_deref()
+            .map(|b| b.contains("hu"))
+            .unwrap_or(true);
+        if is_hu {
+            let hu_ink = extract_hu_backdrop_ink();
+            match panel.camera_plan {
+                CameraPlan::Establishing => {
+                    out.push_str(&format!(
+                        r##"<g class="hu_ink hu_fachada-backdrop" transform="translate({:.1}, {:.1}) scale(0.95)">{}</g>"##,
+                        px,
+                        py - 20.0,
+                        hu_ink
+                    ));
+                    out.push_str(&format!(
+                        r##"<line x1="{:.1}" y1="{:.1}" x2="{:.1}" y2="{:.1}" stroke="#000000" stroke-width="2" stroke-dasharray="4,4" opacity="0.4" />"##,
+                        px,
+                        py + 285.0,
+                        px + panel_w,
+                        py + 285.0
+                    ));
+                }
+                CameraPlan::TwoShot => {
+                    out.push_str(&format!(
+                        r##"<g class="hu_ink hu_fachada-backdrop" transform="translate({:.1}, {:.1}) scale(1.35)">{}</g>"##,
+                        px - 160.0,
+                        py - 70.0,
+                        hu_ink
+                    ));
+                }
+                CameraPlan::SoloMedium => {
+                    out.push_str(&format!(
+                        r##"<g class="hu_ink hu_fachada-backdrop" transform="translate({:.1}, {:.1}) scale(1.6)">{}</g>"##,
+                        px - 290.0,
+                        py - 110.0,
+                        hu_ink
+                    ));
+                }
+                CameraPlan::Closeup => {
+                    out.push_str(&format!(
+                        r##"<g class="hu_ink hu_fachada-backdrop" transform="translate({:.1}, {:.1}) scale(2.3)">{}</g>"##,
+                        px - 480.0,
+                        py - 40.0,
+                        hu_ink
+                    ));
+                }
+            }
+        }
+
+        // 3. Personagens (Zonas Estritamente Calibradas sem Colisão)
         let mut cast: Vec<String> = Vec::new();
         for d in &panel.dialogues {
             if !cast.contains(&d.speaker) {
@@ -919,17 +1001,101 @@ pub fn render_markdown_strip_to_svg(strip: &MarkdownStrip) -> String {
         let backdrop_key = panel.backdrop.as_deref().unwrap_or("default");
         let slots = continuity.assign_slots(backdrop_key, &cast);
 
-        // Captions / Narração
+        match panel.camera_plan {
+            CameraPlan::Establishing => {
+                let scale = 0.43;
+                let ground_y = py + 285.0;
+                let default_establishing_cast = ["Maresia", "Arti", "Billi", "Brisa", "Neblina"];
+                let active_cast = &default_establishing_cast[..];
+
+                let positions = [px + 20.0, px + 95.0, px + 170.0, px + 245.0, px + 315.0];
+
+                for (c_idx, &char_name) in active_cast.iter().enumerate() {
+                    if let Some(asset) = get_character_asset(char_name) {
+                        let c_x = positions[c_idx];
+                        let c_y = ground_y - (asset.height * scale);
+                        out.push_str(&format!(
+                            r##"<g transform="translate({:.1}, {:.1}) scale({scale})">{}</g>"##,
+                            c_x, c_y, asset.inner_svg
+                        ));
+                    }
+                }
+            }
+            CameraPlan::TwoShot => {
+                let scale = 0.62;
+                let ground_y = py + 470.0; // Corte na coxa/joelho, cabeça abaixo de py + 200
+
+                let left_speaker = cast.first().map(|s| s.as_str()).unwrap_or("Maresia");
+                let right_speaker = cast.get(1).map(|s| s.as_str()).unwrap_or("Brisa");
+
+                if let Some(asset_left) = get_character_asset(left_speaker) {
+                    let c_x = px + 10.0;
+                    let c_y = ground_y - (asset_left.height * scale);
+                    out.push_str(&format!(
+                        r##"<g transform="translate({:.1}, {:.1}) scale({scale})">{}</g>"##,
+                        c_x, c_y, asset_left.inner_svg
+                    ));
+                }
+
+                if let Some(asset_right) = get_character_asset(right_speaker) {
+                    let c_x = px + panel_w - (asset_right.width * scale) - 10.0;
+                    let c_y = ground_y - (asset_right.height * scale);
+                    out.push_str(&format!(
+                        r##"<g transform="translate({:.1}, {:.1}) scale({scale})">{}</g>"##,
+                        c_x, c_y, asset_right.inner_svg
+                    ));
+                }
+            }
+            CameraPlan::SoloMedium => {
+                let scale = 0.72;
+                let ground_y = py + 390.0;
+                let solo_speaker = cast.first().map(|s| s.as_str()).unwrap_or("Neblina");
+                if let Some(asset) = get_character_asset(solo_speaker) {
+                    // Posiciona o ator na coluna direita para deixar a coluna esquerda livre para o monólogo!
+                    let c_x = px + panel_w - (asset.width * scale) - 15.0;
+                    let c_y = ground_y - (asset.height * scale);
+                    out.push_str(&format!(
+                        r##"<g transform="translate({:.1}, {:.1}) scale({scale})">{}</g>"##,
+                        c_x, c_y, asset.inner_svg
+                    ));
+                }
+            }
+            CameraPlan::Closeup => {
+                let scale = 0.95;
+                let ground_y = py + 520.0; // Corte no busto
+                let closeup_speaker = cast.first().map(|s| s.as_str()).unwrap_or("Billi");
+                if let Some(asset) = get_character_asset(closeup_speaker) {
+                    let c_x = px + (panel_w - asset.width * scale) * 0.5;
+                    let c_y = ground_y - (asset.height * scale);
+                    out.push_str(&format!(
+                        r##"<g transform="translate({:.1}, {:.1}) scale({scale})">{}</g>"##,
+                        c_x, c_y, asset.inner_svg
+                    ));
+                }
+            }
+        }
+
+        out.push_str("</g>"); // Fecha clip-path
+
+        // Moldura do quadro 1-bit sobre o cenário e personagens
+        out.push_str(&format!(
+            r##"<rect x="{px:.1}" y="{py:.1}" width="{panel_w:.1}" height="{panel_h:.1}" fill="none" stroke="#000000" stroke-width="2.5" />"##
+        ));
+
+        // 4. Captions / Narração
         let mut caption_accum_h = 0.0;
         for cap in &panel.captions {
             let cap_y = py + 12.0 + caption_accum_h;
-            let cap_svg =
-                render_caption_box_svg(&cap.text, cap.style, px + 12.0, cap_y, panel_w - 24.0);
+            let cap_w = match panel.camera_plan {
+                CameraPlan::SoloMedium => panel_w * 0.65,
+                _ => panel_w - 24.0,
+            };
+            let cap_svg = render_caption_box_svg(&cap.text, cap.style, px + 12.0, cap_y, cap_w);
             out.push_str(&cap_svg);
-            caption_accum_h += 32.0;
+            caption_accum_h += 30.0;
         }
 
-        // Stepped Docking e Balões
+        // 5. Stepped Docking e Balões
         let caption_h_opt = if caption_accum_h > 0.0 {
             Some(caption_accum_h)
         } else {
@@ -943,22 +1109,36 @@ pub fn render_markdown_strip_to_svg(strip: &MarkdownStrip) -> String {
                     .get(&d.speaker)
                     .map(|s| s.as_str())
                     .unwrap_or("center");
-                let sp_x = match slot {
-                    "left" => 80.0,
-                    "right" => panel_w - 80.0,
-                    _ => panel_w * 0.5,
+                let sp_x = match panel.camera_plan {
+                    CameraPlan::Establishing => 80.0,
+                    CameraPlan::SoloMedium => panel_w - 70.0,
+                    _ => match slot {
+                        "left" => 80.0,
+                        "right" => panel_w - 80.0,
+                        _ => panel_w * 0.5,
+                    },
+                };
+                let mouth_y = match panel.camera_plan {
+                    CameraPlan::Establishing => 125.0,
+                    CameraPlan::TwoShot => 215.0,
+                    CameraPlan::SoloMedium => 175.0,
+                    CameraPlan::Closeup => 170.0,
                 };
                 DialogueTurn {
                     speaker: d.speaker.clone(),
                     speaker_x: sp_x,
-                    mouth_y: 160.0,
+                    mouth_y,
                     text: d.text.clone(),
                     balloon_type: d.balloon_type,
                 }
             })
             .collect();
 
-        let layout = calculate_stepped_docking(&turns, panel_w, panel_h, caption_h_opt);
+        let max_b_w = match panel.camera_plan {
+            CameraPlan::SoloMedium => panel_w * 0.58,
+            _ => panel_w * 0.65,
+        };
+        let layout = calculate_stepped_docking(&turns, max_b_w.max(220.0), panel_h, caption_h_opt);
 
         for b in layout.balloons {
             let abs_origin = Point {
