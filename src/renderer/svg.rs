@@ -1,6 +1,5 @@
 use crate::balloon::{
-    escape_xml, measure_balloon, render_balloon_svg, render_organic_ink_rect_path,
-    render_rectangular_balloon_svg, Point,
+    escape_xml, measure_balloon, render_balloon_svg, render_rectangular_balloon_svg, Point,
 };
 use crate::camera::CameraPlan;
 use crate::character::CharacterRegistry;
@@ -730,7 +729,7 @@ fn render_single_panel(
                 col_idx
             ));
             out.push_str(&render_balloon_svg(
-                &item.dialogue.text,
+                &item.dialogue.text.to_uppercase(),
                 item.dialogue.balloon_type,
                 origin,
                 item.mouth,
@@ -797,7 +796,7 @@ fn render_single_panel(
                 i
             ));
             out.push_str(&render_balloon_svg(
-                &item.dialogue.text,
+                &item.dialogue.text.to_uppercase(),
                 item.dialogue.balloon_type,
                 origin,
                 item.mouth,
@@ -1106,11 +1105,13 @@ pub fn render_markdown_strip_to_svg(strip: &MarkdownStrip) -> String {
                 if let Some(asset) = get_character_asset(closeup_speaker) {
                     let c_x = px + (panel_w - asset.width * scale) * 0.5;
                     let c_y = ground_y - (asset.height * scale);
+                    // No Closeup o foco é no rosto; a barreira para balões cobre o peito/torso
+                    // permitindo que o rabicho fino desça até alcançar a boca
                     char_obstacles.push(Rect::new(
                         c_x - px,
-                        c_y - py,
+                        (c_y - py + 55.0).max(0.0),
                         asset.width * scale,
-                        asset.height * scale,
+                        (asset.height * scale - 55.0).max(10.0),
                     ));
                     out.push_str(&format!(
                         r##"<g transform="translate({:.1}, {:.1}) scale({scale})">{}</g>"##,
@@ -1122,32 +1123,31 @@ pub fn render_markdown_strip_to_svg(strip: &MarkdownStrip) -> String {
 
         out.push_str("</g>"); // Fecha clip-path
 
-        // Moldura orgânica de nanquim manual (Comic Chat / Jim Woodring style)
-        let frame_path = render_organic_ink_rect_path(px, py, panel_w, panel_h, None);
+        // Moldura clássica nítida de 2.0px no padrão Comic Chat
         out.push_str(&format!(
-            r##"<path d="{frame_path}" fill="none" stroke="#000000" stroke-width="2.6" stroke-linejoin="round" />"##
+            r##"<rect x="{px:.1}" y="{py:.1}" width="{panel_w:.1}" height="{panel_h:.1}" fill="none" stroke="#000000" stroke-width="2.0" />"##
         ));
 
-        // 4. Captions / Narração integrada à moldura superior (Flush Top Caption com altura compacta)
+        // 4. Captions / Narração integrada à moldura superior em CAIXA ALTA (Flush Top Caption com altura compacta)
         let mut caption_obstacles: Vec<Rect> = Vec::new();
         let mut caption_accum_h = 0.0;
 
         for cap in &panel.captions {
             let cap_w = panel_w;
-            let lines = crate::typography::wrap_text(&cap.text, (cap_w - 24.0) as f32, 12.0);
+            let cap_text = cap.text.to_uppercase();
+            let lines = crate::typography::wrap_text(&cap_text, (cap_w - 24.0) as f32, 12.0);
             let cap_h = (lines.len() as f64 * 14.0) + 10.0; // Altura justa: 24px para linha única
             let cap_y = py + caption_accum_h;
 
             // Retângulo com fundo branco puro compartilhando a borda superior do quadrinho
-            let cap_box_path = render_organic_ink_rect_path(px, cap_y, cap_w, cap_h, None);
             out.push_str(&format!(
-                r##"<path d="{cap_box_path}" fill="#ffffff" stroke="#000000" stroke-width="2.0" stroke-linejoin="round" />"##
+                r##"<rect x="{px:.1}" y="{cap_y:.1}" width="{cap_w:.1}" height="{cap_h:.1}" fill="#ffffff" stroke="#000000" stroke-width="2.0" />"##
             ));
 
-            // Texto centralizado verticalmente Patrick Hand (baseline em +16.0 para 24.0 de altura)
+            // Texto centralizado verticalmente Comic Relief (baseline em +16.0 para 24.0 de altura)
             let text_y = cap_y + 16.0;
             out.push_str(&format!(
-                r##"<text x="{:.1}" y="{:.1}" font-family="'Patrick Hand', cursive" font-size="12" font-weight="bold" fill="#000000">"##,
+                r##"<text x="{:.1}" y="{:.1}" font-family="'Comic Relief', 'Comic Sans MS', sans-serif" font-size="12" font-weight="bold" fill="#000000">"##,
                 px + 14.0,
                 text_y
             ));
@@ -1187,13 +1187,13 @@ pub fn render_markdown_strip_to_svg(strip: &MarkdownStrip) -> String {
                     },
                 };
                 let safe_anchor_y = match panel.camera_plan {
-                    CameraPlan::Establishing => 104.0, // Topo da cabeça do Maresia começa em 114.1
+                    CameraPlan::Establishing => 135.0, // Topo do busto/boca do Maresia
                     CameraPlan::TwoShot => match slot {
-                        "left" => 196.0, // Topo da cabeça do Maresia em 207.0 (py + 207.0)
-                        _ => 226.0,      // Topo da cabeça da Brisa em 237.2 (py + 237.2)
+                        "left" => 218.0, // Boca do Maresia em py + 218.0
+                        _ => 250.0,      // Boca da Brisa em py + 250.0
                     },
-                    CameraPlan::SoloMedium => 115.0, // Topo da cabeça da Neblina em 123.6
-                    CameraPlan::Closeup => 146.0, // Topo da cabeça do Billi em 152.3 (corte no busto)
+                    CameraPlan::SoloMedium => 160.0, // Boca da Neblina em py + 160.0
+                    CameraPlan::Closeup => 202.0,    // Boca do Billi em py + 202.0
                 };
                 DialogueTurn {
                     speaker: d.speaker.clone(),
@@ -1221,7 +1221,7 @@ pub fn render_markdown_strip_to_svg(strip: &MarkdownStrip) -> String {
                 y: py + b.tail.tip_y,
             };
             let balloon_svg = render_rectangular_balloon_svg(
-                &b.text,
+                &b.text.to_uppercase(),
                 b.balloon_type,
                 abs_origin,
                 abs_target,

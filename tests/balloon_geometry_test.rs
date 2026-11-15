@@ -88,7 +88,7 @@ fn test_cloud_balloon_path_for_thoughts() {
 }
 
 #[test]
-fn test_render_balloon_svg_uses_patrick_hand_and_continuous_path() {
+fn test_render_balloon_svg_uses_comic_relief_and_continuous_path() {
     let origin = Point { x: 50.0, y: 30.0 };
     let target = Point { x: 90.0, y: 130.0 };
 
@@ -100,9 +100,8 @@ fn test_render_balloon_svg_uses_patrick_hand_and_continuous_path() {
         250.0,
     );
     assert!(
-        svg_speech.contains("font-family=\"'Patrick Hand', cursive\"")
-            || svg_speech.contains("Patrick Hand"),
-        "Balão deve renderizar texto em Patrick Hand"
+        svg_speech.contains("font-family=\"'Comic Relief'") || svg_speech.contains("Comic Relief"),
+        "Balão deve renderizar texto em Comic Relief"
     );
     assert!(svg_speech.contains("<path d=\"M "));
 

@@ -39,8 +39,8 @@ fn test_cli_render_command() {
     let svg_content = std::fs::read_to_string(&output_path).expect("failed to read rendered svg");
     assert!(svg_content.contains("<svg"));
     assert!(svg_content.contains("CLI Test Strip"));
-    assert!(svg_content.contains("Test from CLI!"));
-    assert!(svg_content.contains("Works great!"));
+    assert!(svg_content.contains("TEST FROM") && svg_content.contains("CLI!"));
+    assert!(svg_content.contains("WORKS") && svg_content.contains("GREAT!"));
 }
 
 #[test]

@@ -23,8 +23,8 @@ fn test_font_face_css_generation() {
         "CSS deve conter declaração @font-face"
     );
     assert!(
-        css.contains("font-family: 'Patrick Hand'"),
-        "CSS deve definir font-family 'Patrick Hand'"
+        css.contains("font-family: 'Comic Relief'"),
+        "CSS deve definir font-family 'Comic Relief'"
     );
     assert!(
         css.contains("format('woff2')"),

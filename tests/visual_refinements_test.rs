@@ -46,26 +46,26 @@ rodape: false
 ---
 
 ## Quadro 1 [cenario: hu_fachada, plano: establishing]
-> Linha única de teste narrativo com Patrick Hand...
+> Linha curta de teste narrativo
 Maresia: Olá mundo!
 "#;
     let strip = parse_markdown_script(script).expect("Script válido");
     let svg = render_markdown_strip_to_svg(&strip);
 
     // A caixa da legenda deve ter altura em torno de 24px (topo em 60.0, base em 84.0)
-    // O texto deve ser renderizado em y=76.0 (cap_y + 16.0)
+    // O texto deve ser renderizado em y=76.0 (cap_y + 16.0) e em CAIXA ALTA
     assert!(
-        svg.contains("Linha única de teste narrativo"),
-        "Deve renderizar o texto da legenda"
+        svg.contains("LINHA CURTA DE TESTE NARRATIVO"),
+        "Deve renderizar o texto da legenda em CAIXA ALTA"
     );
     assert!(
         svg.contains("y=\"76.0\""),
         "O texto da legenda de linha única deve estar centralizado em y=76.0"
     );
-    // Verifica que a caixa da legenda termina em 84.0 (e não mais nos antigos 92.0)
+    // Verifica que a caixa da legenda tem altura compacta de 24.0px
     assert!(
-        svg.contains("84.0"),
-        "A caixa da legenda compacta de linha única deve ter base em 84.0"
+        svg.contains("height=\"24.0\"") || svg.contains("84.0"),
+        "A caixa da legenda compacta de linha única deve ter altura de 24.0"
     );
 }
 
@@ -126,6 +126,7 @@ Billi (scared): GRITO NO CLOSEUP!
 "#;
     let strip = parse_markdown_script(script).expect("Script válido");
     let svg = render_markdown_strip_to_svg(&strip);
+    eprintln!("DEBUG_SVG:\n{svg}");
 
     // No Closeup, a cabeça do Billi começa em y ~ 152 relativo ao quadro (y ~ 212 absoluto).
     // A ponta da cauda deve estar entre 140 e 160 relativo ao quadro (200 a 220 absoluto),

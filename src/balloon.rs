@@ -87,8 +87,8 @@ pub fn render_squircle_path(
     // Bottom edge with integrated tail
     if let Some(t) = tail {
         let safe_tip_y = t.tip_y.max(y + h + 18.0);
-        let t_base_x1 = t.base_x.clamp(x + r, x + w - r - 10.0);
-        let t_base_x2 = (t.base_x + t.base_w).clamp(t_base_x1 + 10.0, x + w - r);
+        let t_base_x1 = t.base_x.clamp(x + r, (x + w - r - t.base_w).max(x + r));
+        let t_base_x2 = (t_base_x1 + t.base_w).min(x + w - r);
 
         // Segment before tail (moving right to left)
         d.push_str(&format!(
@@ -273,8 +273,8 @@ pub fn render_organic_ink_rect_path(
     // Aresta Inferior (com rabicho se houver)
     if let Some(t) = tail {
         let safe_tip_y = t.tip_y.max(y + h + 14.0);
-        let t_base_x1 = t.base_x.clamp(x + r, x + w - r - 14.0);
-        let t_base_x2 = (t.base_x + t.base_w).clamp(t_base_x1 + 12.0, x + w - r);
+        let t_base_x1 = t.base_x.clamp(x + r, (x + w - r - t.base_w).max(x + r));
+        let t_base_x2 = (t_base_x1 + t.base_w).min(x + w - r);
 
         // Segmento da direita até o rabicho
         d.push_str(&format!(
@@ -287,22 +287,11 @@ pub fn render_organic_ink_rect_path(
             y + h
         ));
 
-        // Cunha do rabicho descendo até a ponta com leve flexão de nanquim
+        // Cunha afunilada em agulha do Comic Chat descendo até a boca
         d.push_str(&format!(
-            "C {:.1} {:.1}, {:.1} {:.1}, {:.1} {:.1} ",
-            t_base_x2 - 1.5,
-            y + h + (safe_tip_y - (y + h)) * 0.35,
-            t.tip_x + 2.5,
-            safe_tip_y - 5.0,
+            "L {:.1} {:.1} L {:.1} {:.1} ",
             t.tip_x,
-            safe_tip_y
-        ));
-        d.push_str(&format!(
-            "C {:.1} {:.1}, {:.1} {:.1}, {:.1} {:.1} ",
-            t.tip_x - 2.5,
-            safe_tip_y - 5.0,
-            t_base_x1 + 1.5,
-            y + h + (safe_tip_y - (y + h)) * 0.35,
+            safe_tip_y,
             t_base_x1,
             y + h
         ));
@@ -412,12 +401,12 @@ pub fn render_rectangular_balloon_svg(
         None
     } else {
         let (tail_base_x, tail_base_w) = if target.x < bx + (bw * 0.35) {
-            (bx + 14.0, 18.0)
+            (bx + 14.0, 7.0)
         } else if target.x > bx + (bw * 0.65) {
-            ((bx + bw - 32.0).max(bx + 14.0), 18.0)
+            ((bx + bw - 21.0).max(bx + 14.0), 7.0)
         } else {
             let mid = bx + (bw * 0.5);
-            (mid - 9.0, 18.0)
+            (mid - 3.5, 7.0)
         };
         Some(BalloonTail {
             tip_x: target.x,
@@ -433,21 +422,21 @@ pub fn render_rectangular_balloon_svg(
         BalloonType::Speech => {
             let path_d = render_organic_ink_rect_path(bx, by, bw, bh, tail);
             out.push_str(&format!(
-                r##"<path d="{}" fill="#ffffff" stroke="#000000" stroke-width="2.5" stroke-linejoin="round" />"##,
+                r##"<path d="{}" fill="#ffffff" stroke="#000000" stroke-width="2.0" stroke-linejoin="round" />"##,
                 path_d
             ));
         }
         BalloonType::Shout => {
             let path_d = render_jagged_squircle_path(bx, by, bw, bh, tail);
             out.push_str(&format!(
-                r##"<path d="{}" fill="#ffffff" stroke="#000000" stroke-width="3.2" stroke-linejoin="miter" />"##,
+                r##"<path d="{}" fill="#ffffff" stroke="#000000" stroke-width="3.5" stroke-linejoin="miter" />"##,
                 path_d
             ));
         }
         BalloonType::Thought => {
             let path_d = render_cloud_balloon_path(bx, by, bw, bh);
             out.push_str(&format!(
-                r##"<path d="{}" fill="#ffffff" stroke="#000000" stroke-width="2.2" />"##,
+                r##"<path d="{}" fill="#ffffff" stroke="#000000" stroke-width="2.0" />"##,
                 path_d
             ));
 
@@ -494,7 +483,7 @@ pub fn render_rectangular_balloon_svg(
         BalloonType::Whisper => {
             let path_d = render_organic_ink_rect_path(bx, by, bw, bh, tail);
             out.push_str(&format!(
-                r##"<path d="{}" fill="#ffffff" stroke="#000000" stroke-width="2.0" stroke-dasharray="4,3" stroke-linejoin="round" />"##,
+                r##"<path d="{}" fill="#ffffff" stroke="#000000" stroke-width="1.8" stroke-dasharray="4,3" stroke-linejoin="round" />"##,
                 path_d
             ));
         }
@@ -502,7 +491,7 @@ pub fn render_rectangular_balloon_svg(
 
     let text_start_y = by + 20.0;
     out.push_str(&format!(
-        r##"<text x="{:.1}" y="{:.1}" font-family="'Patrick Hand', cursive" font-size="{font_size}" fill="#000000">"##,
+        r##"<text x="{:.1}" y="{:.1}" font-family="'Comic Relief', 'Comic Sans MS', sans-serif" font-size="{font_size}" fill="#000000">"##,
         bx + 14.0,
         text_start_y
     ));
@@ -562,10 +551,26 @@ pub fn render_jagged_squircle_path(
     let end_y = y + h - amp;
     if let Some(t) = tail {
         let safe_tip_y = t.tip_y.max(y + h + 18.0);
-        let mid_x = x + w * 0.5;
-        d.push_str(&format!("L {:.1} {:.1} ", (x + w + t.tip_x) * 0.5, end_y));
+        let t_base_x1 = t
+            .base_x
+            .clamp(x + amp, (x + w - amp - t.base_w).max(x + amp));
+        let t_base_x2 = (t_base_x1 + t.base_w).min(x + w - amp);
+
+        // Aresta inferior vai da direita (x + w) até a esquerda (x)
+        d.push_str(&format!(
+            "L {:.1} {:.1} ",
+            (x + w + t_base_x2) * 0.5,
+            y + h + amp
+        ));
+        d.push_str(&format!("L {:.1} {:.1} ", t_base_x2, end_y));
+        // Rabicho estreito afunilado descendo até a boca e voltando para a base
         d.push_str(&format!("L {:.1} {:.1} ", t.tip_x, safe_tip_y));
-        d.push_str(&format!("L {:.1} {:.1} ", mid_x - 10.0, end_y));
+        d.push_str(&format!("L {:.1} {:.1} ", t_base_x1, end_y));
+        d.push_str(&format!(
+            "L {:.1} {:.1} ",
+            (t_base_x1 + x) * 0.5,
+            y + h + amp
+        ));
         d.push_str(&format!("L {:.1} {:.1} ", x + amp, end_y));
     } else {
         for i in 0..spikes_h {
@@ -640,12 +645,13 @@ pub fn render_cloud_balloon_path(x: f64, y: f64, w: f64, h: f64) -> String {
     d
 }
 
-/// Mede balão baseado na tipografia Patrick Hand
+/// Mede balão baseado na tipografia Comic Relief em caixa alta
 pub fn measure_balloon(text: &str, max_width: f64) -> (f64, f64, Vec<String>) {
     let font_size = 14.0;
     let line_height = 18.0;
+    let text_upper = text.to_uppercase();
     let usable_width = (max_width - 24.0).max(60.0) as f32;
-    let lines = typo_wrap_text(text, usable_width, font_size);
+    let lines = typo_wrap_text(&text_upper, usable_width, font_size);
 
     let max_line_width = lines
         .iter()
@@ -657,7 +663,7 @@ pub fn measure_balloon(text: &str, max_width: f64) -> (f64, f64, Vec<String>) {
     (bubble_width, bubble_height, lines)
 }
 
-/// Renderiza um balão completo em SVG vetorial 1-bit com tipografia Patrick Hand
+/// Renderiza um balão completo em SVG vetorial 1-bit com tipografia Comic Relief
 pub fn render_balloon_svg(
     text: &str,
     balloon_type: BalloonType,
@@ -676,12 +682,12 @@ pub fn render_balloon_svg(
         None
     } else {
         let (tail_base_x, tail_base_w) = if target.x < bx + (bw * 0.35) {
-            (bx + 16.0, 22.0)
+            (bx + 14.0, 7.0)
         } else if target.x > bx + (bw * 0.65) {
-            ((bx + bw - 38.0).max(bx + 16.0), 22.0)
+            ((bx + bw - 21.0).max(bx + 14.0), 7.0)
         } else {
             let mid = bx + (bw * 0.5);
-            (mid - 11.0, 22.0)
+            (mid - 3.5, 7.0)
         };
         Some(BalloonTail {
             tip_x: target.x,
@@ -697,7 +703,7 @@ pub fn render_balloon_svg(
         BalloonType::Speech => {
             let path_d = render_squircle_path(bx, by, bw, bh, 3.5, 6.0, tail);
             out.push_str(&format!(
-                r##"<path d="{}" fill="#ffffff" stroke="#000000" stroke-width="2.5" stroke-linejoin="round" />"##,
+                r##"<path d="{}" fill="#ffffff" stroke="#000000" stroke-width="2.0" stroke-linejoin="round" />"##,
                 path_d
             ));
         }
@@ -711,7 +717,7 @@ pub fn render_balloon_svg(
         BalloonType::Thought => {
             let path_d = render_cloud_balloon_path(bx, by, bw, bh);
             out.push_str(&format!(
-                r##"<path d="{}" fill="#ffffff" stroke="#000000" stroke-width="2.2" />"##,
+                r##"<path d="{}" fill="#ffffff" stroke="#000000" stroke-width="2.0" />"##,
                 path_d
             ));
 
@@ -758,18 +764,18 @@ pub fn render_balloon_svg(
         BalloonType::Whisper => {
             let path_d = render_squircle_path(bx, by, bw, bh, 3.0, 6.0, tail);
             out.push_str(&format!(
-                r##"<path d="{}" fill="#ffffff" stroke="#000000" stroke-width="2.0" stroke-dasharray="4,3" stroke-linejoin="round" />"##,
+                r##"<path d="{}" fill="#ffffff" stroke="#000000" stroke-width="1.8" stroke-dasharray="4,3" stroke-linejoin="round" />"##,
                 path_d
             ));
         }
     }
 
-    // Texto no interior do balão com fonte Patrick Hand
+    // Texto no interior do balão com fonte Comic Relief
     let text_x = bx + 14.0;
     let text_y = by + 20.0;
 
     out.push_str(&format!(
-        r##"<text x="{text_x:.1}" y="{text_y:.1}" font-family="'Patrick Hand', cursive" font-size="{font_size}" fill="#000000">"##
+        r##"<text x="{text_x:.1}" y="{text_y:.1}" font-family="'Comic Relief', 'Comic Sans MS', sans-serif" font-size="{font_size}" fill="#000000">"##
     ));
 
     for (i, line) in lines.iter().enumerate() {
