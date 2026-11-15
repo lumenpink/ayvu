@@ -180,7 +180,7 @@ pub fn render_squircle_path(
 }
 
 /// Renderiza o contorno retangular orgânico de nanquim manual (Comic Chat / Jim Woodring style)
-/// com micro-ondulações sutis Bézier e rabicho triangular integrado.
+/// com micro-ondulações perceptíveis Bézier e rabicho triangular integrado.
 pub fn render_organic_ink_rect_path(
     x: f64,
     y: f64,
@@ -191,38 +191,70 @@ pub fn render_organic_ink_rect_path(
     let mut d = String::new();
     let r = 2.5; // Levíssimo chanfro nos cantos característico do nanquim manual
 
-    // Canto superior-esquerdo
+    // Ponto inicial no topo esquerdo após o chanfro
     d.push_str(&format!("M {:.1} {:.1} ", x + r, y));
 
-    // Aresta Superior (com micro-ondulação de pena manual)
+    // Aresta Superior (3 segmentos com ondulação perceptível de nanquim manual)
+    let dx = (w - 2.0 * r) / 3.0;
+    // Segmento 1: arco subindo até y - 1.8px
     d.push_str(&format!(
         "C {:.1} {:.1}, {:.1} {:.1}, {:.1} {:.1} ",
-        x + w * 0.35,
-        y - 0.7,
-        x + w * 0.70,
-        y + 0.5,
+        x + r + dx * 0.35,
+        y - 1.8,
+        x + r + dx * 0.70,
+        y - 1.5,
+        x + r + dx,
+        y - 0.4
+    ));
+    // Segmento 2: ondulação descendo suavemente até y + 1.6px
+    d.push_str(&format!(
+        "C {:.1} {:.1}, {:.1} {:.1}, {:.1} {:.1} ",
+        x + r + dx + dx * 0.35,
+        y + 1.4,
+        x + r + dx + dx * 0.70,
+        y + 1.8,
+        x + r + 2.0 * dx,
+        y + 0.3
+    ));
+    // Segmento 3: retorno com toque de bico de pena
+    d.push_str(&format!(
+        "C {:.1} {:.1}, {:.1} {:.1}, {:.1} {:.1} ",
+        x + r + 2.0 * dx + dx * 0.35,
+        y - 1.5,
+        x + r + 2.0 * dx + dx * 0.70,
+        y - 0.8,
         x + w - r,
         y
     ));
 
-    // Canto superior-direito
+    // Canto superior-direito com leve chanfro manual
     d.push_str(&format!(
         "C {:.1} {:.1}, {:.1} {:.1}, {:.1} {:.1} ",
-        x + w - 0.5,
+        x + w - 0.8,
         y,
         x + w,
-        y + 0.5,
+        y + 0.8,
         x + w,
         y + r
     ));
 
-    // Aresta Direita
+    // Aresta Direita (2 segmentos com ondulação lateral de +-1.6px)
+    let dy = (h - 2.0 * r) / 2.0;
     d.push_str(&format!(
         "C {:.1} {:.1}, {:.1} {:.1}, {:.1} {:.1} ",
-        x + w + 0.6,
-        y + h * 0.35,
+        x + w + 1.8,
+        y + r + dy * 0.40,
+        x + w + 1.5,
+        y + r + dy * 0.80,
         x + w - 0.4,
-        y + h * 0.70,
+        y + r + dy
+    ));
+    d.push_str(&format!(
+        "C {:.1} {:.1}, {:.1} {:.1}, {:.1} {:.1} ",
+        x + w - 1.6,
+        y + r + dy + dy * 0.40,
+        x + w + 0.6,
+        y + r + dy + dy * 0.80,
         x + w,
         y + h - r
     ));
@@ -231,8 +263,8 @@ pub fn render_organic_ink_rect_path(
     d.push_str(&format!(
         "C {:.1} {:.1}, {:.1} {:.1}, {:.1} {:.1} ",
         x + w,
-        y + h - 0.5,
-        x + w - 0.5,
+        y + h - 0.8,
+        x + w - 0.8,
         y + h,
         x + w - r,
         y + h
@@ -241,36 +273,36 @@ pub fn render_organic_ink_rect_path(
     // Aresta Inferior (com rabicho se houver)
     if let Some(t) = tail {
         let safe_tip_y = t.tip_y.max(y + h + 14.0);
-        let t_base_x1 = t.base_x.clamp(x + r, x + w - r - 12.0);
-        let t_base_x2 = (t.base_x + t.base_w).clamp(t_base_x1 + 10.0, x + w - r);
+        let t_base_x1 = t.base_x.clamp(x + r, x + w - r - 14.0);
+        let t_base_x2 = (t.base_x + t.base_w).clamp(t_base_x1 + 12.0, x + w - r);
 
         // Segmento da direita até o rabicho
         d.push_str(&format!(
             "C {:.1} {:.1}, {:.1} {:.1}, {:.1} {:.1} ",
             (x + w - r + t_base_x2) * 0.5,
-            y + h + 0.4,
+            y + h + 1.4,
             (x + w - r + t_base_x2) * 0.5,
-            y + h - 0.3,
+            y + h - 1.2,
             t_base_x2,
             y + h
         ));
 
-        // Cunha do rabicho descendo até a ponta e subindo
+        // Cunha do rabicho descendo até a ponta com leve flexão de nanquim
         d.push_str(&format!(
             "C {:.1} {:.1}, {:.1} {:.1}, {:.1} {:.1} ",
             t_base_x2 - 1.5,
-            y + h + (safe_tip_y - (y + h)) * 0.4,
-            t.tip_x + 2.0,
-            safe_tip_y - 4.0,
+            y + h + (safe_tip_y - (y + h)) * 0.35,
+            t.tip_x + 2.5,
+            safe_tip_y - 5.0,
             t.tip_x,
             safe_tip_y
         ));
         d.push_str(&format!(
             "C {:.1} {:.1}, {:.1} {:.1}, {:.1} {:.1} ",
-            t.tip_x - 2.0,
-            safe_tip_y - 4.0,
+            t.tip_x - 2.5,
+            safe_tip_y - 5.0,
             t_base_x1 + 1.5,
-            y + h + (safe_tip_y - (y + h)) * 0.4,
+            y + h + (safe_tip_y - (y + h)) * 0.35,
             t_base_x1,
             y + h
         ));
@@ -279,19 +311,38 @@ pub fn render_organic_ink_rect_path(
         d.push_str(&format!(
             "C {:.1} {:.1}, {:.1} {:.1}, {:.1} {:.1} ",
             (t_base_x1 + x + r) * 0.5,
-            y + h - 0.4,
+            y + h - 1.4,
             (t_base_x1 + x + r) * 0.5,
-            y + h + 0.3,
+            y + h + 1.2,
             x + r,
             y + h
         ));
     } else {
+        // Aresta inferior sem rabicho (3 segmentos ondulados)
         d.push_str(&format!(
             "C {:.1} {:.1}, {:.1} {:.1}, {:.1} {:.1} ",
-            x + w * 0.65,
-            y + h + 0.6,
-            x + w * 0.30,
-            y + h - 0.5,
+            x + r + 2.0 * dx + dx * 0.65,
+            y + h + 1.6,
+            x + r + 2.0 * dx + dx * 0.30,
+            y + h - 1.2,
+            x + r + 2.0 * dx,
+            y + h + 0.3
+        ));
+        d.push_str(&format!(
+            "C {:.1} {:.1}, {:.1} {:.1}, {:.1} {:.1} ",
+            x + r + dx + dx * 0.65,
+            y + h - 1.5,
+            x + r + dx + dx * 0.30,
+            y + h + 1.4,
+            x + r + dx,
+            y + h - 0.4
+        ));
+        d.push_str(&format!(
+            "C {:.1} {:.1}, {:.1} {:.1}, {:.1} {:.1} ",
+            x + r + dx * 0.65,
+            y + h + 1.5,
+            x + r + dx * 0.30,
+            y + h - 0.8,
             x + r,
             y + h
         ));
@@ -300,21 +351,30 @@ pub fn render_organic_ink_rect_path(
     // Canto inferior-esquerdo
     d.push_str(&format!(
         "C {:.1} {:.1}, {:.1} {:.1}, {:.1} {:.1} ",
-        x + 0.5,
+        x + 0.8,
         y + h,
         x,
-        y + h - 0.5,
+        y + h - 0.8,
         x,
         y + h - r
     ));
 
-    // Aresta Esquerda
+    // Aresta Esquerda (2 segmentos ondulados)
     d.push_str(&format!(
         "C {:.1} {:.1}, {:.1} {:.1}, {:.1} {:.1} ",
-        x - 0.5,
-        y + h * 0.65,
-        x + 0.4,
-        y + h * 0.30,
+        x - 1.6,
+        y + r + dy + dy * 0.60,
+        x + 0.8,
+        y + r + dy + dy * 0.20,
+        x - 0.3,
+        y + r + dy
+    ));
+    d.push_str(&format!(
+        "C {:.1} {:.1}, {:.1} {:.1}, {:.1} {:.1} ",
+        x + 1.4,
+        y + r + dy * 0.60,
+        x - 1.5,
+        y + r + dy * 0.20,
         x,
         y + r
     ));
@@ -323,8 +383,8 @@ pub fn render_organic_ink_rect_path(
     d.push_str(&format!(
         "C {:.1} {:.1}, {:.1} {:.1}, {:.1} {:.1} Z",
         x,
-        y + 0.5,
-        x + 0.5,
+        y + 0.8,
+        x + 0.8,
         y,
         x + r,
         y
@@ -391,31 +451,44 @@ pub fn render_rectangular_balloon_svg(
                 path_d
             ));
 
-            let safe_target_y = target.y.max(by + bh + 18.0);
-            let p1 = Point {
-                x: (bx + bw * 0.5) * 0.6 + target.x * 0.4,
-                y: (by + bh) * 0.6 + safe_target_y * 0.4,
+            let start_x = if target.x < bx + bw * 0.35 {
+                bx + 18.0
+            } else if target.x > bx + bw * 0.65 {
+                bx + bw - 18.0
+            } else {
+                bx + bw * 0.5
             };
-            let p2 = Point {
-                x: (bx + bw * 0.5) * 0.3 + target.x * 0.7,
-                y: (by + bh) * 0.3 + safe_target_y * 0.7,
-            };
-            let p3 = Point {
-                x: target.x,
-                y: safe_target_y,
-            };
+            let start_y = by + bh + 4.0;
+            let safe_target_y = target.y.max(start_y + 20.0);
+            let dx = target.x - start_x;
+            let dy = safe_target_y - start_y;
+            let len = (dx * dx + dy * dy).sqrt().max(1.0);
+            let nx = dx / len;
+            let ny = dy / len;
+
+            let r1 = 6.5;
+            let c1_x = start_x + nx * 4.0;
+            let c1_y = start_y + ny * 4.0;
+
+            let r2 = 4.2;
+            let c2_x = c1_x + nx * (r1 + r2 + 3.5);
+            let c2_y = c1_y + ny * (r1 + r2 + 3.5);
+
+            let r3 = 2.4;
+            let c3_x = c2_x + nx * (r2 + r3 + 3.0);
+            let c3_y = c2_y + ny * (r2 + r3 + 3.0);
 
             out.push_str(&format!(
-                r##"<circle cx="{:.1}" cy="{:.1}" r="6.5" fill="#ffffff" stroke="#000000" stroke-width="2" />"##,
-                p1.x, p1.y
+                r##"<circle cx="{:.1}" cy="{:.1}" r="{:.1}" fill="#ffffff" stroke="#000000" stroke-width="2" />"##,
+                c1_x, c1_y, r1
             ));
             out.push_str(&format!(
-                r##"<circle cx="{:.1}" cy="{:.1}" r="4.5" fill="#ffffff" stroke="#000000" stroke-width="2" />"##,
-                p2.x, p2.y
+                r##"<circle cx="{:.1}" cy="{:.1}" r="{:.1}" fill="#ffffff" stroke="#000000" stroke-width="2" />"##,
+                c2_x, c2_y, r2
             ));
             out.push_str(&format!(
-                r##"<circle cx="{:.1}" cy="{:.1}" r="2.5" fill="#ffffff" stroke="#000000" stroke-width="1.8" />"##,
-                p3.x, p3.y
+                r##"<circle cx="{:.1}" cy="{:.1}" r="{:.1}" fill="#ffffff" stroke="#000000" stroke-width="1.8" />"##,
+                c3_x, c3_y, r3
             ));
         }
         BalloonType::Whisper => {
@@ -642,26 +715,44 @@ pub fn render_balloon_svg(
                 path_d
             ));
 
-            // Bolinhas decrescentes apontando para o falante
-            let safe_target_y = target.y.max(by + bh + 18.0);
-            let c1_x = bx + bw * 0.5;
-            let c1_y = by + bh + 8.0;
-            let c2_x = c1_x * 0.6 + target.x * 0.4;
-            let c2_y = c1_y * 0.6 + safe_target_y * 0.4;
-            let c3_x = c1_x * 0.2 + target.x * 0.8;
-            let c3_y = c1_y * 0.2 + safe_target_y * 0.8;
+            let start_x = if target.x < bx + bw * 0.35 {
+                bx + 18.0
+            } else if target.x > bx + bw * 0.65 {
+                bx + bw - 18.0
+            } else {
+                bx + bw * 0.5
+            };
+            let start_y = by + bh + 4.0;
+            let safe_target_y = target.y.max(start_y + 20.0);
+            let dx = target.x - start_x;
+            let dy = safe_target_y - start_y;
+            let len = (dx * dx + dy * dy).sqrt().max(1.0);
+            let nx = dx / len;
+            let ny = dy / len;
+
+            let r1 = 6.5;
+            let c1_x = start_x + nx * 4.0;
+            let c1_y = start_y + ny * 4.0;
+
+            let r2 = 4.2;
+            let c2_x = c1_x + nx * (r1 + r2 + 3.5);
+            let c2_y = c1_y + ny * (r1 + r2 + 3.5);
+
+            let r3 = 2.4;
+            let c3_x = c2_x + nx * (r2 + r3 + 3.0);
+            let c3_y = c2_y + ny * (r2 + r3 + 3.0);
 
             out.push_str(&format!(
-                r##"<circle cx="{:.1}" cy="{:.1}" r="6.5" fill="#ffffff" stroke="#000000" stroke-width="2" />"##,
-                c1_x, c1_y
+                r##"<circle cx="{:.1}" cy="{:.1}" r="{:.1}" fill="#ffffff" stroke="#000000" stroke-width="2" />"##,
+                c1_x, c1_y, r1
             ));
             out.push_str(&format!(
-                r##"<circle cx="{:.1}" cy="{:.1}" r="4.5" fill="#ffffff" stroke="#000000" stroke-width="2" />"##,
-                c2_x, c2_y
+                r##"<circle cx="{:.1}" cy="{:.1}" r="{:.1}" fill="#ffffff" stroke="#000000" stroke-width="2" />"##,
+                c2_x, c2_y, r2
             ));
             out.push_str(&format!(
-                r##"<circle cx="{:.1}" cy="{:.1}" r="2.5" fill="#ffffff" stroke="#000000" stroke-width="1.8" />"##,
-                c3_x, c3_y
+                r##"<circle cx="{:.1}" cy="{:.1}" r="{:.1}" fill="#ffffff" stroke="#000000" stroke-width="1.8" />"##,
+                c3_x, c3_y, r3
             ));
         }
         BalloonType::Whisper => {

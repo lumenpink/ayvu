@@ -175,7 +175,7 @@ pub fn calculate_cohesive_panel_layout(
         for cap in &obstacles.captions {
             // Se for legenda integrada no topo (flush-top)
             if cap.y <= 12.0 && cap.w >= panel_w * 0.75 {
-                by = (cap.bottom() + 8.0).max(by);
+                by = (cap.bottom() + 4.0).max(by);
             } else {
                 let b_rect = Rect::new(bx, by, bw, bh);
                 if b_rect.intersects_with_margin(cap, 4.0) {
@@ -184,7 +184,7 @@ pub fn calculate_cohesive_panel_layout(
                     } else if cap.x - bw - 10.0 >= 12.0 {
                         bx = cap.x - bw - 10.0;
                     } else {
-                        by = (cap.bottom() + 8.0).max(by);
+                        by = (cap.bottom() + 4.0).max(by);
                     }
                 }
             }
@@ -207,26 +207,39 @@ pub fn calculate_cohesive_panel_layout(
         }
 
         // 4. Resolução de conflito contra balões anteriores (balões nunca se sobrepõem)
-        for prev in &balloons {
-            let b_rect = Rect::new(bx, by, bw, bh);
-            let prev_rect = Rect::new(prev.x, prev.y, prev.w, prev.h);
-            if b_rect.intersects_with_margin(&prev_rect, 2.0) {
-                by = (prev.y + prev.h + 4.0).max(by);
+        if !is_same_speaker_continuation {
+            for prev in &balloons {
+                let b_rect = Rect::new(bx, by, bw, bh);
+                let prev_rect = Rect::new(prev.x, prev.y, prev.w, prev.h);
+                if b_rect.intersects_with_margin(&prev_rect, 2.0) {
+                    by = (prev.y + prev.h + 4.0).max(by);
+                }
             }
         }
 
         bx = bx.clamp(12.0, (panel_w - bw - 12.0).max(12.0));
         by = by.clamp(8.0, (panel_h - bh - 12.0).max(8.0));
 
-        // 4. Canal de rabicho externo (Routing Channel):
+        // 5. Canal de rabicho externo (Routing Channel):
         // Encontra a barreira de teto da cabeça do falante
-        let mut head_limit_y = turn.mouth_y - 15.0;
+        let mut head_limit_y = turn.mouth_y - 10.0;
         for char_rect in &obstacles.characters {
-            if turn.speaker_x >= char_rect.x - 15.0 && turn.speaker_x <= char_rect.right() + 15.0 {
-                head_limit_y = head_limit_y.min(char_rect.y - 10.0);
+            if (turn.speaker_x - (char_rect.x + char_rect.w * 0.5)).abs() < char_rect.w * 0.6 {
+                head_limit_y = head_limit_y.min(char_rect.y - 8.0);
             }
         }
-        let safe_tip_y = head_limit_y.max(by + bh + 14.0);
+
+        // Verifica se há falas posteriores do mesmo falante no painel
+        let has_later_speech_same_speaker =
+            turns.iter().skip(i + 1).any(|t| t.speaker == turn.speaker);
+
+        // Se for uma fala anterior do mesmo falante (ex: balão 1 no bate-bola A-B-A),
+        // o rabicho fica compacto apontando na direção do falante sem atravessar os balões abaixo
+        let safe_tip_y = if has_later_speech_same_speaker {
+            by + bh + 14.0
+        } else {
+            head_limit_y.max(by + bh + 14.0)
+        };
 
         // Canal lateral externo para nunca cruzar o centro de balões intermediários
         let tail_base_x = if turn.speaker_x < panel_w * 0.45 {
@@ -237,8 +250,18 @@ pub fn calculate_cohesive_panel_layout(
             bx + (bw * 0.5) - 11.0
         };
 
+        let tip_x = if has_later_speech_same_speaker {
+            if turn.speaker_x < panel_w * 0.45 {
+                (tail_base_x - 8.0).max(bx + 4.0)
+            } else {
+                (tail_base_x + 18.0).min(bx + bw - 4.0)
+            }
+        } else {
+            turn.speaker_x
+        };
+
         let tail = BalloonTail {
-            tip_x: turn.speaker_x,
+            tip_x,
             tip_y: safe_tip_y,
             base_x: tail_base_x,
             base_w: 22.0,

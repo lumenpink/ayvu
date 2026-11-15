@@ -1032,38 +1032,49 @@ pub fn render_markdown_strip_to_svg(strip: &MarkdownStrip) -> String {
                 }
             }
             CameraPlan::TwoShot => {
-                let scale = 0.58;
-                let ground_y = py + 415.0; // Corte na cintura do mais baixo (Brisa) na borda inferior
-
                 let left_speaker = cast.first().map(|s| s.as_str()).unwrap_or("Maresia");
                 let right_speaker = cast.get(1).map(|s| s.as_str()).unwrap_or("Brisa");
 
+                // Maresia redimensionado para 0.48 para não dominar desproporcionalmente o quadro
+                // e posicionar a cabeça abaixo de Y=200, liberando o céu para os 3 balões
+                let scale_left = if left_speaker == "Maresia" {
+                    0.48
+                } else {
+                    0.54
+                };
+                let scale_right = if right_speaker == "Maresia" {
+                    0.48
+                } else {
+                    0.54
+                };
+                let ground_y = py + 410.0; // Corte na cintura do mais baixo (Brisa) na borda inferior
+
                 if let Some(asset_left) = get_character_asset(left_speaker) {
                     let c_x = px + 10.0;
-                    let c_y = ground_y - (asset_left.height * scale);
+                    let c_y = ground_y - (asset_left.height * scale_left);
                     char_obstacles.push(Rect::new(
                         c_x - px,
                         c_y - py,
-                        asset_left.width * scale,
-                        asset_left.height * scale,
+                        asset_left.width * scale_left,
+                        asset_left.height * scale_left,
                     ));
                     out.push_str(&format!(
-                        r##"<g transform="translate({:.1}, {:.1}) scale({scale})">{}</g>"##,
+                        r##"<g transform="translate({:.1}, {:.1}) scale({scale_left})">{}</g>"##,
                         c_x, c_y, asset_left.inner_svg
                     ));
                 }
 
                 if let Some(asset_right) = get_character_asset(right_speaker) {
-                    let c_x = px + panel_w - (asset_right.width * scale) - 10.0;
-                    let c_y = ground_y - (asset_right.height * scale);
+                    let c_x = px + panel_w - (asset_right.width * scale_right) - 10.0;
+                    let c_y = ground_y - (asset_right.height * scale_right);
                     char_obstacles.push(Rect::new(
                         c_x - px,
                         c_y - py,
-                        asset_right.width * scale,
-                        asset_right.height * scale,
+                        asset_right.width * scale_right,
+                        asset_right.height * scale_right,
                     ));
                     out.push_str(&format!(
-                        r##"<g transform="translate({:.1}, {:.1}) scale({scale})">{}</g>"##,
+                        r##"<g transform="translate({:.1}, {:.1}) scale({scale_right})">{}</g>"##,
                         c_x, c_y, asset_right.inner_svg
                     ));
                 }
@@ -1117,14 +1128,14 @@ pub fn render_markdown_strip_to_svg(strip: &MarkdownStrip) -> String {
             r##"<path d="{frame_path}" fill="none" stroke="#000000" stroke-width="2.6" stroke-linejoin="round" />"##
         ));
 
-        // 4. Captions / Narração integrada à moldura superior (Flush Top Caption)
+        // 4. Captions / Narração integrada à moldura superior (Flush Top Caption com altura compacta)
         let mut caption_obstacles: Vec<Rect> = Vec::new();
         let mut caption_accum_h = 0.0;
 
         for cap in &panel.captions {
             let cap_w = panel_w;
             let lines = crate::typography::wrap_text(&cap.text, (cap_w - 24.0) as f32, 12.0);
-            let cap_h = (lines.len() as f64 * 16.0) + 16.0;
+            let cap_h = (lines.len() as f64 * 14.0) + 10.0; // Altura justa: 24px para linha única
             let cap_y = py + caption_accum_h;
 
             // Retângulo com fundo branco puro compartilhando a borda superior do quadrinho
@@ -1133,7 +1144,7 @@ pub fn render_markdown_strip_to_svg(strip: &MarkdownStrip) -> String {
                 r##"<path d="{cap_box_path}" fill="#ffffff" stroke="#000000" stroke-width="2.0" stroke-linejoin="round" />"##
             ));
 
-            // Texto centralizado Patrick Hand
+            // Texto centralizado verticalmente Patrick Hand (baseline em +16.0 para 24.0 de altura)
             let text_y = cap_y + 16.0;
             out.push_str(&format!(
                 r##"<text x="{:.1}" y="{:.1}" font-family="'Patrick Hand', cursive" font-size="12" font-weight="bold" fill="#000000">"##,
@@ -1145,7 +1156,7 @@ pub fn render_markdown_strip_to_svg(strip: &MarkdownStrip) -> String {
                     out.push_str(&escape_xml(line));
                 } else {
                     out.push_str(&format!(
-                        r##"<tspan x="{:.1}" dy="16">{}</tspan>"##,
+                        r##"<tspan x="{:.1}" dy="14">{}</tspan>"##,
                         px + 14.0,
                         escape_xml(line)
                     ));
@@ -1178,11 +1189,11 @@ pub fn render_markdown_strip_to_svg(strip: &MarkdownStrip) -> String {
                 let safe_anchor_y = match panel.camera_plan {
                     CameraPlan::Establishing => 104.0, // Topo da cabeça do Maresia começa em 114.1
                     CameraPlan::TwoShot => match slot {
-                        "left" => 150.0, // Topo da cabeça do Maresia em 161.2
-                        _ => 184.0,      // Topo da cabeça da Brisa em 196.0
+                        "left" => 196.0, // Topo da cabeça do Maresia em 207.0 (py + 207.0)
+                        _ => 226.0,      // Topo da cabeça da Brisa em 237.2 (py + 237.2)
                     },
                     CameraPlan::SoloMedium => 115.0, // Topo da cabeça da Neblina em 123.6
-                    CameraPlan::Closeup => 98.0,     // Topo da cabeça do Billi em 111.5
+                    CameraPlan::Closeup => 146.0, // Topo da cabeça do Billi em 152.3 (corte no busto)
                 };
                 DialogueTurn {
                     speaker: d.speaker.clone(),
