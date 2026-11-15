@@ -1,4 +1,5 @@
 use crate::model::BalloonType;
+use crate::typography::{measure_text_width, wrap_text as typo_wrap_text};
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Point {
@@ -6,30 +7,12 @@ pub struct Point {
     pub y: f64,
 }
 
-/// Helper to wrap text into lines based on approximate character count per line
-pub fn wrap_text(text: &str, max_chars: usize) -> Vec<String> {
-    let words = text.split_whitespace();
-    let mut lines = Vec::new();
-    let mut current_line = String::new();
-
-    for word in words {
-        if current_line.is_empty() {
-            current_line.push_str(word);
-        } else if current_line.len() + 1 + word.len() <= max_chars {
-            current_line.push(' ');
-            current_line.push_str(word);
-        } else {
-            lines.push(current_line);
-            current_line = word.to_string();
-        }
-    }
-    if !current_line.is_empty() {
-        lines.push(current_line);
-    }
-    if lines.is_empty() {
-        lines.push(text.to_string());
-    }
-    lines
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct BalloonTail {
+    pub tip_x: f64,
+    pub tip_y: f64,
+    pub base_x: f64,
+    pub base_w: f64,
 }
 
 pub fn escape_xml(s: &str) -> String {
@@ -40,18 +23,297 @@ pub fn escape_xml(s: &str) -> String {
         .replace('\'', "&apos;")
 }
 
-/// Calculate balloon dimensions and wrapped text for a given max_width
+/// Renderiza o contorno orgânico abaulado (Organic Squircle) com cantos suavizados
+/// e rabicho unificado em um único `<path>` contínuo.
+pub fn render_squircle_path(
+    x: f64,
+    y: f64,
+    w: f64,
+    h: f64,
+    bow: f64,
+    r: f64,
+    tail: Option<BalloonTail>,
+) -> String {
+    let r = r.min(w / 4.0).min(h / 4.0);
+    let mut d = String::new();
+
+    // Top-left start
+    d.push_str(&format!("M {:.1} {:.1} ", x + r, y));
+
+    // Top edge (bowed upwards)
+    d.push_str(&format!(
+        "C {:.1} {:.1}, {:.1} {:.1}, {:.1} {:.1} ",
+        x + w * 0.25,
+        y - bow,
+        x + w * 0.75,
+        y - bow,
+        x + w - r,
+        y
+    ));
+
+    // Top-right corner
+    d.push_str(&format!(
+        "C {:.1} {:.1}, {:.1} {:.1}, {:.1} {:.1} ",
+        x + w - r * 0.45,
+        y,
+        x + w,
+        y + r * 0.45,
+        x + w,
+        y + r
+    ));
+
+    // Right edge (bowed rightwards)
+    d.push_str(&format!(
+        "C {:.1} {:.1}, {:.1} {:.1}, {:.1} {:.1} ",
+        x + w + bow,
+        y + h * 0.25,
+        x + w + bow,
+        y + h * 0.75,
+        x + w,
+        y + h - r
+    ));
+
+    // Bottom-right corner
+    d.push_str(&format!(
+        "C {:.1} {:.1}, {:.1} {:.1}, {:.1} {:.1} ",
+        x + w,
+        y + h - r * 0.45,
+        x + w - r * 0.45,
+        y + h,
+        x + w - r,
+        y + h
+    ));
+
+    // Bottom edge with integrated tail
+    if let Some(t) = tail {
+        let safe_tip_y = t.tip_y.max(y + h + 18.0);
+        let t_base_x1 = t.base_x.clamp(x + r, x + w - r - 10.0);
+        let t_base_x2 = (t.base_x + t.base_w).clamp(t_base_x1 + 10.0, x + w - r);
+
+        // Segment before tail (moving right to left)
+        d.push_str(&format!(
+            "C {:.1} {:.1}, {:.1} {:.1}, {:.1} {:.1} ",
+            (x + w - r + t_base_x2) * 0.5,
+            y + h + bow * 0.5,
+            (x + w - r + t_base_x2) * 0.5,
+            y + h + bow * 0.5,
+            t_base_x2,
+            y + h
+        ));
+
+        // Tail wedge going down to tip and back up to base_x1
+        d.push_str(&format!(
+            "C {:.1} {:.1}, {:.1} {:.1}, {:.1} {:.1} ",
+            t_base_x2 * 0.7 + t.tip_x * 0.3,
+            y + h + (safe_tip_y - (y + h)) * 0.3,
+            t.tip_x * 0.8 + t_base_x2 * 0.2,
+            safe_tip_y - 6.0,
+            t.tip_x,
+            safe_tip_y
+        ));
+        d.push_str(&format!(
+            "C {:.1} {:.1}, {:.1} {:.1}, {:.1} {:.1} ",
+            t.tip_x * 0.8 + t_base_x1 * 0.2,
+            safe_tip_y - 6.0,
+            t_base_x1 * 0.7 + t.tip_x * 0.3,
+            y + h + (safe_tip_y - (y + h)) * 0.3,
+            t_base_x1,
+            y + h
+        ));
+
+        // Segment after tail to bottom-left corner
+        d.push_str(&format!(
+            "C {:.1} {:.1}, {:.1} {:.1}, {:.1} {:.1} ",
+            (t_base_x1 + x + r) * 0.5,
+            y + h + bow * 0.5,
+            (t_base_x1 + x + r) * 0.5,
+            y + h + bow * 0.5,
+            x + r,
+            y + h
+        ));
+    } else {
+        d.push_str(&format!(
+            "C {:.1} {:.1}, {:.1} {:.1}, {:.1} {:.1} ",
+            x + w * 0.75,
+            y + h + bow,
+            x + w * 0.25,
+            y + h + bow,
+            x + r,
+            y + h
+        ));
+    }
+
+    // Bottom-left corner
+    d.push_str(&format!(
+        "C {:.1} {:.1}, {:.1} {:.1}, {:.1} {:.1} ",
+        x + r * 0.45,
+        y + h,
+        x,
+        y + h - r * 0.45,
+        x,
+        y + h - r
+    ));
+
+    // Left edge (bowed leftwards)
+    d.push_str(&format!(
+        "C {:.1} {:.1}, {:.1} {:.1}, {:.1} {:.1} ",
+        x - bow,
+        y + h * 0.75,
+        x - bow,
+        y + h * 0.25,
+        x,
+        y + r
+    ));
+
+    // Top-left corner
+    d.push_str(&format!(
+        "C {:.1} {:.1}, {:.1} {:.1}, {:.1} {:.1} Z",
+        x,
+        y + r * 0.45,
+        x + r * 0.45,
+        y,
+        x + r,
+        y
+    ));
+
+    d
+}
+
+/// Renderiza contorno serrilhado/pontiagudo (Jagged Squircle) para gritos e pânico
+pub fn render_jagged_squircle_path(
+    x: f64,
+    y: f64,
+    w: f64,
+    h: f64,
+    tail: Option<BalloonTail>,
+) -> String {
+    let mut d = String::new();
+    let spikes_h = 6;
+    let spikes_v = 4;
+    let amp = 6.0;
+
+    d.push_str(&format!("M {:.1} {:.1} ", x, y + amp));
+
+    // Top edge
+    let seg_w = w / (spikes_h as f64);
+    for i in 0..spikes_h {
+        let sx = x + (i as f64) * seg_w;
+        let mid_x = sx + seg_w * 0.5;
+        let end_x = sx + seg_w;
+        d.push_str(&format!("L {:.1} {:.1} ", mid_x, y - amp));
+        d.push_str(&format!("L {:.1} {:.1} ", end_x, y + amp));
+    }
+
+    // Right edge
+    let seg_h = h / (spikes_v as f64);
+    for i in 0..spikes_v {
+        let sy = y + amp + (i as f64) * seg_h;
+        let mid_y = sy + seg_h * 0.5;
+        let end_y = sy + seg_h;
+        d.push_str(&format!("L {:.1} {:.1} ", x + w + amp, mid_y));
+        d.push_str(&format!("L {:.1} {:.1} ", x + w - amp, end_y));
+    }
+
+    // Bottom edge with tail
+    let end_y = y + h - amp;
+    if let Some(t) = tail {
+        let safe_tip_y = t.tip_y.max(y + h + 18.0);
+        let mid_x = x + w * 0.5;
+        d.push_str(&format!("L {:.1} {:.1} ", (x + w + t.tip_x) * 0.5, end_y));
+        d.push_str(&format!("L {:.1} {:.1} ", t.tip_x, safe_tip_y));
+        d.push_str(&format!("L {:.1} {:.1} ", mid_x - 10.0, end_y));
+        d.push_str(&format!("L {:.1} {:.1} ", x + amp, end_y));
+    } else {
+        for i in 0..spikes_h {
+            let sx = x + w - (i as f64) * seg_w;
+            let mid_x = sx - seg_w * 0.5;
+            let end_x = sx - seg_w;
+            d.push_str(&format!("L {:.1} {:.1} ", mid_x, y + h + amp));
+            d.push_str(&format!("L {:.1} {:.1} ", end_x, y + h - amp));
+        }
+    }
+
+    // Left edge
+    for i in 0..spikes_v {
+        let sy = y + h - amp - (i as f64) * seg_h;
+        let mid_y = sy - seg_h * 0.5;
+        let end_y = sy - seg_h;
+        d.push_str(&format!("L {:.1} {:.1} ", x - amp, mid_y));
+        d.push_str(&format!("L {:.1} {:.1} ", x + amp, end_y));
+    }
+
+    d.push('Z');
+    d
+}
+
+/// Renderiza contorno em nuvem de arcos compactos para pensamentos
+pub fn render_cloud_balloon_path(x: f64, y: f64, w: f64, h: f64) -> String {
+    let mut d = String::new();
+    let num_arcs_x = 5;
+    let num_arcs_y = 3;
+    let arc_w = w / (num_arcs_x as f64);
+    let arc_h = h / (num_arcs_y as f64);
+
+    d.push_str(&format!("M {:.1} {:.1} ", x, y + arc_h * 0.5));
+
+    // Top side arcs
+    for i in 0..num_arcs_x {
+        let ax1 = x + (i as f64) * arc_w;
+        let ax2 = ax1 + arc_w;
+        let cx = (ax1 + ax2) * 0.5;
+        let cy = y - 6.0;
+        d.push_str(&format!("Q {:.1} {:.1}, {:.1} {:.1} ", cx, cy, ax2, y));
+    }
+
+    // Right side arcs
+    for i in 0..num_arcs_y {
+        let ay1 = y + (i as f64) * arc_h;
+        let ay2 = ay1 + arc_h;
+        let cx = x + w + 6.0;
+        let cy = (ay1 + ay2) * 0.5;
+        d.push_str(&format!("Q {:.1} {:.1}, {:.1} {:.1} ", cx, cy, x + w, ay2));
+    }
+
+    // Bottom side arcs
+    for i in 0..num_arcs_x {
+        let ax1 = x + w - (i as f64) * arc_w;
+        let ax2 = ax1 - arc_w;
+        let cx = (ax1 + ax2) * 0.5;
+        let cy = y + h + 6.0;
+        d.push_str(&format!("Q {:.1} {:.1}, {:.1} {:.1} ", cx, cy, ax2, y + h));
+    }
+
+    // Left side arcs
+    for i in 0..num_arcs_y {
+        let ay1 = y + h - (i as f64) * arc_h;
+        let ay2 = ay1 - arc_h;
+        let cx = x - 6.0;
+        let cy = (ay1 + ay2) * 0.5;
+        d.push_str(&format!("Q {:.1} {:.1}, {:.1} {:.1} ", cx, cy, x, ay2));
+    }
+
+    d.push('Z');
+    d
+}
+
+/// Mede balão baseado na tipografia Patrick Hand
 pub fn measure_balloon(text: &str, max_width: f64) -> (f64, f64, Vec<String>) {
-    let line_height = 16.0;
-    let approx_chars = ((max_width - 20.0) / 7.5).max(7.0) as usize;
-    let lines = wrap_text(text, approx_chars);
-    let max_line_len = lines.iter().map(|l| l.chars().count()).max().unwrap_or(1);
-    let bubble_width = ((max_line_len as f64 * 7.5) + 24.0).clamp(48.0, max_width);
-    let bubble_height = (lines.len() as f64 * line_height) + 16.0;
+    let font_size = 14.0;
+    let line_height = 18.0;
+    let usable_width = (max_width - 24.0).max(60.0) as f32;
+    let lines = typo_wrap_text(text, usable_width, font_size);
+
+    let max_line_width = lines
+        .iter()
+        .map(|l| measure_text_width(l, font_size))
+        .fold(0.0_f32, f32::max) as f64;
+
+    let bubble_width = (max_line_width + 28.0).clamp(60.0, max_width);
+    let bubble_height = (lines.len() as f64 * line_height) + 18.0;
     (bubble_width, bubble_height, lines)
 }
 
-/// Render a single speech/thought/shout balloon in SVG vector format
+/// Renderiza um balão completo em SVG vetorial 1-bit com tipografia Patrick Hand
 pub fn render_balloon_svg(
     text: &str,
     balloon_type: BalloonType,
@@ -59,108 +321,93 @@ pub fn render_balloon_svg(
     target: Point,
     max_width: f64,
 ) -> String {
-    let font_size = 12.0;
-    let line_height = 16.0;
-    let (bubble_width, bubble_height, lines) = measure_balloon(text, max_width);
+    let font_size = 14.0;
+    let line_height = 18.0;
+    let (bw, bh, lines) = measure_balloon(text, max_width);
 
     let bx = origin.x;
     let by = origin.y;
-    let bw = bubble_width;
-    let bh = bubble_height;
+
+    let tail = if balloon_type == BalloonType::Thought {
+        None
+    } else {
+        let (tail_base_x, tail_base_w) = if target.x < bx + (bw * 0.35) {
+            (bx + 16.0, 22.0)
+        } else if target.x > bx + (bw * 0.65) {
+            ((bx + bw - 38.0).max(bx + 16.0), 22.0)
+        } else {
+            let mid = bx + (bw * 0.5);
+            (mid - 11.0, 22.0)
+        };
+        Some(BalloonTail {
+            tip_x: target.x,
+            tip_y: target.y,
+            base_x: tail_base_x,
+            base_w: tail_base_w,
+        })
+    };
 
     let mut out = String::new();
 
     match balloon_type {
         BalloonType::Speech => {
-            // Dynamically place tail base on the balloon bottom edge closest to target
-            let (tail_x1, tail_x2) = if target.x < bx + (bw * 0.35) {
-                // Speaker is to the left of balloon center
-                (bx + 16.0, (bx + 36.0).min(bx + bw - 12.0))
-            } else if target.x > bx + (bw * 0.65) {
-                // Speaker is to the right of balloon center
-                ((bx + bw - 36.0).max(bx + 12.0), bx + bw - 16.0)
-            } else {
-                // Speaker is centered under balloon
-                let mid = bx + (bw * 0.5);
-                (mid - 10.0, mid + 10.0)
-            };
-            let tail_y = by + bh;
-
+            let path_d = render_squircle_path(bx, by, bw, bh, 3.5, 6.0, tail);
             out.push_str(&format!(
-                r##"<path d="M {bx_start} {by} h {bw_inner} a 8 8 0 0 1 8 8 v {bh_inner} a 8 8 0 0 1 -8 8 H {tail_x2} L {target_x} {target_y} L {tail_x1} {tail_y} H {bx_start} a 8 8 0 0 1 -8 -8 V {by_start} a 8 8 0 0 1 8 -8 Z" fill="#ffffff" stroke="#000000" stroke-width="2" stroke-linejoin="round" />"##,
-                bx_start = bx + 8.0,
-                by = by,
-                bw_inner = (bw - 16.0).max(10.0),
-                bh_inner = (bh - 16.0).max(10.0),
-                tail_x2 = tail_x2,
-                target_x = target.x,
-                target_y = target.y,
-                tail_x1 = tail_x1,
-                tail_y = tail_y,
-                by_start = by + 8.0
-            ));
-        }
-        BalloonType::Thought => {
-            // Cloud rounded rectangle + trailing circles
-            out.push_str(&format!(
-                r##"<rect x="{bx}" y="{by}" width="{bw}" height="{bh}" rx="14" ry="14" fill="#ffffff" stroke="#000000" stroke-width="2" />"##,
-                bx = bx,
-                by = by,
-                bw = bw,
-                bh = bh
-            ));
-            // 3 trailing thought bubbles pointing toward target
-            let c1_x = bx + (bw * 0.45);
-            let c1_y = by + bh + 6.0;
-            let c2_x = (c1_x * 0.6) + (target.x * 0.4);
-            let c2_y = (c1_y * 0.6) + (target.y * 0.4);
-            let c3_x = (c1_x * 0.2) + (target.x * 0.8);
-            let c3_y = (c1_y * 0.2) + (target.y * 0.8);
-
-            out.push_str(&format!(
-                r##"<circle cx="{c1_x:.1}" cy="{c1_y:.1}" r="6" fill="#ffffff" stroke="#000000" stroke-width="2" />"##
-            ));
-            out.push_str(&format!(
-                r##"<circle cx="{c2_x:.1}" cy="{c2_y:.1}" r="4" fill="#ffffff" stroke="#000000" stroke-width="2" />"##
-            ));
-            out.push_str(&format!(
-                r##"<circle cx="{c3_x:.1}" cy="{c3_y:.1}" r="2.5" fill="#ffffff" stroke="#000000" stroke-width="2" />"##
+                r##"<path d="{}" fill="#ffffff" stroke="#000000" stroke-width="2.5" stroke-linejoin="round" />"##,
+                path_d
             ));
         }
         BalloonType::Shout => {
-            // Starburst polygon around the text
-            let p_cx = bx + (bw / 2.0);
-            let p_cy = by + (bh / 2.0);
-            let rx = (bw / 2.0) + 10.0;
-            let ry = (bh / 2.0) + 8.0;
-            let points_count = 14;
-            let mut pts = Vec::new();
-
-            for i in 0..points_count {
-                let angle = (i as f64) * (2.0 * std::f64::consts::PI / (points_count as f64));
-                let factor = if i % 2 == 0 { 1.15 } else { 0.85 };
-                let px = p_cx + angle.cos() * rx * factor;
-                let py = p_cy + angle.sin() * ry * factor;
-                pts.push(format!("{:.1},{:.1}", px, py));
-            }
+            let path_d = render_jagged_squircle_path(bx, by, bw, bh, tail);
             out.push_str(&format!(
-                r##"<polygon points="{}" fill="#ffffff" stroke="#000000" stroke-width="2.5" stroke-linejoin="miter" />"##,
-                pts.join(" ")
+                r##"<path d="{}" fill="#ffffff" stroke="#000000" stroke-width="3.5" stroke-linejoin="miter" />"##,
+                path_d
+            ));
+        }
+        BalloonType::Thought => {
+            let path_d = render_cloud_balloon_path(bx, by, bw, bh);
+            out.push_str(&format!(
+                r##"<path d="{}" fill="#ffffff" stroke="#000000" stroke-width="2.2" />"##,
+                path_d
+            ));
+
+            // Bolinhas decrescentes apontando para o falante
+            let safe_target_y = target.y.max(by + bh + 18.0);
+            let c1_x = bx + bw * 0.5;
+            let c1_y = by + bh + 8.0;
+            let c2_x = c1_x * 0.6 + target.x * 0.4;
+            let c2_y = c1_y * 0.6 + safe_target_y * 0.4;
+            let c3_x = c1_x * 0.2 + target.x * 0.8;
+            let c3_y = c1_y * 0.2 + safe_target_y * 0.8;
+
+            out.push_str(&format!(
+                r##"<circle cx="{:.1}" cy="{:.1}" r="6.5" fill="#ffffff" stroke="#000000" stroke-width="2" />"##,
+                c1_x, c1_y
+            ));
+            out.push_str(&format!(
+                r##"<circle cx="{:.1}" cy="{:.1}" r="4.5" fill="#ffffff" stroke="#000000" stroke-width="2" />"##,
+                c2_x, c2_y
+            ));
+            out.push_str(&format!(
+                r##"<circle cx="{:.1}" cy="{:.1}" r="2.5" fill="#ffffff" stroke="#000000" stroke-width="1.8" />"##,
+                c3_x, c3_y
             ));
         }
         BalloonType::Whisper => {
+            let path_d = render_squircle_path(bx, by, bw, bh, 3.0, 6.0, tail);
             out.push_str(&format!(
-                r##"<rect x="{bx}" y="{by}" width="{bw}" height="{bh}" rx="10" ry="10" fill="#ffffff" stroke="#000000" stroke-width="1.8" stroke-dasharray="4,3" />"##
+                r##"<path d="{}" fill="#ffffff" stroke="#000000" stroke-width="2.0" stroke-dasharray="4,3" stroke-linejoin="round" />"##,
+                path_d
             ));
         }
     }
 
-    // Render text lines inside the bubble
-    let text_x = bx + 10.0;
-    let text_y = by + 16.0;
+    // Texto no interior do balão com fonte Patrick Hand
+    let text_x = bx + 14.0;
+    let text_y = by + 20.0;
 
     out.push_str(&format!(
-        r##"<text x="{text_x:.1}" y="{text_y:.1}" font-family="'Comic Sans MS', 'Comic Relief', 'Comic Neue', cursive, sans-serif" font-size="{font_size}" font-weight="bold" fill="#000000" style="text-transform: uppercase;">"##
+        r##"<text x="{text_x:.1}" y="{text_y:.1}" font-family="'Patrick Hand', cursive" font-size="{font_size}" fill="#000000">"##
     ));
 
     for (i, line) in lines.iter().enumerate() {
