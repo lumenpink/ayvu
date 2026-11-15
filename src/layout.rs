@@ -92,7 +92,7 @@ pub fn calculate_stepped_docking(
     caption_h: Option<f64>,
 ) -> PanelBalloonLayout {
     let mut balloons: Vec<DockedBalloon> = Vec::new();
-    let max_balloon_w = (panel_w * 0.65).clamp(180.0, panel_w - 24.0);
+    let max_balloon_w = (panel_w * 0.70).clamp(200.0, panel_w - 24.0);
 
     let mut current_y = caption_h.map(|h| h + 8.0).unwrap_or(12.0);
 
@@ -130,7 +130,9 @@ pub fn calculate_stepped_docking(
             current_y - 2.0 // Leve sobreposição de 2px no degrau
         };
 
-        let safe_tip_y = turn.mouth_y.max(by + bh + 18.0);
+        // Margem de segurança facial: a ponta do rabicho nunca deve entrar no rosto/boca,
+        // parando com um recuo de segurança de pelo menos 15px acima da âncora anatômica.
+        let safe_tip_y = (turn.mouth_y - 15.0).max(by + bh + 14.0);
         let tail_base_x = if turn.speaker_x < bx + (bw * 0.35) {
             bx + 16.0
         } else if turn.speaker_x > bx + (bw * 0.65) {

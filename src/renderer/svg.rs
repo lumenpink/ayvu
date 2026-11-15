@@ -1082,21 +1082,26 @@ pub fn render_markdown_strip_to_svg(strip: &MarkdownStrip) -> String {
             r##"<rect x="{px:.1}" y="{py:.1}" width="{panel_w:.1}" height="{panel_h:.1}" fill="none" stroke="#000000" stroke-width="2.5" />"##
         ));
 
-        // 4. Captions / Narração
+        // 4. Captions / Narração contextuais por plano de câmera
         let mut caption_accum_h = 0.0;
+        let is_establishing = panel.camera_plan == CameraPlan::Establishing;
+
         for cap in &panel.captions {
             let cap_y = py + 12.0 + caption_accum_h;
-            let cap_w = match panel.camera_plan {
-                CameraPlan::SoloMedium => panel_w * 0.65,
-                _ => panel_w - 24.0,
+            let (cap_x, cap_w) = match panel.camera_plan {
+                CameraPlan::Establishing => (px + panel_w * 0.40, panel_w * 0.58),
+                CameraPlan::SoloMedium => (px + 12.0, panel_w * 0.65),
+                _ => (px + 12.0, panel_w - 24.0),
             };
-            let cap_svg = render_caption_box_svg(&cap.text, cap.style, px + 12.0, cap_y, cap_w);
+            let cap_svg = render_caption_box_svg(&cap.text, cap.style, cap_x, cap_y, cap_w);
             out.push_str(&cap_svg);
             caption_accum_h += 30.0;
         }
 
         // 5. Stepped Docking e Balões
-        let caption_h_opt = if caption_accum_h > 0.0 {
+        // No plano Establishing, o caption fica na metade direita superior sobre o HU,
+        // liberando o terço superior esquerdo (y = 12.0) para os balões do falante da esquerda!
+        let caption_h_opt = if caption_accum_h > 0.0 && !is_establishing {
             Some(caption_accum_h)
         } else {
             None
@@ -1118,27 +1123,26 @@ pub fn render_markdown_strip_to_svg(strip: &MarkdownStrip) -> String {
                         _ => panel_w * 0.5,
                     },
                 };
-                let mouth_y = match panel.camera_plan {
-                    CameraPlan::Establishing => 125.0,
-                    CameraPlan::TwoShot => 215.0,
-                    CameraPlan::SoloMedium => 175.0,
-                    CameraPlan::Closeup => 170.0,
+                let safe_anchor_y = match panel.camera_plan {
+                    CameraPlan::Establishing => 92.0, // Topo da cabeça do Maresia começa em 103.1
+                    CameraPlan::TwoShot => match slot {
+                        "left" => 105.0, // Topo da cabeça do Maresia em 114.7
+                        _ => 136.0,      // Topo da cabeça da Brisa em 148.3
+                    },
+                    CameraPlan::SoloMedium => 115.0, // Topo da cabeça da Neblina em 123.6
+                    CameraPlan::Closeup => 98.0,     // Topo da cabeça do Billi em 111.5
                 };
                 DialogueTurn {
                     speaker: d.speaker.clone(),
                     speaker_x: sp_x,
-                    mouth_y,
+                    mouth_y: safe_anchor_y,
                     text: d.text.clone(),
                     balloon_type: d.balloon_type,
                 }
             })
             .collect();
 
-        let max_b_w = match panel.camera_plan {
-            CameraPlan::SoloMedium => panel_w * 0.58,
-            _ => panel_w * 0.65,
-        };
-        let layout = calculate_stepped_docking(&turns, max_b_w.max(220.0), panel_h, caption_h_opt);
+        let layout = calculate_stepped_docking(&turns, panel_w, panel_h, caption_h_opt);
 
         for b in layout.balloons {
             let abs_origin = Point {

@@ -151,3 +151,51 @@ fn test_scene_continuity_lock_preserves_slots() {
     let slots3 = tracker.assign_slots("centro_cirurgico", &panel3_cast);
     assert_eq!(slots3.get("Neblina"), Some(&"left".to_string()));
 }
+
+#[test]
+fn test_establishing_balloon_tail_facial_safety_margin() {
+    let panel_w = 380.0;
+    let panel_h = 300.0;
+    let head_top_y = 103.0; // Topo da cabeça do Maresia no plano Establishing
+
+    let turns = vec![DialogueTurn {
+        speaker: "Maresia".to_string(),
+        speaker_x: 80.0,
+        mouth_y: 92.0, // Âncora de aproximação segura antes do topo da cabeça
+        text: "Partiu treino da AAAMED aqui no HU, ou a galera já tá com medo?".to_string(),
+        balloon_type: BalloonType::Speech,
+    }];
+
+    // Sem caption bloqueando a esquerda
+    let layout = calculate_stepped_docking(&turns, panel_w, panel_h, None);
+    assert_eq!(layout.balloons.len(), 1);
+
+    let b = &layout.balloons[0];
+
+    // 1. O balão deve quebrar em 2 linhas (não em 3 linhas com palavra órfã)
+    assert!(
+        b.h <= 58.0,
+        "Balão deve ter no máximo 2 linhas compactas (h <= 58.0, foi {:.1})",
+        b.h
+    );
+
+    // 2. A base do balão deve ficar bem acima da cabeça do Maresia
+    assert!(
+        b.y + b.h < head_top_y - 20.0,
+        "Base do balão ({:.1}) deve deixar folga limpa para a cabeça ({head_top_y})",
+        b.y + b.h
+    );
+
+    // 3. Margem estrita de segurança do rabicho:
+    // A ponta nunca deve penetrar a cabeça ou o rosto, parando antes da silhueta.
+    assert!(
+        b.tail.tip_y <= head_top_y - 10.0,
+        "Ponta do rabicho ({:.1}) deve parar com pelo menos 10px de folga antes da cabeça ({:.1})",
+        b.tail.tip_y,
+        head_top_y - 10.0
+    );
+    assert!(
+        b.tail.tip_y >= b.y + b.h + 14.0,
+        "Rabicho deve ser descendente e ter comprimento mínimo visível"
+    );
+}
