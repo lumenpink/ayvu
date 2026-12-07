@@ -57,6 +57,8 @@ struct VersionResponse {
 #[derive(Deserialize)]
 struct ComposeRequest {
     universe_dir: String,
+    #[serde(default)]
+    cenario: Option<String>,
     primary_char: String,
     #[serde(default)]
     secondary_char: Option<String>,
@@ -92,6 +94,7 @@ struct ComposeResponse {
     warnings: Vec<String>,
     placements: Vec<CharacterPlacement>,
     svgs: HashMap<String, String>,
+    scene_svg: String,
 }
 
 /// Helper to start HTTP server on an OS-assigned random port for tests or embedding
@@ -440,6 +443,15 @@ fn respond_with_compose(request: tiny_http::Request, req: ComposeRequest, cors_h
         req.viewport[1],
     );
 
+    let scene_svg = build_scene_svg(
+        &pkg,
+        req.cenario.as_deref(),
+        req.clima.as_deref(),
+        &frame,
+        &svgs,
+        req.viewport,
+    );
+
     let payload = ComposeResponse {
         universe: pkg.manifest.universo.id,
         plano: frame.plano,
@@ -449,6 +461,7 @@ fn respond_with_compose(request: tiny_http::Request, req: ComposeRequest, cors_h
         warnings,
         placements: frame.placements,
         svgs,
+        scene_svg,
     };
 
     let json = serde_json::to_string(&payload).unwrap_or_else(|_| "{}".to_string());
@@ -461,6 +474,94 @@ fn respond_with_compose(request: tiny_http::Request, req: ComposeRequest, cors_h
         .with_header(content_type)
         .with_header(cors_header);
     let _ = request.respond(res);
+}
+
+fn build_scene_svg(
+    pkg: &UniversePackage,
+    cenario: Option<&str>,
+    clima: Option<&str>,
+    frame: &crate::intimate_framing::ComposedFrame,
+    svgs: &HashMap<String, String>,
+    viewport: [f32; 2],
+) -> String {
+    let vw = viewport[0];
+    let vh = viewport[1];
+    let mut parts = Vec::new();
+
+    if let Some(cid) = cenario {
+        if let Some(sc) = pkg.manifest.cenarios.get(&cid.trim().to_lowercase()) {
+            if let Ok(path) = pkg.resolve_asset_path(&sc.fundo_svg) {
+                if let Ok(raw) = std::fs::read_to_string(path) {
+                    parts.push(format!(
+                        "<g id=\"cenario-{}\">{}</g>",
+                        cid.trim().to_lowercase(),
+                        strip_svg_outer(&raw)
+                    ));
+                }
+            }
+        }
+    }
+
+    let pivo_x = pkg.manifest.estilo.pivo_olhos[0] as f32;
+    let pivo_y = pkg.manifest.estilo.pivo_olhos[1] as f32;
+
+    for p in &frame.placements {
+        if let Some(char_svg) = svgs.get(&p.id) {
+            let sx = if p.flip_x { -p.scale } else { p.scale };
+            let sy = p.scale;
+            parts.push(format!(
+                "<g id=\"personagem-{}\" transform=\"translate({:.1},{:.1}) scale({:.3},{:.3}) translate({:.1},{:.1})\">{}</g>",
+                p.id,
+                p.anchor_olhos_x,
+                p.anchor_olhos_y,
+                sx,
+                sy,
+                -pivo_x,
+                -pivo_y,
+                strip_svg_outer(char_svg)
+            ));
+        }
+    }
+
+    if let Some(c) = clima {
+        if let Some(cfg) = pkg.manifest.climas.get(&c.trim().to_lowercase()) {
+            let [r, g, b, a] = cfg.tint_rgba;
+            let alpha = (a as f32) / 255.0;
+            parts.push(format!(
+                "<rect id=\"clima-overlay\" width=\"{:.0}\" height=\"{:.0}\" fill=\"rgb({},{},{})\" fill-opacity=\"{:.3}\"/>",
+                vw, vh, r, g, b, alpha
+            ));
+        }
+    }
+
+    let defs = if frame.vignette {
+        parts.push(format!(
+            "<rect id=\"beijo-vignette\" width=\"{:.0}\" height=\"{:.0}\" fill=\"url(#ayvu-vignette-grad)\"/>",
+            vw, vh
+        ));
+        "<defs><radialGradient id=\"ayvu-vignette-grad\" cx=\"50%\" cy=\"50%\" r=\"65%\"><stop offset=\"45%\" stop-color=\"#000000\" stop-opacity=\"0\"/><stop offset=\"100%\" stop-color=\"#1a0f14\" stop-opacity=\"0.65\"/></radialGradient></defs>"
+    } else {
+        ""
+    };
+
+    format!(
+        "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 {:.0} {:.0}\">{}{}</svg>",
+        vw,
+        vh,
+        defs,
+        parts.join("\n")
+    )
+}
+
+fn strip_svg_outer(svg: &str) -> &str {
+    let after_open = svg
+        .find("<svg")
+        .and_then(|s| svg[s..].find('>').map(|e| &svg[s + e + 1..]))
+        .unwrap_or(svg);
+    after_open
+        .rfind("</svg>")
+        .map(|end| &after_open[..end])
+        .unwrap_or(after_open)
 }
 
 fn load_css_rules(pkg: &UniversePackage, rel_path: &str) -> CssRuleList {

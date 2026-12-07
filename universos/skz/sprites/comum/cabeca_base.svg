@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1400">
+  <g id="camada-cabeca-base">
+    <path class="pele" d="M365,420 C365,270 635,270 635,420 C635,540 570,630 500,640 C430,630 365,540 365,420 Z"/>
+    <path class="pele-sombra" d="M445,620 Q500,645 555,620 Q500,655 445,620 Z"/>
+  </g>
+</svg>

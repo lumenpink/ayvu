@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1400">
+  <g id="camada-roupa">
+    <path class="roupa-primaria" d="M320,745 Q500,715 680,745 L725,1370 L275,1370 Z"/>
+    <path class="roupa-secundaria" d="M440,725 L500,820 L560,725 Z"/>
+  </g>
+</svg>

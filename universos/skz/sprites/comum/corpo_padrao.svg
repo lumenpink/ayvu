@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1400">
+  <g id="camada-corpo-base">
+    <rect class="pele" x="455" y="610" width="90" height="120" rx="20"/>
+    <path class="pele" d="M330,740 Q500,700 670,740 L710,1360 L290,1360 Z"/>
+  </g>
+</svg>

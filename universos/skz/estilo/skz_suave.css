@@ -1,0 +1,13 @@
+.pele { fill: #f7dccb; stroke: #3a2a24; stroke-width: 3; }
+.pele-sombra { fill: #e3bba5; }
+.cabelo { fill: #2b2320; stroke: #1a1412; stroke-width: 3; }
+.cabelo-sombra { fill: #1d1715; }
+.cabelo-brilho { fill: #4a3d38; opacity: 0.45; }
+.roupa-primaria { fill: #2f3542; stroke: #1e222b; stroke-width: 3; }
+.roupa-secundaria { fill: #57606f; stroke: #1e222b; stroke-width: 2; }
+.sombra-suave { fill: #000000; opacity: 0.12; }
+.olhos { fill: #ffffff; stroke: #2b2320; stroke-width: 2.5; }
+.iris { fill: #3b2a26; }
+.sobrancelhas { fill: none; stroke: #2b2320; stroke-width: 4; stroke-linecap: round; }
+.boca { fill: none; stroke: #8c4b4b; stroke-width: 3; stroke-linecap: round; }
+.rubor { fill: #e88a8a; opacity: 0.55; }

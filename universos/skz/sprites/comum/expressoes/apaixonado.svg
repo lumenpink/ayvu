@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1400">
+  <g id="camada-expressao">
+    <ellipse class="rubor" cx="420" cy="505" rx="38" ry="16"/>
+    <ellipse class="rubor" cx="580" cy="505" rx="38" ry="16"/>
+    <ellipse class="olhos" cx="440" cy="460" rx="25" ry="16"/>
+    <ellipse class="olhos" cx="560" cy="460" rx="25" ry="16"/>
+    <circle class="iris" cx="440" cy="460" r="12"/>
+    <circle class="iris" cx="560" cy="460" r="12"/>
+    <path class="sobrancelhas" d="M412,428 Q440,418 468,426"/>
+    <path class="sobrancelhas" d="M532,426 Q560,418 588,428"/>
+    <path class="boca" d="M475,563 Q500,578 525,563"/>
+  </g>
+</svg>
