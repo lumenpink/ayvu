@@ -1,6 +1,6 @@
 use ayvu::paper_doll::{
     assemble_paper_doll, flatten_svg_css, parse_css_rules, validate_canonical_anchors,
-    PaperDollLayers,
+    wrap_png_as_layer, PaperDollLayers,
 };
 
 #[test]
@@ -99,4 +99,12 @@ fn test_flatten_svg_css_inlines_classes_and_overrides_with_climate() {
         "existing stroke attribute must be replaced, not duplicated: {}",
         flat_existing
     );
+}
+
+#[test]
+fn test_wrap_png_as_layer_embeds_base64_image_in_canonical_group() {
+    let fake_png = b"\x89PNG\r\n\x1a\n";
+    let wrapped = wrap_png_as_layer("camada-cabeca-base", fake_png);
+    assert!(wrapped.contains("<g id=\"camada-cabeca-base\">"));
+    assert!(wrapped.contains("href=\"data:image/png;base64,iVBORw0KGgo=\""));
 }

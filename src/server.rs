@@ -2,7 +2,8 @@ use crate::character::CharacterRegistry;
 use crate::intimate_framing::{compose_frame_placements, CharacterPlacement, FramingPlan};
 use crate::model::StripLayout;
 use crate::paper_doll::{
-    assemble_paper_doll, flatten_svg_css, parse_css_rules, CssRuleList, PaperDollLayers,
+    assemble_paper_doll, flatten_svg_css, parse_css_rules, wrap_png_as_layer, CssRuleList,
+    PaperDollLayers,
 };
 use crate::parser::parse_dialogue_script;
 use crate::renderer::render_comic_strip_to_svg;
@@ -572,6 +573,15 @@ fn load_css_rules(pkg: &UniversePackage, rel_path: &str) -> CssRuleList {
         .unwrap_or_default()
 }
 
+fn read_layer(pkg: &UniversePackage, rel: &str, group_id: &str) -> Result<String, String> {
+    let p = pkg.resolve_asset_path(rel).map_err(|e| e.to_string())?;
+    if rel.to_lowercase().ends_with(".png") {
+        let bytes = std::fs::read(&p).map_err(|e| format!("{}: {}", p.display(), e))?;
+        return Ok(wrap_png_as_layer(group_id, &bytes));
+    }
+    std::fs::read_to_string(&p).map_err(|e| format!("{}: {}", p.display(), e))
+}
+
 fn build_flattened_character_svg(
     pkg: &UniversePackage,
     char_id: &str,
@@ -579,21 +589,41 @@ fn build_flattened_character_svg(
     rules: &CssRuleList,
 ) -> Result<String, String> {
     let ch = pkg.get_character(char_id).map_err(|e| e.to_string())?;
-    let read_rel = |rel: &str| -> Result<String, String> {
-        let p = pkg.resolve_asset_path(rel).map_err(|e| e.to_string())?;
-        std::fs::read_to_string(&p).map_err(|e| format!("{}: {}", p.display(), e))
-    };
-
     let expr_rel = format!(
         "{}/{}.svg",
         pkg.manifest.camadas_comuns.expressoes_dir, expr
     );
+
+    let (cabeca_svg, corpo_svg) = if let Some(ref busto) = ch.busto_path {
+        (
+            read_layer(pkg, busto, "camada-cabeca-base")?,
+            "<svg viewBox=\"0 0 1000 1400\"><g id=\"camada-corpo-base\"></g></svg>".to_string(),
+        )
+    } else {
+        (
+            read_layer(
+                pkg,
+                &pkg.manifest.camadas_comuns.cabeca_base_svg,
+                "camada-cabeca-base",
+            )?,
+            read_layer(
+                pkg,
+                &pkg.manifest.camadas_comuns.corpo_padrao_svg,
+                "camada-corpo-base",
+            )?,
+        )
+    };
+
     let layers = PaperDollLayers {
-        cabelo_svg: read_rel(&ch.cabelo_svg)?,
-        corpo_svg: read_rel(&pkg.manifest.camadas_comuns.corpo_padrao_svg)?,
-        roupa_svg: read_rel(&pkg.manifest.camadas_comuns.roupa_padrao_svg)?,
-        cabeca_svg: read_rel(&pkg.manifest.camadas_comuns.cabeca_base_svg)?,
-        expressao_svg: read_rel(&expr_rel)?,
+        cabelo_svg: read_layer(pkg, &ch.cabelo_svg, "camada-cabelo-tras")?,
+        corpo_svg,
+        roupa_svg: read_layer(
+            pkg,
+            &pkg.manifest.camadas_comuns.roupa_padrao_svg,
+            "camada-roupa",
+        )?,
+        cabeca_svg,
+        expressao_svg: read_layer(pkg, &expr_rel, "camada-expressao")?,
         acessorios_svg: None,
     };
 

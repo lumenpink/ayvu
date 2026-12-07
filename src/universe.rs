@@ -115,6 +115,8 @@ pub struct UniverseCharacter {
     pub cor_destaque: String,
     pub cabelo_svg: String,
     #[serde(default)]
+    pub busto_path: Option<String>,
+    #[serde(default)]
     pub expressoes_disponiveis: Vec<String>,
     #[serde(default)]
     pub voz_perfil: Option<String>,
