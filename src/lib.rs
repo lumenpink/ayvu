@@ -17,17 +17,9 @@ pub mod props;
 pub mod renderer;
 pub mod typography;
 
-#[cfg(not(target_arch = "wasm32"))]
-pub mod server;
-
-#[cfg(not(target_arch = "wasm32"))]
 pub mod config;
-
-#[cfg(not(target_arch = "wasm32"))]
+pub mod server;
 pub mod updater;
-
-#[cfg(feature = "wasm")]
-pub mod wasm;
 
 pub const VERSION: &str = env!("AYVU_CANONICAL_VERSION");
 

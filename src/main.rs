@@ -98,7 +98,6 @@ fn main() {
             title,
             layout,
         }) => {
-            #[cfg(not(target_arch = "wasm32"))]
             ayvu::updater::check_startup_notice(ayvu::VERSION);
 
             let content = match input {
@@ -304,7 +303,6 @@ fn main() {
             }
         }
         None => {
-            #[cfg(not(target_arch = "wasm32"))]
             ayvu::updater::check_startup_notice(ayvu::VERSION);
 
             println!(
