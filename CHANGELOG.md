@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **paper-doll:** composicao modular SVG em 7 camadas e achatamento CSS (closes #36)
 - **universos:** suportar universos fechados e manifesto.toml (closes #35)
 
 ### Fixed
