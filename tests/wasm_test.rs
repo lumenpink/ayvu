@@ -1,46 +1,46 @@
+use ayvu::server::run_server_on_random_port;
 use std::fs;
 use std::path::Path;
 
 #[test]
-fn test_cargo_toml_wasm_configuration() {
-    let cargo_toml = fs::read_to_string("Cargo.toml").expect("Cargo.toml readable");
+fn test_cargo_toml_has_no_wasm_configuration() {
+    let cargo_toml = fs::read_to_string("Cargo.toml").expect("Cargo.toml should exist");
     assert!(
-        cargo_toml.contains("cdylib"),
-        "Cargo.toml must configure cdylib in crate-type for WASM"
+        !cargo_toml.contains("cdylib"),
+        "Cargo.toml must not configure cdylib for WASM"
     );
     assert!(
-        cargo_toml.contains("wasm = ["),
-        "Cargo.toml must define the 'wasm' feature"
+        !cargo_toml.contains("wasm-bindgen"),
+        "Cargo.toml must not include wasm-bindgen dependency"
     );
     assert!(
-        cargo_toml.contains("wasm-bindgen"),
-        "Cargo.toml must include wasm-bindgen dependency"
+        !cargo_toml.contains("wasm-pack"),
+        "Cargo.toml must not include wasm-pack metadata"
     );
 }
 
 #[test]
-fn test_wasm_artifacts_and_html_integration() {
-    let wasm_js = Path::new("site/pkg/ayvu.js");
-    let wasm_bg = Path::new("site/pkg/ayvu_bg.wasm");
-
-    assert!(wasm_js.is_file(), "site/pkg/ayvu.js should exist");
-    assert!(wasm_bg.is_file(), "site/pkg/ayvu_bg.wasm should exist");
-
-    let html = fs::read_to_string("site/index.html").expect("site/index.html readable");
+fn test_wasm_module_and_pkg_artifacts_removed() {
     assert!(
-        html.contains("render_comic") || html.contains("./pkg/ayvu.js"),
-        "site/index.html should integrate WASM module"
+        !Path::new("src/wasm.rs").exists(),
+        "src/wasm.rs must be removed"
     );
-
-    let char_html =
-        fs::read_to_string("site/character.html").expect("site/character.html readable");
     assert!(
-        char_html.contains("./pkg/ayvu.js"),
-        "site/character.html should integrate WASM module"
+        !Path::new("site/pkg").exists(),
+        "site/pkg directory must be removed"
     );
+}
 
-    let d_ts = fs::read_to_string("site/pkg/ayvu.d.ts").expect("site/pkg/ayvu.d.ts readable");
-    assert!(d_ts.contains("get_character_detail_json"));
-    assert!(d_ts.contains("get_character_pose_svg"));
-    assert!(d_ts.contains("get_backdrop_svg"));
+#[test]
+fn test_server_does_not_serve_pkg_wasm_routes() {
+    let handle = run_server_on_random_port().expect("server should start");
+    let port = handle.port();
+    let url = format!("http://127.0.0.1:{}/pkg/ayvu.js", port);
+    let result = ureq::get(&url).call();
+    handle.stop();
+
+    match result {
+        Err(ureq::Error::Status(404, _)) => {}
+        other => panic!("Expected 404 Not Found for /pkg/ayvu.js, got: {:?}", other),
+    }
 }
