@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **api:** estender API HTTP com endpoint POST /compose para o Sarau (closes #38)
 - **cena:** adicionar expressoes estendidas, planos intimos e heuristica ships (closes #37)
 - **paper-doll:** composicao modular SVG em 7 camadas e achatamento CSS (closes #36)
 - **universos:** suportar universos fechados e manifesto.toml (closes #35)
