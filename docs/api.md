@@ -111,3 +111,11 @@ All endpoints include CORS headers to allow cross-origin requests from web appli
 - `Access-Control-Allow-Origin: *`
 - `Access-Control-Allow-Methods: GET, POST, OPTIONS`
 - `Access-Control-Allow-Headers: Content-Type, Authorization`
+
+---
+
+### `POST /compose`
+Composes a structured scene for external audiovisual engines (such as **Sarau**), resolving the closed universe `manifesto.toml`, 7-layer paper-doll SVGs with flattened CSS, intimate framing placements, and resolved `data-anchor-olhos` coordinates for stereo panning.
+
+**Response (`application/json`):**
+Returns `{ universe, plano, clima, vignette, suppress_center_balloons, warnings, placements, svgs }`.
