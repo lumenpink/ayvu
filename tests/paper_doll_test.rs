@@ -90,4 +90,13 @@ fn test_flatten_svg_css_inlines_classes_and_overrides_with_climate() {
         "rubor opacity should be inlined: {}",
         flat
     );
+
+    let with_existing = r#"<svg viewBox="0 0 1000 1400"><g class="pele" stroke="none"></g></svg>"#;
+    let flat_existing = flatten_svg_css(with_existing, &rules);
+    assert_eq!(
+        flat_existing.matches("stroke=").count(),
+        1,
+        "existing stroke attribute must be replaced, not duplicated: {}",
+        flat_existing
+    );
 }

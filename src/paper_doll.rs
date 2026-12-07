@@ -219,18 +219,32 @@ fn apply_rules_to_tag(tag: &str, rules: &CssRuleList) -> String {
 
     let self_closing = tag.ends_with("/>");
     let suffix = if self_closing { "/>" } else { ">" };
-    let head = &tag[..tag.len() - suffix.len()];
+    let mut head = tag[..tag.len() - suffix.len()].to_string();
 
     let mut keys: Vec<String> = resolved.keys().cloned().collect();
     keys.sort();
     let mut attrs = String::new();
     for k in keys {
         if let Some(v) = resolved.get(&k) {
+            head = remove_attr(&head, &k);
             attrs.push_str(&format!(" {}=\"{}\"", k, v));
         }
     }
 
     format!("{}{}{}", head, attrs, suffix)
+}
+
+fn remove_attr(tag_head: &str, name: &str) -> String {
+    let needle = format!(" {}=\"", name);
+    let Some(start) = tag_head.find(&needle) else {
+        return tag_head.to_string();
+    };
+    let val_start = start + needle.len();
+    let Some(rel_end) = tag_head[val_start..].find('"') else {
+        return tag_head.to_string();
+    };
+    let end = val_start + rel_end + 1;
+    format!("{}{}", &tag_head[..start], &tag_head[end..])
 }
 
 fn strip_style_blocks(svg: &str) -> String {
