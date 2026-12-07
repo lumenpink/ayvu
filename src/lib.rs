@@ -16,6 +16,7 @@ pub mod parser;
 pub mod props;
 pub mod renderer;
 pub mod typography;
+pub mod universe;
 
 pub mod config;
 pub mod server;

@@ -1,0 +1,262 @@
+//! Closed universe manifest loader and deterministic asset resolution (ADR-004, ADR-008).
+
+use serde::{Deserialize, Serialize};
+use std::collections::HashMap;
+use std::fmt;
+use std::fs;
+use std::path::{Component, Path, PathBuf};
+
+/// Errors produced when loading or resolving assets inside a closed universe.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum UniverseError {
+    Io(String),
+    Parse(String),
+    CharacterNotFound { universe: String, character: String },
+    ScenarioNotFound { universe: String, scenario: String },
+    PathEscape { path: String },
+}
+
+impl fmt::Display for UniverseError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            UniverseError::Io(msg) => write!(f, "Universe I/O error: {}", msg),
+            UniverseError::Parse(msg) => write!(f, "Universe manifest parse error: {}", msg),
+            UniverseError::CharacterNotFound {
+                universe,
+                character,
+            } => write!(
+                f,
+                "Character '{}' does not exist in closed universe '{}'",
+                character, universe
+            ),
+            UniverseError::ScenarioNotFound { universe, scenario } => write!(
+                f,
+                "Scenario '{}' does not exist in closed universe '{}'",
+                scenario, universe
+            ),
+            UniverseError::PathEscape { path } => {
+                write!(f, "Path '{}' escapes closed universe root", path)
+            }
+        }
+    }
+}
+
+impl std::error::Error for UniverseError {}
+
+/// Top-level `manifesto.toml` schema for a closed universe.
+#[derive(Debug, Clone, Deserialize, Serialize, PartialEq)]
+pub struct UniverseManifest {
+    pub universo: UniverseInfo,
+    pub estilo: StyleConfig,
+    #[serde(default)]
+    pub climas: HashMap<String, ClimateConfig>,
+    pub regras_cena: SceneRules,
+    pub camadas_comuns: CommonLayers,
+    #[serde(default)]
+    pub personagens: HashMap<String, UniverseCharacter>,
+    #[serde(default)]
+    pub cenarios: HashMap<String, UniverseScenario>,
+}
+
+/// Core metadata of a universe.
+#[derive(Debug, Clone, Deserialize, Serialize, PartialEq, Eq)]
+pub struct UniverseInfo {
+    pub id: String,
+    pub nome: String,
+    pub versao: String,
+    #[serde(default)]
+    pub descricao: String,
+}
+
+/// Visual theme and canonical anchor coordinates for the universe.
+#[derive(Debug, Clone, Deserialize, Serialize, PartialEq, Eq)]
+pub struct StyleConfig {
+    pub tema_padrao: String,
+    pub folha_css: String,
+    pub raster_res: [u32; 2],
+    pub pivo_olhos: [i32; 2],
+    pub pivo_boca: [i32; 2],
+}
+
+/// Lighting and color-grading modifier for a named climate.
+#[derive(Debug, Clone, Deserialize, Serialize, PartialEq)]
+pub struct ClimateConfig {
+    pub iluminacao_css: String,
+    pub fator_ambiente: f32,
+    pub tint_rgba: [u8; 4],
+}
+
+/// Allowed framing, expressions, and ship heuristics in the universe.
+#[derive(Debug, Clone, Deserialize, Serialize, PartialEq, Eq)]
+pub struct SceneRules {
+    pub planos_permitidos: Vec<String>,
+    pub expressoes_permitidas: Vec<String>,
+    #[serde(default)]
+    pub ships: Vec<String>,
+    #[serde(default)]
+    pub priorizar_dupla_em_ship: bool,
+    #[serde(default)]
+    pub clima_ship_sequencial: Option<String>,
+}
+
+/// Shared base SVG layers used across modular paper-doll characters.
+#[derive(Debug, Clone, Deserialize, Serialize, PartialEq, Eq)]
+pub struct CommonLayers {
+    pub cabeca_base_svg: String,
+    pub corpo_padrao_svg: String,
+    pub roupa_padrao_svg: String,
+    pub expressoes_dir: String,
+}
+
+/// Character declaration inside a closed universe.
+#[derive(Debug, Clone, Deserialize, Serialize, PartialEq, Eq)]
+pub struct UniverseCharacter {
+    pub nome_exibicao: String,
+    pub cor_destaque: String,
+    pub cabelo_svg: String,
+    #[serde(default)]
+    pub expressoes_disponiveis: Vec<String>,
+    #[serde(default)]
+    pub voz_perfil: Option<String>,
+}
+
+/// Scenario declaration inside a closed universe.
+#[derive(Debug, Clone, Deserialize, Serialize, PartialEq, Eq)]
+pub struct UniverseScenario {
+    pub nome_exibicao: String,
+    pub fundo_svg: String,
+    #[serde(default)]
+    pub climas_permitidos: Vec<String>,
+    pub clima_padrao: String,
+}
+
+/// Loaded closed universe bound to its root directory on disk.
+#[derive(Debug, Clone)]
+pub struct UniversePackage {
+    pub root: PathBuf,
+    pub manifest: UniverseManifest,
+}
+
+impl UniversePackage {
+    /// Loads `manifesto.toml` from `root` and validates basic integrity.
+    pub fn load_from_dir(root: &Path) -> Result<Self, UniverseError> {
+        let manifest_path = root.join("manifesto.toml");
+        let raw = fs::read_to_string(&manifest_path)
+            .map_err(|e| UniverseError::Io(format!("{}: {}", manifest_path.display(), e)))?;
+        let manifest: UniverseManifest =
+            toml::from_str(&raw).map_err(|e| UniverseError::Parse(e.to_string()))?;
+
+        Ok(Self {
+            root: root.to_path_buf(),
+            manifest,
+        })
+    }
+
+    /// Resolves a relative asset path strictly inside `self.root`, rejecting escapes.
+    pub fn resolve_asset_path(&self, rel: &str) -> Result<PathBuf, UniverseError> {
+        let candidate = Path::new(rel);
+        if candidate.is_absolute() {
+            return Err(UniverseError::PathEscape {
+                path: rel.to_string(),
+            });
+        }
+        for comp in candidate.components() {
+            if matches!(
+                comp,
+                Component::ParentDir | Component::RootDir | Component::Prefix(_)
+            ) {
+                return Err(UniverseError::PathEscape {
+                    path: rel.to_string(),
+                });
+            }
+        }
+        Ok(self.root.join(candidate))
+    }
+
+    /// Returns a character strictly from this universe (never falls back to other rosters).
+    pub fn get_character(&self, id: &str) -> Result<&UniverseCharacter, UniverseError> {
+        let key = id.trim().to_lowercase();
+        self.manifest
+            .personagens
+            .get(&key)
+            .ok_or_else(|| UniverseError::CharacterNotFound {
+                universe: self.manifest.universo.id.clone(),
+                character: key,
+            })
+    }
+
+    /// Resolves a character expression, falling back deterministically to `"neutro"`.
+    pub fn resolve_expression(
+        &self,
+        char_id: &str,
+        requested: &str,
+    ) -> Result<(String, Option<String>), UniverseError> {
+        let ch = self.get_character(char_id)?;
+        let req = requested.trim().to_lowercase();
+        let allowed_in_universe = self
+            .manifest
+            .regras_cena
+            .expressoes_permitidas
+            .iter()
+            .any(|e| e == &req);
+        let available_on_char = ch.expressoes_disponiveis.iter().any(|e| e == &req);
+
+        if allowed_in_universe && available_on_char {
+            return Ok((req, None));
+        }
+
+        let warn = format!(
+            "Expression '{}' unavailable for '{}' in universe '{}'; falling back to 'neutro'",
+            req, char_id, self.manifest.universo.id
+        );
+        Ok(("neutro".to_string(), Some(warn)))
+    }
+
+    /// Resolves a framing `plano`, falling back deterministically to `"falantes_apenas"`.
+    pub fn resolve_plano(&self, requested: &str) -> (String, Option<String>) {
+        let req = requested.trim().to_lowercase();
+        if self
+            .manifest
+            .regras_cena
+            .planos_permitidos
+            .iter()
+            .any(|p| p == &req)
+        {
+            return (req, None);
+        }
+
+        let warn = format!(
+            "Plano '{}' not allowed in universe '{}'; falling back to 'falantes_apenas'",
+            req, self.manifest.universo.id
+        );
+        ("falantes_apenas".to_string(), Some(warn))
+    }
+
+    /// Resolves a scenario climate, falling back deterministically to `clima_padrao`.
+    pub fn resolve_scenario_climate(
+        &self,
+        scenario_id: &str,
+        requested: &str,
+    ) -> Result<(String, Option<String>), UniverseError> {
+        let key = scenario_id.trim().to_lowercase();
+        let scenario =
+            self.manifest
+                .cenarios
+                .get(&key)
+                .ok_or_else(|| UniverseError::ScenarioNotFound {
+                    universe: self.manifest.universo.id.clone(),
+                    scenario: key,
+                })?;
+
+        let req = requested.trim().to_lowercase();
+        if scenario.climas_permitidos.iter().any(|c| c == &req) {
+            return Ok((req, None));
+        }
+
+        let warn = format!(
+            "Climate '{}' not allowed for scenario '{}' in universe '{}'; falling back to '{}'",
+            req, scenario_id, self.manifest.universo.id, scenario.clima_padrao
+        );
+        Ok((scenario.clima_padrao.clone(), Some(warn)))
+    }
+}
