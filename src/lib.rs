@@ -12,6 +12,7 @@ pub mod editorial;
 pub mod embedded;
 pub mod layout;
 pub mod model;
+pub mod paper_doll;
 pub mod parser;
 pub mod props;
 pub mod renderer;
