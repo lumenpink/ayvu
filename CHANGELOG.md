@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **universos:** suportar universos fechados e manifesto.toml (closes #35)
+
 ### Fixed
 - **core:** alinhar props nas maos dos personagens via ancoras anatomicas (closes #18)
 
