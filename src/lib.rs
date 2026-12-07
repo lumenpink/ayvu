@@ -10,6 +10,7 @@ pub mod camera;
 pub mod character;
 pub mod editorial;
 pub mod embedded;
+pub mod intimate_framing;
 pub mod layout;
 pub mod model;
 pub mod paper_doll;

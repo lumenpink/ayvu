@@ -13,6 +13,8 @@ pub enum Emotion {
     Skeptical,
     Surprised,
     Scared,
+    Embarrassed,
+    InLove,
     Custom(String),
 }
 
@@ -30,6 +32,8 @@ impl Emotion {
             "skeptical" | "cético" | "cetico" | "duvidoso" | "sus" => Emotion::Skeptical,
             "surprised" | "surpreso" | "espantado" | "wow" => Emotion::Surprised,
             "scared" | "assustado" | "medo" => Emotion::Scared,
+            "embarrassed" | "envergonhado" | "blush" => Emotion::Embarrassed,
+            "in_love" | "apaixonado" | "love" => Emotion::InLove,
             other => Emotion::Custom(other.to_string()),
         }
     }
@@ -47,6 +51,8 @@ impl Emotion {
             Emotion::Skeptical => "skeptical",
             Emotion::Surprised => "surprised",
             Emotion::Scared => "scared",
+            Emotion::Embarrassed => "embarrassed",
+            Emotion::InLove => "in_love",
             Emotion::Custom(s) => s.as_str(),
         }
     }
