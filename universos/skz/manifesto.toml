@@ -48,6 +48,7 @@ expressoes_dir = "sprites/comum/expressoes"
 nome_exibicao = "Hyunjin"
 cor_destaque = "#c98a78"
 cabelo_svg = "sprites/hyunjin/cabelo.svg"
+busto_path = "sprites/hyunjin/busto.png"
 expressoes_disponiveis = ["neutro", "envergonhado", "apaixonado"]
 voz_perfil = "vozes/hyunjin.toml"
 
@@ -55,6 +56,7 @@ voz_perfil = "vozes/hyunjin.toml"
 nome_exibicao = "Felix"
 cor_destaque = "#8db4c9"
 cabelo_svg = "sprites/felix/cabelo.svg"
+busto_path = "sprites/felix/busto.png"
 expressoes_disponiveis = ["neutro", "envergonhado", "apaixonado"]
 voz_perfil = "vozes/felix.toml"
 

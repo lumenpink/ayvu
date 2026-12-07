@@ -594,37 +594,36 @@ fn build_flattened_character_svg(
         pkg.manifest.camadas_comuns.expressoes_dir, expr
     );
 
-    let (cabeca_svg, corpo_svg) = if let Some(ref busto) = ch.busto_path {
-        (
-            read_layer(pkg, busto, "camada-cabeca-base")?,
-            "<svg viewBox=\"0 0 1000 1400\"><g id=\"camada-corpo-base\"></g></svg>".to_string(),
-        )
+    let layers = if let Some(ref busto) = ch.busto_path {
+        PaperDollLayers {
+            cabelo_svg: "<svg viewBox=\"0 0 1000 1400\"><g id=\"camada-cabelo-tras\"></g><g id=\"camada-cabelo-frente\"></g></svg>".to_string(),
+            corpo_svg: "<svg viewBox=\"0 0 1000 1400\"><g id=\"camada-corpo-base\"></g></svg>".to_string(),
+            roupa_svg: "<svg viewBox=\"0 0 1000 1400\"><g id=\"camada-roupa\"></g></svg>".to_string(),
+            cabeca_svg: read_layer(pkg, busto, "camada-cabeca-base")?,
+            expressao_svg: "<svg viewBox=\"0 0 1000 1400\"><g id=\"camada-expressao\"></g></svg>".to_string(),
+            acessorios_svg: None,
+        }
     } else {
-        (
-            read_layer(
-                pkg,
-                &pkg.manifest.camadas_comuns.cabeca_base_svg,
-                "camada-cabeca-base",
-            )?,
-            read_layer(
+        PaperDollLayers {
+            cabelo_svg: read_layer(pkg, &ch.cabelo_svg, "camada-cabelo-tras")?,
+            corpo_svg: read_layer(
                 pkg,
                 &pkg.manifest.camadas_comuns.corpo_padrao_svg,
                 "camada-corpo-base",
             )?,
-        )
-    };
-
-    let layers = PaperDollLayers {
-        cabelo_svg: read_layer(pkg, &ch.cabelo_svg, "camada-cabelo-tras")?,
-        corpo_svg,
-        roupa_svg: read_layer(
-            pkg,
-            &pkg.manifest.camadas_comuns.roupa_padrao_svg,
-            "camada-roupa",
-        )?,
-        cabeca_svg,
-        expressao_svg: read_layer(pkg, &expr_rel, "camada-expressao")?,
-        acessorios_svg: None,
+            roupa_svg: read_layer(
+                pkg,
+                &pkg.manifest.camadas_comuns.roupa_padrao_svg,
+                "camada-roupa",
+            )?,
+            cabeca_svg: read_layer(
+                pkg,
+                &pkg.manifest.camadas_comuns.cabeca_base_svg,
+                "camada-cabeca-base",
+            )?,
+            expressao_svg: read_layer(pkg, &expr_rel, "camada-expressao")?,
+            acessorios_svg: None,
+        }
     };
 
     let assembled = assemble_paper_doll(&layers).map_err(|e| e.to_string())?;
