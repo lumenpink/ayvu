@@ -190,7 +190,7 @@ pub fn parse_markdown_script(script: &str) -> Result<MarkdownStrip, String> {
                     "shout" | "shouting" | "grito" | "gritando" | "brava" | "assustada" => {
                         BalloonType::Shout
                     }
-                    "thought" | "pensamento" => BalloonType::Thought,
+                    "thought" | "pensamento" | "thinking" => BalloonType::Thought,
                     "whisper" | "sussurro" => BalloonType::Whisper,
                     _ => BalloonType::Speech,
                 };

@@ -520,6 +520,11 @@ pub fn render_rectangular_balloon_svg_with_tail(
         }
         BalloonType::Whisper => {
             let path_d = render_organic_ink_rect_path(bx, by, bw, bh, tail);
+            // m_nimbusPen (v1.0/client/balloon.cpp): halo branco por trás do tracejado preto
+            out.push_str(&format!(
+                r##"<path d="{}" fill="#ffffff" stroke="#ffffff" stroke-width="4.2" stroke-linejoin="round" />"##,
+                path_d
+            ));
             out.push_str(&format!(
                 r##"<path d="{}" fill="#ffffff" stroke="#000000" stroke-width="1.8" stroke-dasharray="4,3" stroke-linejoin="round" />"##,
                 path_d

@@ -6,7 +6,7 @@
 ## 1. Bordas dos Balões (Mapeadas para SVG)
 No `v1.0/client/balloon.cpp` original, os 3 tipos base compartilham a mesma caixa retangular justa com ondulação orgânica (`AddWavies` via B-spline em volta do texto):
 - **Fala (`Speech` / `CBWoodringNormal`):** contorno contínuo sólido (`stroke-width="1.8"`) com cantos arredondados (`r = 5.0px`) e ondulação orgânica (`±1.5px`) + rabicho integrado em arco.
-- **Sussurro (`Whisper` / `CBWoodringWhisper`):** mesma geometria contínua com traço tracejado (`stroke-dasharray="4,3"`).
+- **Sussurro (`Whisper` / `CBWoodringWhisper`):** mesma geometria contínua com halo branco (`m_nimbusPen`, `stroke="#ffffff" stroke-width="4.2"`) sob o traço tracejado preto (`stroke-dasharray="4,3"`), garantindo contraste sobre fundos escuros.
 - **Pensamento (`Thought` / `CBWoodringThink`):** nuvem lobulada + cadeia de bolhas decrescentes (`BUBBLEHEIGHT` até o alvo) sem rabicho triangular.
 - **Grito (`Shout`, extensão do Ayvu):** pontas assimétricas (`4.0px` a `11.0px`) sobre caixa retangular compacta (`stroke-width="2.4"`).
 
@@ -17,7 +17,7 @@ Portado diretamente de `CUnitPanel::LayoutBalloon`, `GetInterveningBBox`, `CBall
    - `QueryRouteRgn(OtherToX)` reserva uma faixa mínima (`MIN_ROUTE_WIDTH ≈ 18px` em coordenadas SVG do painel `380px`) para que `k` não invada o corredor do rabicho de `i`.
    - Após posicionar `k`, `SetRouteRgn` encolhe o `route_rgn` de `i` para o lado livre (`route_right_i = min(route_right_i, k.x)` ou `route_left_i = max(route_left_i, k.right)`).
 3. **Ordem de leitura estrita:** igual a `GetInterveningBBox` — na mesma linha apenas estritamente à direita, ou abaixo da borda inferior dos balões que se sobrepõem horizontalmente.
-4. **Quebra automática de quadro (*Panel Break*):** via `plan_panel_balloon_pages`, fechando o quadro antes de invadir cabeças (`b.y + b.h > c.y - 10.0`).
+4. **Quebra automática de quadro (*Panel Break* — `v1.0/client/panel.cpp:378`):** via `plan_panel_balloon_pages`, fechando o quadro quando o mesmo personagem já falou no quadro atual (`AvatarInPanel`), ao atingir 5 balões ou antes de invadir cabeças (`b.y + b.h > c.y - 10.0`).
 
 ## 3. Construção do Rabicho (`CBWoodringNormal::AddArrow`)
 1. `xbreak` é escolhido no centro do `route_rgn` reservado (`(route_left + route_right) * 0.5`).

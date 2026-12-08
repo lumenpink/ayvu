@@ -1,5 +1,7 @@
 use ayvu::balloon::{render_jagged_squircle_path, render_organic_ink_rect_path, BalloonTail};
-use ayvu::layout::{calculate_cohesive_panel_layout, DialogueTurn, PanelObstacles, Rect};
+use ayvu::layout::{
+    calculate_cohesive_panel_layout, plan_panel_balloon_pages, DialogueTurn, PanelObstacles, Rect,
+};
 use ayvu::model::BalloonType;
 use ayvu::parser::parse_markdown_script;
 use ayvu::renderer::render_markdown_strip_to_svg;
@@ -455,4 +457,39 @@ fn test_four_balloons_never_overlap_in_panel() {
             );
         }
     }
+}
+
+#[test]
+fn test_plan_panel_balloon_pages_breaks_on_same_speaker() {
+    let turns = vec![
+        DialogueTurn {
+            speaker: "Maresia".to_string(),
+            speaker_x: 90.0,
+            mouth_y: 220.0,
+            text: "Primeira fala.".to_string(),
+            balloon_type: BalloonType::Speech,
+        },
+        DialogueTurn {
+            speaker: "Neblina".to_string(),
+            speaker_x: 300.0,
+            mouth_y: 220.0,
+            text: "Segunda fala.".to_string(),
+            balloon_type: BalloonType::Thought,
+        },
+        DialogueTurn {
+            speaker: "Maresia".to_string(),
+            speaker_x: 90.0,
+            mouth_y: 220.0,
+            text: "Maresia falando de novo!".to_string(),
+            balloon_type: BalloonType::Speech,
+        },
+    ];
+    let pages = plan_panel_balloon_pages(&turns, 380.0, 340.0, &PanelObstacles::default());
+    assert_eq!(
+        pages.len(),
+        2,
+        "Regra AvatarInPanel do Comic Chat deve quebrar para novo quadro quando o mesmo falante repete"
+    );
+    assert_eq!(pages[0].layout.balloons.len(), 2);
+    assert_eq!(pages[1].layout.balloons.len(), 1);
 }

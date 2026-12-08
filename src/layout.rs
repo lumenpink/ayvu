@@ -168,6 +168,16 @@ pub fn plan_panel_balloon_pages(
 
         let mut end = start + 1;
         while end < turns.len() {
+            // Regra literal do Comic Chat (v1.0/client/panel.cpp:378):
+            // máximo 5 balões por quadro e no máximo 1 balão por personagem (AvatarInPanel)
+            if end - start >= 5
+                || turns[start..end]
+                    .iter()
+                    .any(|t| t.speaker == turns[end].speaker)
+            {
+                break;
+            }
+
             let candidate_layout = calculate_cohesive_panel_layout(
                 &turns[start..=end],
                 panel_w,
