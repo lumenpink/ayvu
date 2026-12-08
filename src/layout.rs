@@ -251,8 +251,6 @@ pub fn calculate_cohesive_panel_layout(
         let bw = b.w;
         let bh = b.h;
         let base_y = by + bh;
-        let safe_mouth_y = (turn.mouth_y - 4.0).max(base_y + 14.0);
-
         let default_base_x = if turn.speaker_x < bx + (bw * 0.4) {
             (bx + 14.0).clamp(bx + 6.0, (bx + bw - 14.0).max(bx + 6.0))
         } else if turn.speaker_x > bx + (bw * 0.6) {
@@ -261,18 +259,27 @@ pub fn calculate_cohesive_panel_layout(
             ((bx + bw * 0.5) - 3.5).clamp(bx + 6.0, (bx + bw - 14.0).max(bx + 6.0))
         };
 
+        // SIGGRAPH '96 standoff: stop 10px short of the target mouth point along the ray
+        let base_cx = default_base_x + 3.5;
+        let dx = turn.speaker_x - base_cx;
+        let dy = turn.mouth_y - base_y;
+        let dist = (dx * dx + dy * dy).sqrt();
+        let (target_tip_x, safe_mouth_y) = if dist > 26.0 {
+            let scale = (dist - 10.0) / dist;
+            (
+                base_cx + dx * scale,
+                (base_y + dy * scale).max(base_y + 14.0),
+            )
+        } else {
+            (turn.speaker_x, (turn.mouth_y - 4.0).max(base_y + 14.0))
+        };
+
         let has_later_same = turns.iter().skip(i + 1).any(|t| t.speaker == turn.speaker);
-        let default_crosses = tail_crosses_any_balloon(
-            default_base_x + 3.5,
-            base_y,
-            turn.speaker_x,
-            safe_mouth_y,
-            &rects,
-            i,
-        );
+        let default_crosses =
+            tail_crosses_any_balloon(base_cx, base_y, target_tip_x, safe_mouth_y, &rects, i);
 
         let (tail_base_x, tip_x, safe_tip_y) = if !has_later_same && !default_crosses {
-            (default_base_x, turn.speaker_x, safe_mouth_y)
+            (default_base_x, target_tip_x, safe_mouth_y)
         } else {
             let left_opt = (bx + 6.0, (bx - 6.0).max(4.0), base_y + 8.0);
             let right_opt = (

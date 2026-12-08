@@ -1004,6 +1004,8 @@ pub fn render_markdown_strip_to_svg(strip: &MarkdownStrip) -> String {
         let backdrop_key = panel.backdrop.as_deref().unwrap_or("default");
         let slots = continuity.assign_slots(backdrop_key, &cast);
         let mut char_obstacles: Vec<Rect> = Vec::new();
+        let mut speaker_mouths: std::collections::HashMap<String, (f64, f64)> =
+            std::collections::HashMap::new();
 
         match panel.camera_plan {
             CameraPlan::Establishing => {
@@ -1024,6 +1026,13 @@ pub fn render_markdown_strip_to_svg(strip: &MarkdownStrip) -> String {
                             asset.width * scale,
                             asset.height * scale,
                         ));
+                        speaker_mouths.insert(
+                            char_name.to_lowercase(),
+                            (
+                                (c_x - px) + asset.width * scale * 0.5,
+                                (c_y - py) + (asset.height * scale * 0.08).max(4.0),
+                            ),
+                        );
                         out.push_str(&format!(
                             r##"<g transform="translate({:.1}, {:.1}) scale({scale})">{}</g>"##,
                             c_x, c_y, asset.inner_svg
@@ -1058,6 +1067,13 @@ pub fn render_markdown_strip_to_svg(strip: &MarkdownStrip) -> String {
                         asset_left.width * scale_left,
                         asset_left.height * scale_left,
                     ));
+                    speaker_mouths.insert(
+                        left_speaker.to_lowercase(),
+                        (
+                            (c_x - px) + asset_left.width * scale_left * 0.5,
+                            (c_y - py) + (asset_left.height * scale_left * 0.08).max(4.0),
+                        ),
+                    );
                     out.push_str(&format!(
                         r##"<g transform="translate({:.1}, {:.1}) scale({scale_left})">{}</g>"##,
                         c_x, c_y, asset_left.inner_svg
@@ -1073,6 +1089,13 @@ pub fn render_markdown_strip_to_svg(strip: &MarkdownStrip) -> String {
                         asset_right.width * scale_right,
                         asset_right.height * scale_right,
                     ));
+                    speaker_mouths.insert(
+                        right_speaker.to_lowercase(),
+                        (
+                            (c_x - px) + asset_right.width * scale_right * 0.5,
+                            (c_y - py) + (asset_right.height * scale_right * 0.08).max(4.0),
+                        ),
+                    );
                     out.push_str(&format!(
                         r##"<g transform="translate({:.1}, {:.1}) scale({scale_right})">{}</g>"##,
                         c_x, c_y, asset_right.inner_svg
@@ -1093,6 +1116,13 @@ pub fn render_markdown_strip_to_svg(strip: &MarkdownStrip) -> String {
                         asset.width * scale,
                         asset.height * scale,
                     ));
+                    speaker_mouths.insert(
+                        solo_speaker.to_lowercase(),
+                        (
+                            (c_x - px) + asset.width * scale * 0.5,
+                            (c_y - py) + (asset.height * scale * 0.08).max(4.0),
+                        ),
+                    );
                     out.push_str(&format!(
                         r##"<g transform="translate({:.1}, {:.1}) scale({scale})">{}</g>"##,
                         c_x, c_y, asset.inner_svg
@@ -1114,6 +1144,13 @@ pub fn render_markdown_strip_to_svg(strip: &MarkdownStrip) -> String {
                         asset.width * scale,
                         (asset.height * scale - 55.0).max(10.0),
                     ));
+                    speaker_mouths.insert(
+                        closeup_speaker.to_lowercase(),
+                        (
+                            (c_x - px) + asset.width * scale * 0.5,
+                            (c_y - py + 45.0).max(40.0),
+                        ),
+                    );
                     out.push_str(&format!(
                         r##"<g transform="translate({:.1}, {:.1}) scale({scale})">{}</g>"##,
                         c_x, c_y, asset.inner_svg
@@ -1178,23 +1215,29 @@ pub fn render_markdown_strip_to_svg(strip: &MarkdownStrip) -> String {
                     .get(&d.speaker)
                     .map(|s| s.as_str())
                     .unwrap_or("center");
-                let sp_x = match panel.camera_plan {
-                    CameraPlan::SoloMedium => panel_w - 70.0,
-                    _ => match slot {
-                        "left" => 80.0,
-                        "right" => panel_w - 80.0,
-                        _ => panel_w * 0.5,
-                    },
-                };
-                let safe_anchor_y = match panel.camera_plan {
-                    CameraPlan::Establishing => 135.0, // Topo do busto/boca do Maresia
-                    CameraPlan::TwoShot => match slot {
-                        "left" => 218.0, // Boca do Maresia em py + 218.0
-                        _ => 250.0,      // Boca da Brisa em py + 250.0
-                    },
-                    CameraPlan::SoloMedium => 160.0, // Boca da Neblina em py + 160.0
-                    CameraPlan::Closeup => 202.0,    // Boca do Billi em py + 202.0
-                };
+                let (sp_x, safe_anchor_y) =
+                    if let Some(&(mx, my)) = speaker_mouths.get(&d.speaker.to_lowercase()) {
+                        (mx, my)
+                    } else {
+                        let fallback_x = match panel.camera_plan {
+                            CameraPlan::SoloMedium => panel_w - 70.0,
+                            _ => match slot {
+                                "left" => 80.0,
+                                "right" => panel_w - 80.0,
+                                _ => panel_w * 0.5,
+                            },
+                        };
+                        let fallback_y = match panel.camera_plan {
+                            CameraPlan::Establishing => 135.0,
+                            CameraPlan::TwoShot => match slot {
+                                "left" => 218.0,
+                                _ => 250.0,
+                            },
+                            CameraPlan::SoloMedium => 160.0,
+                            CameraPlan::Closeup => 202.0,
+                        };
+                        (fallback_x, fallback_y)
+                    };
                 DialogueTurn {
                     speaker: d.speaker.clone(),
                     speaker_x: sp_x,
