@@ -493,8 +493,8 @@ fn tail_crosses_any_balloon(
         let py = base_y + (tip_y - base_y) * t;
         for (j, r) in rects.iter().enumerate() {
             if j != self_idx
-                && px >= r.x - 1.0
-                && px <= r.right() + 1.0
+                && px >= r.x - 3.0
+                && px <= r.right() + 3.0
                 && py >= r.y - 1.0
                 && py <= r.bottom() + 1.0
             {

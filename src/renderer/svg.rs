@@ -1009,7 +1009,7 @@ pub fn render_markdown_strip_to_svg(strip: &MarkdownStrip) -> String {
 
         match panel.camera_plan {
             CameraPlan::Establishing => {
-                let scale = 0.43;
+                let scale = 0.36;
                 let ground_y = py + 296.0;
                 let default_establishing_cast = ["Maresia", "Arti", "Billi", "Brisa", "Neblina"];
                 let active_cast = &default_establishing_cast[..];
@@ -1047,14 +1047,14 @@ pub fn render_markdown_strip_to_svg(strip: &MarkdownStrip) -> String {
                 // Maresia redimensionado para 0.48 para não dominar desproporcionalmente o quadro
                 // e posicionar a cabeça abaixo de Y=200, liberando o céu para os 3 balões
                 let scale_left = if left_speaker == "Maresia" {
-                    0.48
+                    0.43
                 } else {
-                    0.54
+                    0.50
                 };
                 let scale_right = if right_speaker == "Maresia" {
-                    0.48
+                    0.43
                 } else {
-                    0.54
+                    0.50
                 };
                 let ground_y = py + 410.0; // Corte na cintura do mais baixo (Brisa) na borda inferior
 

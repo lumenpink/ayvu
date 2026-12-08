@@ -292,10 +292,10 @@ pub fn render_organic_ink_rect_path(
         let t_dx = t.tip_x - base_cx;
         let t_dy = (safe_tip_y - base_y).max(10.0);
         let bow = if t_dx.abs() < 15.0 {
-            if base_cx > 190.0 {
-                -6.0
+            if base_cx > x + w * 0.5 {
+                4.0
             } else {
-                6.0
+                -4.0
             }
         } else {
             0.0
@@ -617,10 +617,10 @@ pub fn render_jagged_squircle_path(
         let t_dx = t.tip_x - base_cx;
         let t_dy = (safe_tip_y - base_y).max(10.0);
         let bow = if t_dx.abs() < 15.0 {
-            if base_cx > 190.0 {
-                -6.0
+            if base_cx > x + w * 0.5 {
+                4.0
             } else {
-                6.0
+                -4.0
             }
         } else {
             0.0
