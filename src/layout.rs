@@ -346,7 +346,7 @@ fn find_non_overlapping_slot(
     let max_x = (panel_w - bw - 8.0).max(min_x);
     let max_y = (panel_h - bh - 12.0).max(min_y);
     let h_gap = 6.0;
-    let v_gap = 4.0;
+    let v_gap = 9.0;
 
     let mut y_candidates = vec![min_y];
     if let Some(prev) = prev_rect {
