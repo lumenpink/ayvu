@@ -284,9 +284,11 @@ pub fn calculate_cohesive_panel_layout(
             // Tenta múltiplos pontos de ancoragem na base antes de aceitar qualquer cruzamento
             let mut candidates = vec![
                 default_base_x,
-                (bx + 10.0).clamp(bx + 6.0, (bx + bw - 14.0).max(bx + 6.0)),
+                (bx + 8.0).clamp(bx + 6.0, (bx + bw - 14.0).max(bx + 6.0)),
+                (bx + 14.0).clamp(bx + 6.0, (bx + bw - 14.0).max(bx + 6.0)),
                 (bx + bw * 0.5 - 3.5).clamp(bx + 6.0, (bx + bw - 14.0).max(bx + 6.0)),
                 (bx + bw - 17.0).clamp(bx + 6.0, (bx + bw - 14.0).max(bx + 6.0)),
+                (bx + bw - 10.0).clamp(bx + 6.0, (bx + bw - 12.0).max(bx + 6.0)),
             ];
             let mut sx = bx + 8.0;
             while sx <= bx + bw - 15.0 {
@@ -340,11 +342,11 @@ fn find_non_overlapping_slot(
     earlier_tails: &[(Rect, &DialogueTurn)],
     characters: &[Rect],
 ) -> (f64, f64) {
-    let min_x = 12.0;
-    let max_x = (panel_w - bw - 12.0).max(min_x);
+    let min_x = 8.0;
+    let max_x = (panel_w - bw - 8.0).max(min_x);
     let max_y = (panel_h - bh - 12.0).max(min_y);
     let h_gap = 6.0;
-    let v_gap = 5.0;
+    let v_gap = 4.0;
 
     let mut y_candidates = vec![min_y];
     if let Some(prev) = prev_rect {
@@ -394,9 +396,8 @@ fn find_non_overlapping_slot(
             // Invariante SIGGRAPH '96: ordem de leitura estrita (esquerda->direita, topo->base)
             if let Some(prev) = prev_rect {
                 let strictly_below = cy >= prev.bottom() + v_gap - 1.0;
-                let same_row_right = cy >= prev.y - 2.0
-                    && cy < prev.bottom() + v_gap
-                    && cx >= prev.right() + h_gap - 1.0;
+                let same_row_right =
+                    cy >= prev.y && cy < prev.bottom() + v_gap && cx >= prev.right() + h_gap - 1.0;
                 if !strictly_below && !same_row_right {
                     continue;
                 }
@@ -428,7 +429,7 @@ fn find_non_overlapping_slot(
                 let er_bottom = er.bottom();
                 if cy >= er_bottom - 2.0 {
                     let tail_min_x = er.x + 8.0;
-                    let tail_max_x = (er.right() - 12.0).max(tail_min_x);
+                    let tail_max_x = (er.right() - 8.0).max(tail_min_x);
                     let any_clear = [tail_min_x, (tail_min_x + tail_max_x) * 0.5, tail_max_x]
                         .iter()
                         .any(|&ax| {

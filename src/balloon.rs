@@ -409,7 +409,7 @@ pub fn render_organic_ink_rect_path(
 }
 
 pub const BALLOON_FONT_SIZE: f64 = 11.5;
-pub const BALLOON_LINE_HEIGHT: f64 = 15.0;
+pub const BALLOON_LINE_HEIGHT: f64 = 13.0;
 
 /// Renderiza um balão retangular com traço de nanquim manual e tipografia Comic Relief
 pub fn render_rectangular_balloon_svg(
@@ -531,7 +531,7 @@ pub fn render_rectangular_balloon_svg_with_tail(
         }
     }
 
-    let text_start_y = by + 15.0;
+    let text_start_y = by + 14.0;
     out.push_str(&format!(
         r##"<text x="{:.1}" y="{:.1}" font-family="'Comic Relief', 'Comic Sans MS', sans-serif" font-size="{font_size}" fill="#000000">"##,
         bx + 10.0,
@@ -740,7 +740,7 @@ pub fn measure_balloon(text: &str, max_width: f64) -> (f64, f64, Vec<String>) {
         .fold(0.0_f32, f32::max) as f64;
 
     let bubble_width = (max_line_width + 18.0).clamp(45.0, max_width);
-    let bubble_height = (lines.len() as f64 * line_height) + 12.0;
+    let bubble_height = (lines.len() as f64 * line_height) + 10.0;
     (bubble_width, bubble_height, lines)
 }
 
