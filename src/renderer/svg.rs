@@ -871,7 +871,7 @@ fn render_sticker(out: &mut String, sticker: StickerType, sx: f64, sy: f64) {
 /// Renderiza uma prancha completa a partir da estrutura MarkdownStrip hermética
 pub fn render_markdown_strip_to_svg(strip: &MarkdownStrip) -> String {
     let panel_w = 380.0;
-    let panel_h = 300.0;
+    let panel_h = 340.0;
     let panel_gap = 14.0;
     let margin = 16.0;
 
@@ -1059,9 +1059,9 @@ pub fn render_markdown_strip_to_svg(strip: &MarkdownStrip) -> String {
                     out.push_str(&format!(
                         r##"<line x1="{:.1}" y1="{:.1}" x2="{:.1}" y2="{:.1}" stroke="#000000" stroke-width="2" stroke-dasharray="4,4" opacity="0.4" />"##,
                         px,
-                        py + 285.0,
+                        py + 324.0,
                         px + panel_w,
-                        py + 285.0
+                        py + 324.0
                     ));
                 }
                 CameraPlan::TwoShot => {
@@ -1207,7 +1207,7 @@ fn layout_panel_characters(
     match panel.camera_plan {
         CameraPlan::Establishing => {
             let scale = 0.42;
-            let ground_y = py + 296.0;
+            let ground_y = py + 334.0;
             let default_establishing_cast = ["Maresia", "Arti", "Billi", "Brisa", "Neblina"];
             let positions = [px + 20.0, px + 95.0, px + 170.0, px + 245.0, px + 315.0];
 
@@ -1248,7 +1248,7 @@ fn layout_panel_characters(
             } else {
                 0.52
             };
-            let ground_y = py + 410.0;
+            let ground_y = py + 448.0;
 
             if let Some(asset_left) = get_character_asset(left_speaker) {
                 let c_x = px + 10.0;
@@ -1296,7 +1296,7 @@ fn layout_panel_characters(
         }
         CameraPlan::SoloMedium => {
             let scale = 0.72;
-            let ground_y = py + 390.0;
+            let ground_y = py + 428.0;
             let solo_speaker = cast.first().map(|s| s.as_str()).unwrap_or("Neblina");
             if let Some(asset) = get_character_asset(solo_speaker) {
                 let c_x = px + panel_w - (asset.width * scale) - 15.0;
@@ -1322,7 +1322,7 @@ fn layout_panel_characters(
         }
         CameraPlan::Closeup => {
             let scale = 0.95;
-            let ground_y = py + 520.0;
+            let ground_y = py + 558.0;
             let closeup_speaker = cast.first().map(|s| s.as_str()).unwrap_or("Billi");
             if let Some(asset) = get_character_asset(closeup_speaker) {
                 let c_x = px + (panel_w - asset.width * scale) * 0.5;

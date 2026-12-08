@@ -166,22 +166,6 @@ pub fn plan_panel_balloon_pages(
             characters: obstacles.characters.clone(),
         };
 
-        let top_ceiling_y = page_obstacles
-            .captions
-            .iter()
-            .map(|c| c.bottom() + 4.0)
-            .fold(12.0_f64, f64::max);
-
-        // Zona exclusiva de balões: acima do topo da cabeça do personagem mais alto (com 10px de respiro)
-        let min_char_y = page_obstacles
-            .characters
-            .iter()
-            .map(|c| c.y)
-            .fold(panel_h * 0.55, f64::min);
-        let zone_bottom = (min_char_y - 10.0)
-            .max(top_ceiling_y + 42.0)
-            .min(panel_h * 0.58);
-
         let mut end = start + 1;
         while end < turns.len() {
             let candidate_layout = calculate_cohesive_panel_layout(
@@ -196,7 +180,12 @@ pub fn plan_panel_balloon_pages(
                 } else {
                     0.0
                 };
-                b.y + b.h + extra > zone_bottom
+                let b_bottom = b.y + b.h + extra;
+                let hits_local_char = page_obstacles
+                    .characters
+                    .iter()
+                    .any(|c| b.x < c.right() && b.x + b.w > c.x && b_bottom > c.y - 10.0);
+                hits_local_char || b_bottom > panel_h * 0.56
             });
 
             if overflows_zone {
@@ -226,7 +215,7 @@ pub fn calculate_cohesive_panel_layout(
     obstacles: &PanelObstacles,
 ) -> PanelBalloonLayout {
     let mut balloons: Vec<DockedBalloon> = Vec::new();
-    let max_balloon_w = (panel_w * 0.44).clamp(130.0, 175.0);
+    let max_balloon_w = (panel_w * 0.47).clamp(130.0, 182.0);
 
     for (i, turn) in turns.iter().enumerate() {
         let is_same_speaker_continuation = i > 0 && turn.speaker == turns[i - 1].speaker;
