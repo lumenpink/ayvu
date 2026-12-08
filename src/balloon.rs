@@ -86,7 +86,7 @@ pub fn render_squircle_path(
 
     // Bottom edge with integrated tail
     if let Some(t) = tail {
-        let safe_tip_y = t.tip_y.max(y + h + 24.0);
+        let safe_tip_y = t.tip_y.max(y + h + 18.0);
         let t_base_x1 = t.base_x.clamp(x + r, (x + w - r - t.base_w).max(x + r));
         let t_base_x2 = (t_base_x1 + t.base_w).min(x + w - r);
 
@@ -598,7 +598,7 @@ pub fn render_jagged_squircle_path(
     // Bottom edge with tail
     let end_y = y + h - amp;
     if let Some(t) = tail {
-        let safe_tip_y = t.tip_y.max(y + h + 24.0);
+        let safe_tip_y = t.tip_y.max(y + h + 14.0);
         let t_base_x1 = t
             .base_x
             .clamp(x + amp, (x + w - amp - t.base_w).max(x + amp));

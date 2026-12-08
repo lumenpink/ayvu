@@ -178,12 +178,19 @@ pub fn calculate_cohesive_panel_layout(
             }
         }
 
-        // 3. Empacotamento 2D rigoroso: BALÕES NUNCA SE SOBREPÕEM
+        // 3. Empacotamento 2D rigoroso (SIGGRAPH '96): ordem de leitura estrita e zero sobreposição
         let ideal_x = bx.clamp(12.0, (panel_w - bw - 12.0).max(12.0));
         let min_y = by;
         let placed: Vec<Rect> = balloons
             .iter()
             .map(|b| Rect::new(b.x, b.y, b.w, b.h))
+            .collect();
+        let prev_rect = placed.last().copied();
+        let earlier_tails: Vec<(Rect, &DialogueTurn)> = balloons
+            .iter()
+            .zip(turns.iter())
+            .filter(|(_, t)| t.speaker != turn.speaker)
+            .map(|(b, t)| (Rect::new(b.x, b.y, b.w, b.h), t))
             .collect();
         (bx, by) = find_non_overlapping_slot(
             ideal_x,
@@ -193,6 +200,8 @@ pub fn calculate_cohesive_panel_layout(
             panel_w,
             panel_h,
             &placed,
+            prev_rect,
+            &earlier_tails,
             &obstacles.characters,
         );
 
@@ -248,39 +257,63 @@ pub fn calculate_cohesive_panel_layout(
             (turn.speaker_x, (turn.mouth_y - 4.0).max(base_y + 14.0))
         };
 
-        let default_crosses =
-            tail_crosses_any_balloon(base_cx, base_y, target_tip_x, safe_mouth_y, &rects, i);
+        // Se houver um balão do MESMO falante logo abaixo, encadeia o rabicho nele (SIGGRAPH '96)
+        let chained_below = rects
+            .iter()
+            .enumerate()
+            .skip(i + 1)
+            .find(|(j, r)| {
+                turns[*j].speaker == turn.speaker
+                    && r.y >= by + bh - 1.0
+                    && r.x < bx + bw - 8.0
+                    && r.right() > bx + 8.0
+            })
+            .map(|(_, r)| *r);
 
-        let (tail_base_x, tip_x, safe_tip_y) = if !default_crosses {
-            (default_base_x, target_tip_x, safe_mouth_y)
-        } else {
-            let left_opt = (bx + 6.0, (bx - 6.0).max(4.0), base_y + 8.0);
-            let right_opt = (
-                (bx + bw - 13.0).max(bx + 6.0),
-                (bx + bw + 6.0).min(panel_w - 4.0),
-                base_y + 8.0,
-            );
-            let prefer_left = turn.speaker_x < bx + bw * 0.5;
-            let (first, second) = if prefer_left {
-                (left_opt, right_opt)
+        let (tail_base_x, tip_x, safe_tip_y) = if let Some(lower) = chained_below {
+            let overlap_left = bx.max(lower.x) + 8.0;
+            let overlap_right = (bx + bw).min(lower.right()) - 15.0;
+            let stem_x = if overlap_right >= overlap_left {
+                ((overlap_left + overlap_right) * 0.5)
+                    .clamp(bx + 8.0, (bx + bw - 15.0).max(bx + 8.0))
             } else {
-                (right_opt, left_opt)
+                default_base_x
             };
-
-            if !tail_crosses_any_balloon(first.0 + 3.5, base_y, first.1, first.2, &rects, i) {
-                first
-            } else if !tail_crosses_any_balloon(
-                second.0 + 3.5,
-                base_y,
-                second.1,
-                second.2,
-                &rects,
-                i,
-            ) {
-                second
-            } else {
-                first
+            (stem_x, stem_x + 3.5, lower.y - 0.5)
+        } else {
+            // Tenta múltiplos pontos de ancoragem na base antes de aceitar qualquer cruzamento
+            let mut candidates = vec![
+                default_base_x,
+                (bx + 10.0).clamp(bx + 6.0, (bx + bw - 14.0).max(bx + 6.0)),
+                (bx + bw * 0.5 - 3.5).clamp(bx + 6.0, (bx + bw - 14.0).max(bx + 6.0)),
+                (bx + bw - 17.0).clamp(bx + 6.0, (bx + bw - 14.0).max(bx + 6.0)),
+            ];
+            let mut sx = bx + 8.0;
+            while sx <= bx + bw - 15.0 {
+                candidates.push(sx);
+                sx += 10.0;
             }
+            let chosen_base_x = candidates
+                .into_iter()
+                .filter(|&cand_bx| {
+                    !tail_crosses_any_balloon(
+                        cand_bx + 3.5,
+                        base_y,
+                        target_tip_x,
+                        safe_mouth_y,
+                        &rects,
+                        i,
+                    )
+                })
+                .min_by(|a, b| {
+                    (*a - default_base_x)
+                        .abs()
+                        .partial_cmp(&(*b - default_base_x).abs())
+                        .unwrap_or(std::cmp::Ordering::Equal)
+                })
+                .unwrap_or(default_base_x);
+
+            (chosen_base_x, target_tip_x, safe_mouth_y)
         };
 
         b.tail = BalloonTail {
@@ -303,24 +336,36 @@ fn find_non_overlapping_slot(
     panel_w: f64,
     panel_h: f64,
     placed: &[Rect],
+    prev_rect: Option<Rect>,
+    earlier_tails: &[(Rect, &DialogueTurn)],
     characters: &[Rect],
 ) -> (f64, f64) {
     let min_x = 12.0;
     let max_x = (panel_w - bw - 12.0).max(min_x);
     let max_y = (panel_h - bh - 12.0).max(min_y);
-    let gap = 6.0;
+    let h_gap = 6.0;
+    let v_gap = 5.0;
 
     let mut y_candidates = vec![min_y];
+    if let Some(prev) = prev_rect {
+        if prev.y >= min_y && prev.y <= max_y {
+            y_candidates.push(prev.y);
+        }
+        let below_prev = prev.bottom() + v_gap;
+        if below_prev >= min_y && below_prev <= max_y {
+            y_candidates.push(below_prev);
+        }
+    }
     for r in placed {
-        let below = r.bottom() + gap;
+        let below = r.bottom() + v_gap;
         if below >= min_y && below <= max_y {
             y_candidates.push(below);
         }
     }
-    let mut step_y = min_y + 18.0;
+    let mut step_y = min_y + 16.0;
     while step_y <= max_y {
         y_candidates.push(step_y);
-        step_y += 18.0;
+        step_y += 16.0;
     }
     y_candidates.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
     y_candidates.dedup_by(|a, b| (*a - *b).abs() < 1.0);
@@ -330,11 +375,11 @@ fn find_non_overlapping_slot(
     for &cy in &y_candidates {
         let mut x_candidates = vec![ideal_x.clamp(min_x, max_x), min_x, max_x];
         for r in placed {
-            let right_of = r.right() + gap;
+            let right_of = r.right() + h_gap;
             if right_of >= min_x && right_of <= max_x {
                 x_candidates.push(right_of);
             }
-            let left_of = r.x - bw - gap;
+            let left_of = r.x - bw - h_gap;
             if left_of >= min_x && left_of <= max_x {
                 x_candidates.push(left_of);
             }
@@ -342,16 +387,27 @@ fn find_non_overlapping_slot(
         let mut step_x = min_x;
         while step_x <= max_x {
             x_candidates.push(step_x);
-            step_x += 16.0;
+            step_x += 14.0;
         }
 
         for &cx in &x_candidates {
+            // Invariante SIGGRAPH '96: ordem de leitura estrita (esquerda->direita, topo->base)
+            if let Some(prev) = prev_rect {
+                let strictly_below = cy >= prev.bottom() + v_gap - 1.0;
+                let same_row_right = cy >= prev.y - 2.0
+                    && cy < prev.bottom() + v_gap
+                    && cx >= prev.right() + h_gap - 1.0;
+                if !strictly_below && !same_row_right {
+                    continue;
+                }
+            }
+
             let cand = Rect::new(cx, cy, bw, bh);
             let overlaps_placed = placed.iter().any(|r| {
-                cand.x < r.right() + gap
-                    && cand.right() + gap > r.x
-                    && cand.y < r.bottom() + gap
-                    && cand.bottom() + gap > r.y
+                cand.x < r.right() + h_gap
+                    && cand.right() + h_gap > r.x
+                    && cand.y < r.bottom() + v_gap
+                    && cand.bottom() + v_gap > r.y
             });
             if overlaps_placed {
                 continue;
@@ -366,8 +422,44 @@ fn find_non_overlapping_slot(
                 })
                 .sum();
 
-            // Prioriza manter balões no alto (cy baixo), evitar rostos/corpos e ficar perto do ideal_x
-            let score = (cy - min_y) * 4.0 + char_overlap_area * 0.25 + (cx - ideal_x).abs();
+            // Penaliza bloquear corredores de rabicho de balões anteriores
+            let mut tail_block_penalty = 0.0;
+            for (er, eturn) in earlier_tails {
+                let er_bottom = er.bottom();
+                if cy >= er_bottom - 2.0 {
+                    let tail_min_x = er.x + 8.0;
+                    let tail_max_x = (er.right() - 12.0).max(tail_min_x);
+                    let any_clear = [tail_min_x, (tail_min_x + tail_max_x) * 0.5, tail_max_x]
+                        .iter()
+                        .any(|&ax| {
+                            let tx = eturn.speaker_x;
+                            let ty = eturn.mouth_y;
+                            let mut hits = false;
+                            for k in 1..=10 {
+                                let t = (k as f64) / 10.0;
+                                let px = ax + (tx - ax) * t;
+                                let py = er_bottom + (ty - er_bottom) * t;
+                                if px >= cand.x - 1.0
+                                    && px <= cand.right() + 1.0
+                                    && py >= cand.y - 1.0
+                                    && py <= cand.bottom() + 1.0
+                                {
+                                    hits = true;
+                                    break;
+                                }
+                            }
+                            !hits
+                        });
+                    if !any_clear {
+                        tail_block_penalty += 800.0;
+                    }
+                }
+            }
+
+            let score = (cy - min_y) * 8.0
+                + char_overlap_area * 0.01
+                + tail_block_penalty
+                + (cx - ideal_x).abs() * 1.2;
             if best.is_none_or(|(bs, _, _)| score < bs) {
                 best = Some((score, cx, cy));
             }
@@ -381,7 +473,7 @@ fn find_non_overlapping_slot(
     // Fallback extremo: empilha abaixo do balão mais baixo para nunca haver sobreposição
     let lowest = placed
         .iter()
-        .map(|r| r.bottom() + gap)
+        .map(|r| r.bottom() + v_gap)
         .fold(min_y, f64::max);
     (ideal_x.clamp(min_x, max_x), lowest)
 }
