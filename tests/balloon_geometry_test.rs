@@ -1,6 +1,6 @@
 use ayvu::balloon::{
     render_balloon_svg, render_cloud_balloon_path, render_jagged_squircle_path,
-    render_squircle_path, BalloonTail, Point,
+    render_rectangular_balloon_svg_with_tail, render_squircle_path, BalloonTail, Point,
 };
 use ayvu::model::BalloonType;
 
@@ -122,4 +122,43 @@ fn test_render_balloon_svg_uses_comic_relief_and_continuous_path() {
         250.0,
     );
     assert!(svg_thought.contains("<circle"));
+}
+
+#[test]
+fn test_rectangular_speech_balloon_uses_single_continuous_path_without_overlays() {
+    let origin = Point { x: 50.0, y: 30.0 };
+    let target = Point { x: 110.0, y: 160.0 };
+    let tail = Some(BalloonTail {
+        tip_x: target.x,
+        tip_y: target.y,
+        base_x: 90.0,
+        base_w: 8.0,
+    });
+
+    let svg = render_rectangular_balloon_svg_with_tail(
+        "Balão retangular estilo Comic Chat!",
+        BalloonType::Speech,
+        origin,
+        tail,
+        target,
+        175.0,
+    );
+
+    let path_count = svg.matches("<path ").count();
+    assert_eq!(
+        path_count, 1,
+        "Speech balloon must use a single continuous <path> without straight-line or tail overlays (found {})",
+        path_count
+    );
+}
+
+#[test]
+fn test_shout_balloon_has_asymmetric_jagged_spikes() {
+    let path = render_jagged_squircle_path(100.0, 100.0, 180.0, 70.0, None);
+    // Top edge y=100.0: asymmetric spikes should not all hit the exact same y=94.0 (amp=6.0)
+    assert!(
+        !path.contains("94.0 L") || path.matches("94.0").count() < 4,
+        "Shout spikes should have varied asymmetric amplitudes: {}",
+        path
+    );
 }
