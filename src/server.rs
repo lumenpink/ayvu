@@ -422,7 +422,8 @@ fn respond_with_compose(request: tiny_http::Request, req: ComposeRequest, cors_h
         if let Some(w) = warn_e {
             warnings.push(w);
         }
-        match build_flattened_character_svg(&pkg, cid, &expr, &rules) {
+        let use_profile = matches!(plano, FramingPlan::OlhoNoOlho | FramingPlan::Beijo);
+        match build_flattened_character_svg(&pkg, cid, &expr, &rules, use_profile) {
             Ok(svg) => {
                 svgs.insert(cid.clone(), svg);
             }
@@ -587,12 +588,33 @@ fn build_flattened_character_svg(
     char_id: &str,
     expr: &str,
     rules: &CssRuleList,
+    use_profile: bool,
 ) -> Result<String, String> {
     let ch = pkg.get_character(char_id).map_err(|e| e.to_string())?;
     let expr_rel = format!(
         "{}/{}.svg",
         pkg.manifest.camadas_comuns.expressoes_dir, expr
     );
+
+    let profile_hair = format!(
+        "sprites/{}/perfil_cabelo.svg",
+        char_id.trim().to_lowercase()
+    );
+    let profile_head = "sprites/comum/perfil_cabeca_base.svg";
+    let profile_expr = "sprites/comum/perfil_exp_apaixonado.svg";
+    let has_profile = use_profile
+        && pkg
+            .resolve_asset_path(&profile_hair)
+            .map(|p| p.is_file())
+            .unwrap_or(false)
+        && pkg
+            .resolve_asset_path(profile_head)
+            .map(|p| p.is_file())
+            .unwrap_or(false)
+        && pkg
+            .resolve_asset_path(profile_expr)
+            .map(|p| p.is_file())
+            .unwrap_or(false);
 
     let layers = if let Some(ref busto) = ch.busto_path {
         PaperDollLayers {
@@ -601,6 +623,23 @@ fn build_flattened_character_svg(
             roupa_svg: "<svg viewBox=\"0 0 1000 1400\"><g id=\"camada-roupa\"></g></svg>".to_string(),
             cabeca_svg: read_layer(pkg, busto, "camada-cabeca-base")?,
             expressao_svg: "<svg viewBox=\"0 0 1000 1400\"><g id=\"camada-expressao\"></g></svg>".to_string(),
+            acessorios_svg: None,
+        }
+    } else if has_profile {
+        PaperDollLayers {
+            cabelo_svg: read_layer(pkg, &profile_hair, "camada-cabelo-tras")?,
+            corpo_svg: read_layer(
+                pkg,
+                &pkg.manifest.camadas_comuns.corpo_padrao_svg,
+                "camada-corpo-base",
+            )?,
+            roupa_svg: read_layer(
+                pkg,
+                &pkg.manifest.camadas_comuns.roupa_padrao_svg,
+                "camada-roupa",
+            )?,
+            cabeca_svg: read_layer(pkg, profile_head, "camada-cabeca-base")?,
+            expressao_svg: read_layer(pkg, profile_expr, "camada-expressao")?,
             acessorios_svg: None,
         }
     } else {

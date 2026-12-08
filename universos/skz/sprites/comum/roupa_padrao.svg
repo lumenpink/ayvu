@@ -1,6 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1400">
   <g id="camada-roupa">
-    <path class="roupa-primaria" d="M320,745 Q500,715 680,745 L725,1370 L275,1370 Z"/>
-    <path class="roupa-secundaria" d="M440,725 L500,820 L560,725 Z"/>
+    <!-- Inner knit shirt -->
+    <path class="roupa-secundaria" d="M428,720 Q500,785 572,720 L620,1365 L380,1365 Z"/>
+    <!-- Outer jacket -->
+    <path class="roupa-primaria" d="M428,720 C385,732 342,736 322,744 C290,762 270,880 262,1370 L446,1370 L465,860 L428,720 Z"/>
+    <path class="roupa-primaria" d="M572,720 C615,732 658,736 678,744 C710,762 730,880 738,1370 L554,1370 L535,860 L572,720 Z"/>
+    <!-- Lapels -->
+    <path class="roupa-secundaria" d="M428,720 L465,860 L418,895 L392,775 Z"/>
+    <path class="roupa-secundaria" d="M572,720 L535,860 L582,895 L608,775 Z"/>
+    <!-- Soft fold shadows -->
+    <path class="sombra-suave" d="M322,744 C315,920 330,1140 345,1370 L372,1370 C355,1140 340,920 345,750 Z"/>
   </g>
 </svg>

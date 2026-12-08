@@ -1,11 +1,18 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1400">
   <g id="camada-expressao">
-    <ellipse class="olhos" cx="440" cy="460" rx="24" ry="15"/>
-    <ellipse class="olhos" cx="560" cy="460" rx="24" ry="15"/>
-    <circle class="iris" cx="440" cy="460" r="10"/>
-    <circle class="iris" cx="560" cy="460" r="10"/>
-    <path class="sobrancelhas" d="M412,430 Q440,424 468,430"/>
-    <path class="sobrancelhas" d="M532,430 Q560,424 588,430"/>
-    <path class="boca" d="M476,565 Q500,571 524,565"/>
+    <!-- Left eye (448, 460) & Right eye (568, 460) -->
+    <path class="olhos" d="M418,460 Q448,442 476,458 Q448,472 418,460 Z"/>
+    <path class="olhos" d="M540,458 Q568,442 596,460 Q568,472 540,458 Z"/>
+    <circle class="iris" cx="452" cy="459" r="11"/>
+    <circle class="iris" cx="564" cy="459" r="11"/>
+    <circle cx="448" cy="455" r="3.5" fill="#ffffff"/>
+    <circle cx="560" cy="455" r="3.5" fill="#ffffff"/>
+    <path fill="none" stroke="#2b2320" stroke-width="4.5" stroke-linecap="round" d="M416,458 Q448,440 478,456"/>
+    <path fill="none" stroke="#2b2320" stroke-width="4.5" stroke-linecap="round" d="M538,456 Q568,440 598,458"/>
+    <!-- Eyebrows -->
+    <path class="sobrancelhas" d="M414,430 Q448,422 480,432"/>
+    <path class="sobrancelhas" d="M536,432 Q568,422 600,430"/>
+    <!-- Mouth (500, 565) -->
+    <path class="boca" d="M484,565 Q504,569 526,564"/>
   </g>
 </svg>

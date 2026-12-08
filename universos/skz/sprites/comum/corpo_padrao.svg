@@ -1,6 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1400">
   <g id="camada-corpo-base">
-    <rect class="pele" x="455" y="610" width="90" height="120" rx="20"/>
-    <path class="pele" d="M330,740 Q500,700 670,740 L710,1360 L290,1360 Z"/>
+    <!-- Neck -->
+    <path class="pele" d="M438,605 L432,728 Q500,762 566,728 L558,600 Z"/>
+    <path class="pele-sombra" d="M440,612 Q500,665 558,610 L559,645 Q500,685 438,645 Z"/>
+    <!-- Shoulders & upper torso -->
+    <path class="pele" d="M432,718 C395,728 350,735 330,740 C302,750 285,840 278,1360 L722,1360 C715,840 698,750 670,740 C650,735 605,728 566,718 Q500,758 432,718 Z"/>
+    <!-- Clavicle lines -->
+    <path fill="none" stroke="#b98b74" stroke-width="2.5" stroke-linecap="round" d="M405,758 Q455,775 492,768"/>
+    <path fill="none" stroke="#b98b74" stroke-width="2.5" stroke-linecap="round" d="M595,758 Q545,775 508,768"/>
   </g>
 </svg>

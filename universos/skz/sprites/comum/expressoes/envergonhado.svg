@@ -1,13 +1,17 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1400">
   <g id="camada-expressao">
-    <ellipse class="rubor" cx="420" cy="505" rx="34" ry="14"/>
-    <ellipse class="rubor" cx="580" cy="505" rx="34" ry="14"/>
-    <ellipse class="olhos" cx="440" cy="460" rx="23" ry="14"/>
-    <ellipse class="olhos" cx="560" cy="460" rx="23" ry="14"/>
-    <circle class="iris" cx="445" cy="462" r="10"/>
-    <circle class="iris" cx="565" cy="462" r="10"/>
-    <path class="sobrancelhas" d="M412,434 Q440,422 468,426"/>
-    <path class="sobrancelhas" d="M532,426 Q560,422 588,434"/>
-    <path class="boca" d="M482,566 Q500,562 518,566"/>
+    <ellipse class="rubor" cx="430" cy="508" rx="34" ry="13"/>
+    <ellipse class="rubor" cx="578" cy="508" rx="30" ry="12"/>
+    <path class="olhos" d="M418,462 Q448,446 476,460 Q448,473 418,462 Z"/>
+    <path class="olhos" d="M540,460 Q568,446 596,462 Q568,473 540,460 Z"/>
+    <circle class="iris" cx="458" cy="461" r="11"/>
+    <circle class="iris" cx="570" cy="461" r="11"/>
+    <circle cx="454" cy="457" r="3.5" fill="#ffffff"/>
+    <circle cx="566" cy="457" r="3.5" fill="#ffffff"/>
+    <path fill="none" stroke="#2b2320" stroke-width="4.5" stroke-linecap="round" d="M416,460 Q448,444 478,458"/>
+    <path fill="none" stroke="#2b2320" stroke-width="4.5" stroke-linecap="round" d="M538,458 Q568,444 598,460"/>
+    <path class="sobrancelhas" d="M414,436 Q448,420 480,425"/>
+    <path class="sobrancelhas" d="M536,425 Q568,420 600,436"/>
+    <path class="boca" d="M488,566 Q504,562 522,566"/>
   </g>
 </svg>

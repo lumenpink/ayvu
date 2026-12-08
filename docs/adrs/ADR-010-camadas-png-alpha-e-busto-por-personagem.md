@@ -1,13 +1,17 @@
-# ADR-010: Suporte a Camadas PNG (Alpha) e Busto Próprio por Personagem
+# ADR-010: Sprites P&B por Pose/Expressão (Nano Banana + `rembg`/`potrace`) em vez de Paper-Doll 7 Camadas
 
-- **Status:** Aceito
+- **Status:** Aceito (Atualizado em 2026-12-08)
 - **Data:** 2026-12-07
-- **Contexto:** Na PoC do universo `skz`, a vetorização automática de retratos *cel-shaded* com `vtracer` gerou SVGs pesados (300–600 KB) com perda de nitidez e sem separação semântica de camadas. Além disso, compartilhar uma única `cabeca_base` entre todos os integrantes anula a semelhança facial individual.
+- **Contexto:** O projeto inicial previa um *paper-doll* modular em 7 camadas SVG (`ADR-005`, `ADR-007`) gerado via ComfyUI (`animagine-xl-3.1`) + `vtracer` ou traço paramétrico. Nos testes empíricos da PoC `skz`:
+  1. **Paper-doll paramétrico em código** ficou visualmente simples demais.
+  2. **`vtracer` em retratos coloridos** gerou SVGs pesados (300–600 KB) com aspecto derretido e sem separação semântica de camadas.
+  3. **ComfyUI (`animagine-xl-3.1` + `IP-Adapter`)** não manteve consistência entre expressões (mudava cor de olhos e estilo entre personagens) nem gerou traço P&B puro sem tons de cinza, além de não variar braços/poses de forma previsível como nos sprites do universo `ufsc`.
 - **Decisão:**
-  1. **Camadas PNG com Canal Alpha:** O `paper_doll.rs` e o `POST /compose` (`server.rs`) passam a aceitar arquivos `.png` (gerados via ComfyUI + IP-Adapter + `rembg`) em qualquer camada, embutindo-os como `<image href="data:image/png;base64,..." width="1000" height="1400"/>` dentro do `<g id="camada-...">` correspondente, mantendo compatibilidade nativa com `resvg`/`usvg` no Sarau.
-  2. **Busto Próprio Opcional:** `[personagens.<id>]` no `manifesto.toml` aceita `busto_path` opcional (`.svg` ou `.png`), sobrescrevendo `cabeca_base_svg`/`corpo_padrao_svg` comuns quando a fidelidade facial individual for prioritária.
-- **Alternativas Descartadas:**
-  - *Forçar `vtracer` em retratos detalhados:* Descartado pela perda de qualidade e peso excessivo dos SVGs.
+  1. **Abandonar o paper-doll 7 camadas para os personagens do `skz`:** Adotar **sprites completos por `(personagem, expressao/pose)`** em traço nanquim P&B (mesmo fluxo validado no universo `ufsc`, onde as poses também variam braços), mantendo `manifesto.toml` e `POST /compose` compatíveis (e suporte opcional a `.png` base64 via `busto_path`).
+  2. **Divisão de Ferramentas de Arte:**
+     - **Personagens:** Gerados via **Nano Banana** (edição guiada consistente de corpo inteiro P&B + variações de expressão/braços), sem necessidade de pintar `#FF0000` manualmente.
+     - **Pós-processamento local (`scripts/png_to_svg_skz.py`):** Recorte automático de transparência via `rembg` (`bria-rmbg-2.0`) + vetorização `potrace` em duas camadas (`#silhueta-opaca` + `#traco-nanquim`).
+     - **Cenários (`camarim`, etc.):** Gerados no **ComfyUI** (RTX 3060 Ti na LAN).
 - **Consequências:**
-  - *Positivas:* Permite arte fiel às referências sem perda de nitidez e sem alterar o contrato `POST /compose` nem o rasterizador do Sarau.
-  - *Negativas / Trade-offs:* Camadas PNG embutidas não recebem recoloração CSS de `.pele` / `.cabelo`, dependendo apenas do `clima-overlay` global da cena.
+  - *Positivas:* Elimina edição manual pesada no Inkscape/GIMP, garante consistência de estilo e variações reais de braços/poses, e economiza tokens do Nano Banana ao deixá-lo restrito aos personagens.
+  - *Negativas / Trade-offs:* Menor reuso modular de roupas individuais (cada pose/expressão é um sprite fechado); depende de cota do Nano Banana para novos personagens/poses (ou migração futura para Flux.1 Kontext local).

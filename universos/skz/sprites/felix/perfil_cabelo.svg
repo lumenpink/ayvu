@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1400">
+  <g id="camada-cabelo-tras">
+    <path class="cabelo-sombra" d="M355,355 C330,455 338,560 365,645 L475,645 L490,565 C455,520 442,430 455,345 Z"/>
+  </g>
+  <g id="camada-cabelo-frente">
+    <path class="cabelo" d="M362,350 C385,225 585,228 606,365 C585,335 555,342 540,395 C520,348 492,345 470,390 C445,350 405,355 362,350 Z"/>
+    <path class="cabelo-brilho" d="M410,285 Q495,264 562,292 Q495,276 410,285 Z"/>
+  </g>
+</svg>

@@ -1,6 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1400">
   <g id="camada-cabeca-base">
-    <path class="pele" d="M365,420 C365,270 635,270 635,420 C635,540 570,630 500,640 C430,630 365,540 365,420 Z"/>
-    <path class="pele-sombra" d="M445,620 Q500,645 555,620 Q500,655 445,620 Z"/>
+    <!-- Left ear (visible in 3/4 view) -->
+    <path class="pele" d="M362,458 C340,455 338,515 366,522 C372,505 372,475 362,458 Z"/>
+    <path class="pele-sombra" d="M352,472 C346,482 348,502 358,508"/>
+    <!-- Manhwa jawline & face contour -->
+    <path class="pele" d="M372,380 C372,265 628,265 636,392 C642,468 632,535 588,588 C556,624 522,638 504,638 C478,638 418,605 388,548 C368,508 368,440 372,380 Z"/>
+    <!-- Subtle chin & cheek shadow -->
+    <path class="pele-sombra" d="M402,566 C445,612 528,622 586,584 C548,626 480,642 402,566 Z"/>
+    <!-- Subtle nose bridge & tip -->
+    <path fill="none" stroke="#b98b74" stroke-width="2.5" stroke-linecap="round" d="M518,452 L530,512 Q522,522 508,520"/>
   </g>
 </svg>
