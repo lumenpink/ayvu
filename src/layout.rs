@@ -200,14 +200,19 @@ pub fn calculate_cohesive_panel_layout(
         }
 
         // 4. Resolução de conflito contra balões anteriores (balões nunca se sobrepõem)
-        // Balões só descem se houver sobreposição no eixo horizontal (mesma coluna)
+        // Para falantes diferentes, tenta posicionar lado a lado no topo antes de empilhar verticalmente (SIGGRAPH '96)
         if !is_same_speaker_continuation {
             for prev in &balloons {
-                let horiz_overlap = bx < prev.x + prev.w + 4.0 && bx + bw + 4.0 > prev.x;
-                if horiz_overlap {
-                    let b_rect = Rect::new(bx, by, bw, bh);
-                    let prev_rect = Rect::new(prev.x, prev.y, prev.w, prev.h);
-                    if b_rect.intersects_with_margin(&prev_rect, 2.0) {
+                let b_rect = Rect::new(bx, by, bw, bh);
+                let prev_rect = Rect::new(prev.x, prev.y, prev.w, prev.h);
+                if b_rect.intersects_with_margin(&prev_rect, 2.0) {
+                    let right_candidate = prev.x + prev.w + 8.0;
+                    let left_candidate = prev.x - bw - 8.0;
+                    if right_candidate + bw <= panel_w - 12.0 {
+                        bx = right_candidate;
+                    } else if left_candidate >= 12.0 {
+                        bx = left_candidate;
+                    } else {
                         by = (prev.y + prev.h + 4.0).max(by);
                     }
                 }
@@ -217,44 +222,6 @@ pub fn calculate_cohesive_panel_layout(
         bx = bx.clamp(12.0, (panel_w - bw - 12.0).max(12.0));
         by = by.clamp(8.0, (panel_h - bh - 12.0).max(8.0));
 
-        // 5. Canal de rabicho estreito em agulha (Comic Chat Style)
-        // A ponta do rabicho sempre afunila até bem próximo do seu destino (boca)
-        let safe_mouth_y = (turn.mouth_y - 4.0).max(by + bh + 14.0);
-
-        // Verifica se há falas posteriores do mesmo falante no painel
-        let has_later_speech_same_speaker =
-            turns.iter().skip(i + 1).any(|t| t.speaker == turn.speaker);
-
-        // Se houver falas posteriores do mesmo falante, o rabicho é compacto e aponta
-        // para a lateral externa para nunca perfurar o balão seguinte abaixo dele
-        let (tail_base_x, tip_x, safe_tip_y) = if has_later_speech_same_speaker {
-            if turn.speaker_x < panel_w * 0.45 {
-                (bx + 6.0, (bx - 6.0).max(4.0), by + bh + 8.0)
-            } else {
-                (
-                    (bx + bw - 13.0).max(bx + 6.0),
-                    (bx + bw + 6.0).min(panel_w - 4.0),
-                    by + bh + 8.0,
-                )
-            }
-        } else {
-            let base_x = if turn.speaker_x < bx + (bw * 0.4) {
-                (bx + 14.0).clamp(bx + 6.0, (bx + bw - 14.0).max(bx + 6.0))
-            } else if turn.speaker_x > bx + (bw * 0.6) {
-                ((bx + bw - 21.0).max(bx + 14.0)).clamp(bx + 6.0, (bx + bw - 14.0).max(bx + 6.0))
-            } else {
-                ((bx + bw * 0.5) - 3.5).clamp(bx + 6.0, (bx + bw - 14.0).max(bx + 6.0))
-            };
-            (base_x, turn.speaker_x, safe_mouth_y)
-        };
-
-        let tail = BalloonTail {
-            tip_x,
-            tip_y: safe_tip_y,
-            base_x: tail_base_x,
-            base_w: 7.0,
-        };
-
         balloons.push(DockedBalloon {
             x: bx,
             y: by,
@@ -262,11 +229,115 @@ pub fn calculate_cohesive_panel_layout(
             h: bh,
             text: turn.text.clone(),
             balloon_type: turn.balloon_type,
-            tail,
+            tail: BalloonTail {
+                tip_x: turn.speaker_x,
+                tip_y: turn.mouth_y,
+                base_x: bx + bw * 0.5 - 3.5,
+                base_w: 7.0,
+            },
         });
     }
 
+    // 5. Segundo passe: canal de rabicho estreito garantindo que NENHUM rabicho cruze outro balão
+    let rects: Vec<Rect> = balloons
+        .iter()
+        .map(|b| Rect::new(b.x, b.y, b.w, b.h))
+        .collect();
+
+    for (i, b) in balloons.iter_mut().enumerate() {
+        let turn = &turns[i];
+        let bx = b.x;
+        let by = b.y;
+        let bw = b.w;
+        let bh = b.h;
+        let base_y = by + bh;
+        let safe_mouth_y = (turn.mouth_y - 4.0).max(base_y + 14.0);
+
+        let default_base_x = if turn.speaker_x < bx + (bw * 0.4) {
+            (bx + 14.0).clamp(bx + 6.0, (bx + bw - 14.0).max(bx + 6.0))
+        } else if turn.speaker_x > bx + (bw * 0.6) {
+            ((bx + bw - 21.0).max(bx + 14.0)).clamp(bx + 6.0, (bx + bw - 14.0).max(bx + 6.0))
+        } else {
+            ((bx + bw * 0.5) - 3.5).clamp(bx + 6.0, (bx + bw - 14.0).max(bx + 6.0))
+        };
+
+        let has_later_same = turns.iter().skip(i + 1).any(|t| t.speaker == turn.speaker);
+        let default_crosses = tail_crosses_any_balloon(
+            default_base_x + 3.5,
+            base_y,
+            turn.speaker_x,
+            safe_mouth_y,
+            &rects,
+            i,
+        );
+
+        let (tail_base_x, tip_x, safe_tip_y) = if !has_later_same && !default_crosses {
+            (default_base_x, turn.speaker_x, safe_mouth_y)
+        } else {
+            let left_opt = (bx + 6.0, (bx - 6.0).max(4.0), base_y + 8.0);
+            let right_opt = (
+                (bx + bw - 13.0).max(bx + 6.0),
+                (bx + bw + 6.0).min(panel_w - 4.0),
+                base_y + 8.0,
+            );
+            let prefer_left = turn.speaker_x < bx + bw * 0.5;
+            let (first, second) = if prefer_left {
+                (left_opt, right_opt)
+            } else {
+                (right_opt, left_opt)
+            };
+
+            if !tail_crosses_any_balloon(first.0 + 3.5, base_y, first.1, first.2, &rects, i) {
+                first
+            } else if !tail_crosses_any_balloon(
+                second.0 + 3.5,
+                base_y,
+                second.1,
+                second.2,
+                &rects,
+                i,
+            ) {
+                second
+            } else {
+                first
+            }
+        };
+
+        b.tail = BalloonTail {
+            tip_x,
+            tip_y: safe_tip_y,
+            base_x: tail_base_x,
+            base_w: 7.0,
+        };
+    }
+
     PanelBalloonLayout { balloons }
+}
+
+fn tail_crosses_any_balloon(
+    base_cx: f64,
+    base_y: f64,
+    tip_x: f64,
+    tip_y: f64,
+    rects: &[Rect],
+    self_idx: usize,
+) -> bool {
+    for k in 1..=12 {
+        let t = (k as f64) / 12.0;
+        let px = base_cx + (tip_x - base_cx) * t;
+        let py = base_y + (tip_y - base_y) * t;
+        for (j, r) in rects.iter().enumerate() {
+            if j != self_idx
+                && px >= r.x - 1.0
+                && px <= r.right() + 1.0
+                && py >= r.y - 1.0
+                && py <= r.bottom() + 1.0
+            {
+                return true;
+            }
+        }
+    }
+    false
 }
 
 /// Calcula o posicionamento e acoplamento em degrau (Stepped Docking) dos balões (legado/retrocompatível)

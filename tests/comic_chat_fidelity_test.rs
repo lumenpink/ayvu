@@ -305,3 +305,88 @@ fn test_tail_tip_always_reaches_mouth_destination() {
         b.tail.tip_y
     );
 }
+
+#[test]
+fn test_two_different_speakers_stay_side_by_side_at_top() {
+    let turns = vec![
+        DialogueTurn {
+            speaker: "Maresia".to_string(),
+            speaker_x: 95.0,
+            mouth_y: 205.0,
+            text: "Oi Neblina! Tudo bem por aqui hoje?".to_string(),
+            balloon_type: BalloonType::Speech,
+        },
+        DialogueTurn {
+            speaker: "Neblina".to_string(),
+            speaker_x: 285.0,
+            mouth_y: 210.0,
+            text: "Sera que vai chover de novo?".to_string(),
+            balloon_type: BalloonType::Thought,
+        },
+    ];
+    let obstacles = PanelObstacles {
+        captions: vec![Rect::new(12.0, 12.0, 356.0, 24.0)],
+        characters: vec![
+            Rect::new(50.0, 140.0, 90.0, 150.0),
+            Rect::new(240.0, 140.0, 90.0, 150.0),
+        ],
+    };
+
+    let layout = calculate_cohesive_panel_layout(&turns, 380.0, 300.0, &obstacles);
+    let b0 = &layout.balloons[0];
+    let b1 = &layout.balloons[1];
+
+    assert!(
+        (b0.y - b1.y).abs() <= 20.0,
+        "Two balloons from different speakers must stay side-by-side near top (b0.y={:.1}, b1.y={:.1})",
+        b0.y,
+        b1.y
+    );
+    assert!(
+        b0.x + b0.w <= b1.x + 2.0,
+        "Left balloon ({:.1}..{:.1}) must not overlap right balloon ({:.1})",
+        b0.x,
+        b0.x + b0.w,
+        b1.x
+    );
+}
+
+#[test]
+fn test_tail_never_intersects_any_other_balloon_rect() {
+    let turns = vec![
+        DialogueTurn {
+            speaker: "Maresia".to_string(),
+            speaker_x: 110.0,
+            mouth_y: 230.0,
+            text: "Primeira fala bem longa para testar".to_string(),
+            balloon_type: BalloonType::Speech,
+        },
+        DialogueTurn {
+            speaker: "Neblina".to_string(),
+            speaker_x: 120.0,
+            mouth_y: 230.0,
+            text: "Segunda fala logo abaixo".to_string(),
+            balloon_type: BalloonType::Speech,
+        },
+    ];
+    let layout = calculate_cohesive_panel_layout(&turns, 380.0, 300.0, &PanelObstacles::default());
+    let b0 = &layout.balloons[0];
+    let b1 = &layout.balloons[1];
+    let b1_rect = Rect::new(b1.x, b1.y, b1.w, b1.h);
+
+    let base_cx = b0.tail.base_x + b0.tail.base_w * 0.5;
+    let base_y = b0.y + b0.h;
+    // Sample 10 points along the tail segment (excluding start at y=b0.y+b0.h)
+    for k in 1..=10 {
+        let t = (k as f64) / 10.0;
+        let px = base_cx + (b0.tail.tip_x - base_cx) * t;
+        let py = base_y + (b0.tail.tip_y - base_y) * t;
+        let hits =
+            px >= b1_rect.x && px <= b1_rect.right() && py >= b1_rect.y && py <= b1_rect.bottom();
+        assert!(
+            !hits,
+            "Tail of balloon 0 ({:.1},{:.1})->({:.1},{:.1}) must not cross balloon 1 ({:?})",
+            base_cx, base_y, b0.tail.tip_x, b0.tail.tip_y, b1_rect
+        );
+    }
+}
