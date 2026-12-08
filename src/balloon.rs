@@ -291,25 +291,21 @@ pub fn render_organic_ink_rect_path(
         let base_y = y + h;
         let t_dx = t.tip_x - base_cx;
         let t_dy = (safe_tip_y - base_y).max(10.0);
-        let bow = if t_dx.abs() < 15.0 {
-            if base_cx > x + w * 0.5 {
-                4.0
-            } else {
-                -4.0
-            }
-        } else {
-            0.0
-        };
+        let tail_len = (t_dx * t_dx + t_dy * t_dy).sqrt().max(10.0);
+        let nx_perp = -t_dy / tail_len;
+        let ny_perp = t_dx / tail_len;
+        let sign = if t.tip_x >= base_cx { 1.0 } else { -1.0 };
+        let alt = 0.08 * tail_len * sign;
 
-        let cp1_x = t_base_x2 + t_dx * 0.10 + bow;
-        let cp1_y = base_y + t_dy * 0.45;
-        let cp2_x = t.tip_x - t_dx * 0.25 + bow * 0.7;
-        let cp2_y = safe_tip_y - t_dy * 0.25;
+        let cp1_x = t_base_x2 + (t.tip_x - t_base_x2) * 0.33 + nx_perp * alt;
+        let cp1_y = base_y + t_dy * 0.33 + ny_perp * alt;
+        let cp2_x = t_base_x2 + (t.tip_x - t_base_x2) * 0.67 + nx_perp * alt;
+        let cp2_y = base_y + t_dy * 0.67 + ny_perp * alt;
 
-        let cp3_x = t.tip_x - t_dx * 0.20 + bow * 0.7;
-        let cp3_y = safe_tip_y - t_dy * 0.30;
-        let cp4_x = t_base_x1 + t_dx * 0.15 + bow;
-        let cp4_y = base_y + t_dy * 0.45;
+        let cp3_x = t.tip_x + (t_base_x1 - t.tip_x) * 0.33 + nx_perp * alt;
+        let cp3_y = safe_tip_y - t_dy * 0.33 + ny_perp * alt;
+        let cp4_x = t.tip_x + (t_base_x1 - t.tip_x) * 0.67 + nx_perp * alt;
+        let cp4_y = safe_tip_y - t_dy * 0.67 + ny_perp * alt;
 
         // Descida em curva suave até a boca (estilo Comic Chat)
         d.push_str(&format!(
@@ -616,23 +612,20 @@ pub fn render_jagged_squircle_path(
         let base_y = end_y;
         let t_dx = t.tip_x - base_cx;
         let t_dy = (safe_tip_y - base_y).max(10.0);
-        let bow = if t_dx.abs() < 15.0 {
-            if base_cx > x + w * 0.5 {
-                4.0
-            } else {
-                -4.0
-            }
-        } else {
-            0.0
-        };
-        let cp1_x = t_base_x2 + t_dx * 0.10 + bow;
-        let cp1_y = base_y + t_dy * 0.45;
-        let cp2_x = t.tip_x - t_dx * 0.25 + bow * 0.7;
-        let cp2_y = safe_tip_y - t_dy * 0.25;
-        let cp3_x = t.tip_x - t_dx * 0.20 + bow * 0.7;
-        let cp3_y = safe_tip_y - t_dy * 0.30;
-        let cp4_x = t_base_x1 + t_dx * 0.15 + bow;
-        let cp4_y = base_y + t_dy * 0.45;
+        let tail_len = (t_dx * t_dx + t_dy * t_dy).sqrt().max(10.0);
+        let nx_perp = -t_dy / tail_len;
+        let ny_perp = t_dx / tail_len;
+        let sign = if t.tip_x >= base_cx { 1.0 } else { -1.0 };
+        let alt = 0.08 * tail_len * sign;
+
+        let cp1_x = t_base_x2 + (t.tip_x - t_base_x2) * 0.33 + nx_perp * alt;
+        let cp1_y = base_y + t_dy * 0.33 + ny_perp * alt;
+        let cp2_x = t_base_x2 + (t.tip_x - t_base_x2) * 0.67 + nx_perp * alt;
+        let cp2_y = base_y + t_dy * 0.67 + ny_perp * alt;
+        let cp3_x = t.tip_x + (t_base_x1 - t.tip_x) * 0.33 + nx_perp * alt;
+        let cp3_y = safe_tip_y - t_dy * 0.33 + ny_perp * alt;
+        let cp4_x = t.tip_x + (t_base_x1 - t.tip_x) * 0.67 + nx_perp * alt;
+        let cp4_y = safe_tip_y - t_dy * 0.67 + ny_perp * alt;
 
         // Rabicho curvo suave descendo até a boca e voltando para a base
         d.push_str(&format!(

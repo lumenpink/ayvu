@@ -1,6 +1,6 @@
 [package]
 name = "ayvu"
-version = "0.1.0-dev.151+20261208.653f1aa"
+version = "0.1.0-dev.152+20261208.b1afe84"
 edition = "2021"
 authors = ["Lumen Pink <hi@lumen.pink>"]
 description = "Declarative comic strip generator inspired by Microsoft Comic Chat"

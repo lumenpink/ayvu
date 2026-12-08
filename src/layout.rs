@@ -215,6 +215,7 @@ pub fn calculate_cohesive_panel_layout(
     obstacles: &PanelObstacles,
 ) -> PanelBalloonLayout {
     let mut balloons: Vec<DockedBalloon> = Vec::new();
+    let mut route_rgns: Vec<(f64, f64)> = Vec::new();
     let max_balloon_w = (panel_w * 0.47).clamp(130.0, 182.0);
 
     for (i, turn) in turns.iter().enumerate() {
@@ -283,6 +284,21 @@ pub fn calculate_cohesive_panel_layout(
             &earlier_tails,
             &obstacles.characters,
         );
+
+        // SetRouteRgn (portado de microsoft/comic-chat): encolhe o corredor livre dos balões acima
+        for (j, prev_b) in balloons.iter().enumerate() {
+            if turns[j].speaker != turn.speaker && by >= prev_b.y + prev_b.h - 2.0 {
+                if turn.speaker_x > turns[j].speaker_x {
+                    route_rgns[j].1 = route_rgns[j].1.min(bx - 2.0).max(route_rgns[j].0);
+                } else {
+                    route_rgns[j].0 = route_rgns[j].0.max(bx + bw + 2.0).min(route_rgns[j].1);
+                }
+            }
+        }
+
+        let rgn_left = bx + 8.0;
+        let rgn_right = (bx + bw - 8.0).max(rgn_left);
+        route_rgns.push((rgn_left, rgn_right));
 
         balloons.push(DockedBalloon {
             x: bx,
@@ -360,8 +376,20 @@ pub fn calculate_cohesive_panel_layout(
             };
             (stem_x, stem_x + 3.5, lower.y - 0.5)
         } else {
-            // Tenta múltiplos pontos de ancoragem na base antes de aceitar qualquer cruzamento
+            let (rgn_l, rgn_r) = route_rgns[i];
+            let rgn_mid =
+                ((rgn_l + rgn_r) * 0.5 - 3.5).clamp(bx + 6.0, (bx + bw - 14.0).max(bx + 6.0));
+            // Limite angular de 45° (CBWoodringNormal::AddArrow): |dx| <= dy
+            let tail_dy = (safe_mouth_y - base_y).max(14.0);
+            let angle_clamped = (target_tip_x - 3.5)
+                .clamp(target_tip_x - tail_dy - 3.5, target_tip_x + tail_dy - 3.5)
+                .clamp(rgn_l, (rgn_r - 7.0).max(rgn_l))
+                .clamp(bx + 6.0, (bx + bw - 14.0).max(bx + 6.0));
+
+            // Tenta primeiro o ponto no route_rgn reservado (45° e centro), depois demais pontos
             let mut candidates = vec![
+                angle_clamped,
+                rgn_mid,
                 default_base_x,
                 (bx + 8.0).clamp(bx + 6.0, (bx + bw - 14.0).max(bx + 6.0)),
                 (bx + 14.0).clamp(bx + 6.0, (bx + bw - 14.0).max(bx + 6.0)),

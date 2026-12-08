@@ -1,24 +1,29 @@
-# Balões Retangulares Orgânicos (Estilo Microsoft Comic Chat — SIGGRAPH '96)
+# Balões Retangulares Orgânicos (Portado de `microsoft/comic-chat`, MIT — SIGGRAPH '96)
 
 - **Ticket:** #40
-- **Referência Técnica:** Kurlander, Skelly & Salesin, *"Comic Chat"* (Microsoft Research, SIGGRAPH '96).
+- **Referência Técnica e Código-Fonte:** `microsoft/comic-chat` (`v1.0/client/panel.cpp` e `v1.0/client/balloon.cpp`, licença MIT), baseado em Kurlander, Skelly & Salesin (*"Comic Chat"*, SIGGRAPH '96).
 
-## Regras Arquiteturais (100% aderentes ao Comic Chat, com sprites próprios e saída SVG)
+## 1. Bordas dos Balões (Mapeadas para SVG)
+No `v1.0/client/balloon.cpp` original, os 3 tipos base compartilham a mesma caixa retangular justa com ondulação orgânica (`AddWavies` via B-spline em volta do texto):
+- **Fala (`Speech` / `CBWoodringNormal`):** contorno contínuo sólido (`stroke-width="1.8"`) com cantos arredondados (`r = 5.0px`) e ondulação orgânica (`±1.5px`) + rabicho integrado em arco.
+- **Sussurro (`Whisper` / `CBWoodringWhisper`):** mesma geometria contínua com traço tracejado (`stroke-dasharray="4,3"`).
+- **Pensamento (`Thought` / `CBWoodringThink`):** nuvem lobulada + cadeia de bolhas decrescentes (`BUBBLEHEIGHT` até o alvo) sem rabicho triangular.
+- **Grito (`Shout`, extensão do Ayvu):** pontas assimétricas (`4.0px` a `11.0px`) sobre caixa retangular compacta (`stroke-width="2.4"`).
 
-1. **Zona Exclusiva de Balões (Sem Oclusão Facial):**
-   - A faixa superior do quadro (`y` acima do topo da cabeça dos personagens menos margem de respiro) é reservada exclusivamente para legendas e balões.
-   - Nenhum corpo de balão pode cobrir rostos/cabeças do elenco nem sobrepor outro balão ou legenda.
+## 2. Alocação e Corredor de Rabicho (`QueryRouteRgn` / `SetRouteRgn`)
+Portado diretamente de `CUnitPanel::LayoutBalloon`, `GetInterveningBBox`, `CBalloon::QueryRouteRgn` e `CBalloon::SetRouteRgn`:
+1. Cada balão `i` nasce com seu intervalo horizontal de saída de rabicho na base: `route_rgn = [b.x + 8.0, b.x + b.w - 8.0]`.
+2. Ao posicionar um balão posterior `k` (falante em `OtherToX`), para cada balão anterior `i < k` (falante em `toX_i`):
+   - `QueryRouteRgn(OtherToX)` reserva uma faixa mínima (`MIN_ROUTE_WIDTH ≈ 18px` em coordenadas SVG do painel `380px`) para que `k` não invada o corredor do rabicho de `i`.
+   - Após posicionar `k`, `SetRouteRgn` encolhe o `route_rgn` de `i` para o lado livre (`route_right_i = min(route_right_i, k.x)` ou `route_left_i = max(route_left_i, k.right)`).
+3. **Ordem de leitura estrita:** igual a `GetInterveningBBox` — na mesma linha apenas estritamente à direita, ou abaixo da borda inferior dos balões que se sobrepõem horizontalmente.
+4. **Quebra automática de quadro (*Panel Break*):** via `plan_panel_balloon_pages`, fechando o quadro antes de invadir cabeças (`b.y + b.h > c.y - 10.0`).
 
-2. **Posicionamento Guloso em Ordem de Leitura Estrita:**
-   - Os balões são alocados sequencialmente na ordem das falas (`0..N`) e, uma vez posicionados, não se movem.
-   - **Ordem de leitura:** o balão `i` só pode ficar na **mesma linha** estritamente à direita de `i - 1` (`x >= prev.right + h_gap`, `y >= prev.y`) ou em uma **linha inferior** (`y >= prev.bottom + v_gap`).
-   - **Vínculo com o falante:** o balão busca alinhamento horizontal próximo ao `speaker_x` do falante para manter rabichos curtos e locais.
+## 3. Construção do Rabicho (`CBWoodringNormal::AddArrow`)
+1. `xbreak` é escolhido no centro do `route_rgn` reservado (`(route_left + route_right) * 0.5`).
+2. **Limite angular de 45°:** se o ângulo da vertical entre `(xbreak, base_y)` e `(tip_x, tip_y)` exceder `45°` (`|dx| > dy`), aproxima `xbreak` de `tip_x` dentro do `route_rgn` (ou limita a abertura) para evitar rabichos cortando o quadro na diagonal.
+3. **Curvatura proporcional de 5% (`alt = 0.05 * tailLen`):** as duas bordas Bézier do rabicho curvam na mesma direção (`sign = tip_x > base_cx ? 1 : -1`), criando um lado côncavo e outro convexo afinando até a ponta — sem triângulos rígidos ou cruzamentos.
+4. **Encadeamento do mesmo falante:** se dois balões consecutivos/empilhados pertencem ao mesmo falante, o superior conecta na borda superior do inferior (`lower.y - 0.5`).
 
-3. **Quebra Automática de Quadro (*Panel Break*):**
-   - Se uma nova fala não couber dentro da zona superior livre sem invadir cabeças ou sobrepor balões, o motor fecha o quadro atual e abre um novo quadro de continuação com o mesmo cenário e elenco (`plan_panel_balloon_pages`).
-   - **Decisão para a Natasha:** mantemos `calculate_cohesive_panel_layout` como empacotador de quadro único (para compatibilidade com testes unitários isolados) e expomos `plan_panel_balloon_pages` para o renderizador SVG aplicar *panel breaks* reais.
-
-4. **Geometria SVG e Rabichos:**
-   - **Fala (`Speech`):** retângulo compacto (`r = 5.0px`) com ondulação contínua de nanquim (`±1.5px`) em um único `<path>` (`stroke-width="1.8"`).
-   - **Grito (`Shout`):** pontas assimétricas (`4.0px` a `11.0px`), `stroke-width="2.4"`.
-   - **Rabicho:** base estreita (`7–9px`), parada de `10px` antes do ponto-alvo do rosto (SIGGRAPH '96 *standoff*), curvatura local ao balão (sem referência global fixa) e encadeamento vertical quando há dois balões do mesmo falante empilhados.
+## Decisão para a Natasha
+- Mantemos `calculate_cohesive_panel_layout` como entrada única para empacotamento de um quadro (usado pelos testes unitários existentes) e `plan_panel_balloon_pages` para o renderizador SVG com quebra automática de quadros.
