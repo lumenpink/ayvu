@@ -28,6 +28,14 @@ pub struct PanelBalloonLayout {
     pub balloons: Vec<DockedBalloon>,
 }
 
+/// Página de balões gerada por quebra automática de quadro (SIGGRAPH '96 Panel Break)
+#[derive(Debug, Clone, PartialEq)]
+pub struct PanelBalloonPage {
+    pub turn_start: usize,
+    pub turn_end: usize,
+    pub layout: PanelBalloonLayout,
+}
+
 /// Caixa delimitadora alinhada aos eixos (Axis-Aligned Bounding Box)
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Rect {
@@ -126,6 +134,88 @@ impl SceneContinuityTracker {
         self.current_slots = new_slots.clone();
         new_slots
     }
+}
+
+/// Planeja os balões com quebra automática de quadro (SIGGRAPH '96 Panel Break) quando
+/// novas falas não cabem na faixa superior sem invadir cabeças ou sobrepor balões.
+pub fn plan_panel_balloon_pages(
+    turns: &[DialogueTurn],
+    panel_w: f64,
+    panel_h: f64,
+    obstacles: &PanelObstacles,
+) -> Vec<PanelBalloonPage> {
+    if turns.is_empty() {
+        return vec![PanelBalloonPage {
+            turn_start: 0,
+            turn_end: 0,
+            layout: PanelBalloonLayout { balloons: vec![] },
+        }];
+    }
+
+    let mut pages = Vec::new();
+    let mut start = 0;
+
+    while start < turns.len() {
+        let page_captions = if start == 0 {
+            obstacles.captions.clone()
+        } else {
+            Vec::new()
+        };
+        let page_obstacles = PanelObstacles {
+            captions: page_captions,
+            characters: obstacles.characters.clone(),
+        };
+
+        let top_ceiling_y = page_obstacles
+            .captions
+            .iter()
+            .map(|c| c.bottom() + 4.0)
+            .fold(12.0_f64, f64::max);
+
+        // Zona exclusiva de balões: acima do topo da cabeça do personagem mais alto (com 10px de respiro)
+        let min_char_y = page_obstacles
+            .characters
+            .iter()
+            .map(|c| c.y)
+            .fold(panel_h * 0.55, f64::min);
+        let zone_bottom = (min_char_y - 10.0)
+            .max(top_ceiling_y + 42.0)
+            .min(panel_h * 0.58);
+
+        let mut end = start + 1;
+        while end < turns.len() {
+            let candidate_layout = calculate_cohesive_panel_layout(
+                &turns[start..=end],
+                panel_w,
+                panel_h,
+                &page_obstacles,
+            );
+            let overflows_zone = candidate_layout.balloons.iter().any(|b| {
+                let extra = if b.balloon_type == BalloonType::Shout {
+                    6.0
+                } else {
+                    0.0
+                };
+                b.y + b.h + extra > zone_bottom
+            });
+
+            if overflows_zone {
+                break;
+            }
+            end += 1;
+        }
+
+        let final_layout =
+            calculate_cohesive_panel_layout(&turns[start..end], panel_w, panel_h, &page_obstacles);
+        pages.push(PanelBalloonPage {
+            turn_start: start,
+            turn_end: end,
+            layout: final_layout,
+        });
+        start = end;
+    }
+
+    pages
 }
 
 /// Calcula o posicionamento de balões com resolução geométrica de não-colisão (Comic Chat style)
