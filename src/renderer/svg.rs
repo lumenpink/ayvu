@@ -1179,7 +1179,6 @@ pub fn render_markdown_strip_to_svg(strip: &MarkdownStrip) -> String {
                     .map(|s| s.as_str())
                     .unwrap_or("center");
                 let sp_x = match panel.camera_plan {
-                    CameraPlan::Establishing => 80.0,
                     CameraPlan::SoloMedium => panel_w - 70.0,
                     _ => match slot {
                         "left" => 80.0,
