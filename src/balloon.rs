@@ -189,7 +189,7 @@ pub fn render_organic_ink_rect_path(
     tail: Option<BalloonTail>,
 ) -> String {
     let mut d = String::new();
-    let r = 2.5; // Levíssimo chanfro nos cantos característico do nanquim manual
+    let r = 4.5; // Cantos retangulares levemente suavizados (estilo Comic Chat)
 
     // Ponto inicial no topo esquerdo após o chanfro
     d.push_str(&format!("M {:.1} {:.1} ", x + r, y));
@@ -463,63 +463,15 @@ pub fn render_rectangular_balloon_svg_with_tail(
     match balloon_type {
         BalloonType::Speech => {
             let path_d = render_organic_ink_rect_path(bx, by, bw, bh, tail);
-            // Traço base suave nas arestas horizontais (1.6px) com preenchimento branco opaco
             out.push_str(&format!(
-                r##"<path d="{}" fill="#ffffff" stroke="#000000" stroke-width="1.6" stroke-linejoin="round" />"##,
+                r##"<path d="{}" fill="#ffffff" stroke="#000000" stroke-width="1.8" stroke-linejoin="round" />"##,
                 path_d
             ));
-
-            // Reforço caligráfico de bico de pena nas descidas verticais (2.5px)
-            out.push_str(&format!(
-                r##"<path d="M {:.1} {:.1} L {:.1} {:.1}" fill="none" stroke="#000000" stroke-width="2.5" stroke-linecap="round" />"##,
-                bx + bw, by + 4.0, bx + bw, by + bh - 4.0
-            ));
-            out.push_str(&format!(
-                r##"<path d="M {:.1} {:.1} L {:.1} {:.1}" fill="none" stroke="#000000" stroke-width="2.5" stroke-linecap="round" />"##,
-                bx, by + 4.0, bx, by + bh - 4.0
-            ));
-
-            // Reforço de pressão na raiz do rabicho (2.2px afunilando em curva Bézier)
-            if let Some(t) = tail {
-                let t_base_x1 = t
-                    .base_x
-                    .clamp(bx + 4.0, (bx + bw - 4.0 - t.base_w).max(bx + 4.0));
-                let t_base_x2 = (t_base_x1 + t.base_w).min(bx + bw - 4.0);
-                let safe_tip_y = t.tip_y.max(by + bh + 14.0);
-                let base_cx = (t_base_x1 + t_base_x2) * 0.5;
-                let base_y = by + bh;
-                let t_dx = t.tip_x - base_cx;
-                let t_dy = (safe_tip_y - base_y).max(10.0);
-                let bow = if t_dx.abs() < 15.0 {
-                    if base_cx > 190.0 {
-                        -6.0
-                    } else {
-                        6.0
-                    }
-                } else {
-                    0.0
-                };
-                let cp1_x = t_base_x2 + t_dx * 0.10 + bow;
-                let cp1_y = base_y + t_dy * 0.45;
-                let cp2_x = t.tip_x - t_dx * 0.25 + bow * 0.7;
-                let cp2_y = safe_tip_y - t_dy * 0.25;
-                let cp3_x = t.tip_x - t_dx * 0.20 + bow * 0.7;
-                let cp3_y = safe_tip_y - t_dy * 0.30;
-                let cp4_x = t_base_x1 + t_dx * 0.15 + bow;
-                let cp4_y = base_y + t_dy * 0.45;
-
-                out.push_str(&format!(
-                    r##"<path d="M {:.1} {:.1} C {:.1} {:.1}, {:.1} {:.1}, {:.1} {:.1} C {:.1} {:.1}, {:.1} {:.1}, {:.1} {:.1}" fill="none" stroke="#000000" stroke-width="2.2" stroke-linejoin="round" />"##,
-                    t_base_x2, base_y,
-                    cp1_x, cp1_y, cp2_x, cp2_y, t.tip_x, safe_tip_y,
-                    cp3_x, cp3_y, cp4_x, cp4_y, t_base_x1, base_y
-                ));
-            }
         }
         BalloonType::Shout => {
             let path_d = render_jagged_squircle_path(bx, by, bw, bh, tail);
             out.push_str(&format!(
-                r##"<path d="{}" fill="#ffffff" stroke="#000000" stroke-width="3.5" stroke-linejoin="miter" />"##,
+                r##"<path d="{}" fill="#ffffff" stroke="#000000" stroke-width="2.4" stroke-linejoin="round" />"##,
                 path_d
             ));
         }
@@ -613,28 +565,34 @@ pub fn render_jagged_squircle_path(
     let mut d = String::new();
     let spikes_h = 6;
     let spikes_v = 4;
-    let amp = 6.0;
+    let amp = 4.5;
+    let h_amps = [4.5, 10.5, 5.5, 11.5, 4.0, 9.0];
+    let v_amps = [5.0, 10.0, 4.5, 9.5];
 
     d.push_str(&format!("M {:.1} {:.1} ", x, y + amp));
 
-    // Top edge
+    // Top edge (asymmetric spikes)
     let seg_w = w / (spikes_h as f64);
     for i in 0..spikes_h {
         let sx = x + (i as f64) * seg_w;
-        let mid_x = sx + seg_w * 0.5;
+        let mid_x = sx + seg_w * (0.42 + 0.16 * ((i % 2) as f64));
         let end_x = sx + seg_w;
-        d.push_str(&format!("L {:.1} {:.1} ", mid_x, y - amp));
-        d.push_str(&format!("L {:.1} {:.1} ", end_x, y + amp));
+        let peak = h_amps[i % h_amps.len()];
+        let valley = 2.5 + ((i % 3) as f64);
+        d.push_str(&format!("L {:.1} {:.1} ", mid_x, y - peak));
+        d.push_str(&format!("L {:.1} {:.1} ", end_x, y + valley));
     }
 
-    // Right edge
+    // Right edge (asymmetric spikes)
     let seg_h = h / (spikes_v as f64);
     for i in 0..spikes_v {
         let sy = y + amp + (i as f64) * seg_h;
-        let mid_y = sy + seg_h * 0.5;
+        let mid_y = sy + seg_h * (0.44 + 0.14 * ((i % 2) as f64));
         let end_y = sy + seg_h;
-        d.push_str(&format!("L {:.1} {:.1} ", x + w + amp, mid_y));
-        d.push_str(&format!("L {:.1} {:.1} ", x + w - amp, end_y));
+        let peak = v_amps[i % v_amps.len()];
+        let valley = 2.5 + ((i % 2) as f64) * 1.5;
+        d.push_str(&format!("L {:.1} {:.1} ", x + w + peak, mid_y));
+        d.push_str(&format!("L {:.1} {:.1} ", x + w - valley, end_y));
     }
 
     // Bottom edge with tail
@@ -694,20 +652,24 @@ pub fn render_jagged_squircle_path(
     } else {
         for i in 0..spikes_h {
             let sx = x + w - (i as f64) * seg_w;
-            let mid_x = sx - seg_w * 0.5;
+            let mid_x = sx - seg_w * (0.42 + 0.16 * ((i % 2) as f64));
             let end_x = sx - seg_w;
-            d.push_str(&format!("L {:.1} {:.1} ", mid_x, y + h + amp));
-            d.push_str(&format!("L {:.1} {:.1} ", end_x, y + h - amp));
+            let peak = h_amps[(i + 2) % h_amps.len()];
+            let valley = 2.5 + ((i % 3) as f64);
+            d.push_str(&format!("L {:.1} {:.1} ", mid_x, y + h + peak));
+            d.push_str(&format!("L {:.1} {:.1} ", end_x, y + h - valley));
         }
     }
 
-    // Left edge
+    // Left edge (asymmetric spikes)
     for i in 0..spikes_v {
         let sy = y + h - amp - (i as f64) * seg_h;
-        let mid_y = sy - seg_h * 0.5;
+        let mid_y = sy - seg_h * (0.44 + 0.14 * ((i % 2) as f64));
         let end_y = sy - seg_h;
-        d.push_str(&format!("L {:.1} {:.1} ", x - amp, mid_y));
-        d.push_str(&format!("L {:.1} {:.1} ", x + amp, end_y));
+        let peak = v_amps[(i + 1) % v_amps.len()];
+        let valley = 2.5 + ((i % 2) as f64) * 1.5;
+        d.push_str(&format!("L {:.1} {:.1} ", x - peak, mid_y));
+        d.push_str(&format!("L {:.1} {:.1} ", x + valley, end_y));
     }
 
     d.push('Z');

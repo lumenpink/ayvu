@@ -208,10 +208,10 @@ Maresia: Nanquim com variacao de traco
     let strip = parse_markdown_script(script).expect("Script válido");
     let svg = render_markdown_strip_to_svg(&strip);
 
-    // O traço de nanquim deve ter variação de espessura (pressão da pena)
+    // No padrão Comic Chat (#40), o balão usa contorno único contínuo de nanquim (1.8px) sem sobreposições
     assert!(
-        svg.contains("stroke-width=\"1.6\"") && svg.contains("stroke-width=\"2.5\""),
-        "O balão deve ter variação na grossura do traço (1.6px e 2.5px) simulando bico de pena"
+        svg.contains("stroke-width=\"1.8\""),
+        "O balão deve usar traço contínuo de nanquim (1.8px) no estilo Comic Chat"
     );
 }
 
