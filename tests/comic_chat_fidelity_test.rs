@@ -390,3 +390,69 @@ fn test_tail_never_intersects_any_other_balloon_rect() {
         );
     }
 }
+
+#[test]
+fn test_four_balloons_never_overlap_in_panel() {
+    let turns = vec![
+        DialogueTurn {
+            speaker: "Maresia".to_string(),
+            speaker_x: 95.0,
+            mouth_y: 220.0,
+            text: "Oi pessoal, tudo bem por aqui?".to_string(),
+            balloon_type: BalloonType::Speech,
+        },
+        DialogueTurn {
+            speaker: "Neblina".to_string(),
+            speaker_x: 280.0,
+            mouth_y: 220.0,
+            text: "Você sempre chega atrasado, Maresia!".to_string(),
+            balloon_type: BalloonType::Speech,
+        },
+        DialogueTurn {
+            speaker: "Maresia".to_string(),
+            speaker_x: 95.0,
+            mouth_y: 220.0,
+            text: "E a capivara ali perto do lago?".to_string(),
+            balloon_type: BalloonType::Speech,
+        },
+        DialogueTurn {
+            speaker: "Neblina".to_string(),
+            speaker_x: 280.0,
+            mouth_y: 220.0,
+            text: "Ela está dormindo na sombra.".to_string(),
+            balloon_type: BalloonType::Speech,
+        },
+    ];
+    let obstacles = PanelObstacles {
+        characters: vec![
+            Rect::new(50.0, 170.0, 90.0, 120.0),
+            Rect::new(235.0, 170.0, 90.0, 120.0),
+        ],
+        captions: vec![],
+    };
+    let layout = calculate_cohesive_panel_layout(&turns, 380.0, 300.0, &obstacles);
+    assert_eq!(layout.balloons.len(), 4);
+
+    for i in 0..layout.balloons.len() {
+        for j in (i + 1)..layout.balloons.len() {
+            let a = &layout.balloons[i];
+            let b = &layout.balloons[j];
+            let overlap_x = a.x < b.x + b.w && a.x + a.w > b.x;
+            let overlap_y = a.y < b.y + b.h && a.y + a.h > b.y;
+            assert!(
+                !(overlap_x && overlap_y),
+                "Balloons {} ({:.1},{:.1} {}x{}) and {} ({:.1},{:.1} {}x{}) must not overlap",
+                i,
+                a.x,
+                a.y,
+                a.w,
+                a.h,
+                j,
+                b.x,
+                b.y,
+                b.w,
+                b.h
+            );
+        }
+    }
+}

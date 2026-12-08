@@ -152,21 +152,16 @@ pub fn calculate_cohesive_panel_layout(
 
         let (mut bx, mut by) = if is_same_speaker_continuation {
             let prev = &balloons[i - 1];
-            bw = prev.w; // Compartilha borda perfeitamente na mesma coluna
-            (prev.x, prev.y + prev.h)
+            bw = prev.w;
+            (prev.x, prev.y + prev.h + 2.0)
         } else {
-            // Tenta centralizar diretamente sobre o respectivo personagem (Comic Chat style)
             let ideal_x = turn.speaker_x - (bw * 0.5);
             let init_x = ideal_x.clamp(12.0, (panel_w - bw - 12.0).max(12.0));
-            // No Comic Chat, todos os balões tentam ficar no topo!
-            // Aplica-se apenas um leve degrau de leitura Z (8px por turno entre colunas)
-            let stagger = (i as f64) * 8.0;
-            (init_x, top_ceiling_y + stagger)
+            (init_x, top_ceiling_y)
         };
 
         // 2. Resolução de conflito contra narração/captions (Invariante 1)
         for cap in &obstacles.captions {
-            // Se for legenda integrada no topo (flush-top)
             if cap.y <= 12.0 && cap.w >= panel_w * 0.75 {
                 by = (cap.bottom() + 4.0).max(by);
             } else {
@@ -183,44 +178,23 @@ pub fn calculate_cohesive_panel_layout(
             }
         }
 
-        // 3. Resolução de conflito contra personagens (Invariante 2: balão NUNCA sobrepõe personagem)
-        for char_rect in &obstacles.characters {
-            let b_rect = Rect::new(bx, by, bw, bh);
-            if b_rect.intersects_with_margin(char_rect, 6.0) {
-                if char_rect.x > panel_w * 0.5 && char_rect.x - bw - 12.0 >= 12.0 {
-                    bx = (char_rect.x - bw - 12.0).clamp(12.0, panel_w - bw - 12.0);
-                } else if char_rect.x <= panel_w * 0.5
-                    && char_rect.right() + 12.0 + bw <= panel_w - 12.0
-                {
-                    bx = (char_rect.right() + 12.0).clamp(12.0, panel_w - bw - 12.0);
-                } else if by + bh > char_rect.y - 8.0 {
-                    by = (char_rect.y - bh - 8.0).max(12.0);
-                }
-            }
-        }
-
-        // 4. Resolução de conflito contra balões anteriores (balões nunca se sobrepõem)
-        // Para falantes diferentes, tenta posicionar lado a lado no topo antes de empilhar verticalmente (SIGGRAPH '96)
-        if !is_same_speaker_continuation {
-            for prev in &balloons {
-                let b_rect = Rect::new(bx, by, bw, bh);
-                let prev_rect = Rect::new(prev.x, prev.y, prev.w, prev.h);
-                if b_rect.intersects_with_margin(&prev_rect, 2.0) {
-                    let right_candidate = prev.x + prev.w + 8.0;
-                    let left_candidate = prev.x - bw - 8.0;
-                    if right_candidate + bw <= panel_w - 12.0 {
-                        bx = right_candidate;
-                    } else if left_candidate >= 12.0 {
-                        bx = left_candidate;
-                    } else {
-                        by = (prev.y + prev.h + 4.0).max(by);
-                    }
-                }
-            }
-        }
-
-        bx = bx.clamp(12.0, (panel_w - bw - 12.0).max(12.0));
-        by = by.clamp(8.0, (panel_h - bh - 12.0).max(8.0));
+        // 3. Empacotamento 2D rigoroso: BALÕES NUNCA SE SOBREPÕEM
+        let ideal_x = bx.clamp(12.0, (panel_w - bw - 12.0).max(12.0));
+        let min_y = by;
+        let placed: Vec<Rect> = balloons
+            .iter()
+            .map(|b| Rect::new(b.x, b.y, b.w, b.h))
+            .collect();
+        (bx, by) = find_non_overlapping_slot(
+            ideal_x,
+            min_y,
+            bw,
+            bh,
+            panel_w,
+            panel_h,
+            &placed,
+            &obstacles.characters,
+        );
 
         balloons.push(DockedBalloon {
             x: bx,
@@ -274,11 +248,10 @@ pub fn calculate_cohesive_panel_layout(
             (turn.speaker_x, (turn.mouth_y - 4.0).max(base_y + 14.0))
         };
 
-        let has_later_same = turns.iter().skip(i + 1).any(|t| t.speaker == turn.speaker);
         let default_crosses =
             tail_crosses_any_balloon(base_cx, base_y, target_tip_x, safe_mouth_y, &rects, i);
 
-        let (tail_base_x, tip_x, safe_tip_y) = if !has_later_same && !default_crosses {
+        let (tail_base_x, tip_x, safe_tip_y) = if !default_crosses {
             (default_base_x, target_tip_x, safe_mouth_y)
         } else {
             let left_opt = (bx + 6.0, (bx - 6.0).max(4.0), base_y + 8.0);
@@ -319,6 +292,98 @@ pub fn calculate_cohesive_panel_layout(
     }
 
     PanelBalloonLayout { balloons }
+}
+
+#[allow(clippy::too_many_arguments)]
+fn find_non_overlapping_slot(
+    ideal_x: f64,
+    min_y: f64,
+    bw: f64,
+    bh: f64,
+    panel_w: f64,
+    panel_h: f64,
+    placed: &[Rect],
+    characters: &[Rect],
+) -> (f64, f64) {
+    let min_x = 12.0;
+    let max_x = (panel_w - bw - 12.0).max(min_x);
+    let max_y = (panel_h - bh - 12.0).max(min_y);
+    let gap = 6.0;
+
+    let mut y_candidates = vec![min_y];
+    for r in placed {
+        let below = r.bottom() + gap;
+        if below >= min_y && below <= max_y {
+            y_candidates.push(below);
+        }
+    }
+    let mut step_y = min_y + 18.0;
+    while step_y <= max_y {
+        y_candidates.push(step_y);
+        step_y += 18.0;
+    }
+    y_candidates.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
+    y_candidates.dedup_by(|a, b| (*a - *b).abs() < 1.0);
+
+    let mut best: Option<(f64, f64, f64)> = None; // (score, x, y)
+
+    for &cy in &y_candidates {
+        let mut x_candidates = vec![ideal_x.clamp(min_x, max_x), min_x, max_x];
+        for r in placed {
+            let right_of = r.right() + gap;
+            if right_of >= min_x && right_of <= max_x {
+                x_candidates.push(right_of);
+            }
+            let left_of = r.x - bw - gap;
+            if left_of >= min_x && left_of <= max_x {
+                x_candidates.push(left_of);
+            }
+        }
+        let mut step_x = min_x;
+        while step_x <= max_x {
+            x_candidates.push(step_x);
+            step_x += 16.0;
+        }
+
+        for &cx in &x_candidates {
+            let cand = Rect::new(cx, cy, bw, bh);
+            let overlaps_placed = placed.iter().any(|r| {
+                cand.x < r.right() + gap
+                    && cand.right() + gap > r.x
+                    && cand.y < r.bottom() + gap
+                    && cand.bottom() + gap > r.y
+            });
+            if overlaps_placed {
+                continue;
+            }
+
+            let char_overlap_area: f64 = characters
+                .iter()
+                .map(|c| {
+                    let ox = (cand.right().min(c.right()) - cand.x.max(c.x)).max(0.0);
+                    let oy = (cand.bottom().min(c.bottom()) - cand.y.max(c.y)).max(0.0);
+                    ox * oy
+                })
+                .sum();
+
+            // Prioriza manter balões no alto (cy baixo), evitar rostos/corpos e ficar perto do ideal_x
+            let score = (cy - min_y) * 4.0 + char_overlap_area * 0.25 + (cx - ideal_x).abs();
+            if best.is_none_or(|(bs, _, _)| score < bs) {
+                best = Some((score, cx, cy));
+            }
+        }
+    }
+
+    if let Some((_, bx, by)) = best {
+        return (bx, by);
+    }
+
+    // Fallback extremo: empilha abaixo do balão mais baixo para nunca haver sobreposição
+    let lowest = placed
+        .iter()
+        .map(|r| r.bottom() + gap)
+        .fold(min_y, f64::max);
+    (ideal_x.clamp(min_x, max_x), lowest)
 }
 
 fn tail_crosses_any_balloon(
