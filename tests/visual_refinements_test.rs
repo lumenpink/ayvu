@@ -81,12 +81,12 @@ fn test_thought_balloon_tight_bubble_chain() {
         220.0,
     );
 
-    // Deve conter os 3 círculos com encadeamento compacto
-    assert!(svg.contains("<circle cx="));
+    // Deve conter elipses achatadas (CBWoodringThink) com encadeamento compacto
+    assert!(svg.contains("<ellipse cx="));
 
-    // Extrai as coordenadas cy dos círculos
+    // Extrai as coordenadas cy das elipses
     let mut cys: Vec<f64> = Vec::new();
-    for part in svg.split("<circle ") {
+    for part in svg.split("<ellipse ") {
         if let Some(cy_str) = part.split("cy=\"").nth(1) {
             if let Some(val_str) = cy_str.split('"').next() {
                 if let Ok(v) = val_str.parse::<f64>() {

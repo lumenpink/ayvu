@@ -4,11 +4,15 @@
 - **Referência Técnica e Código-Fonte:** `microsoft/comic-chat` (`v1.0/client/panel.cpp` e `v1.0/client/balloon.cpp`, licença MIT), baseado em Kurlander, Skelly & Salesin (*"Comic Chat"*, SIGGRAPH '96).
 
 ## 1. Bordas dos Balões (Mapeadas para SVG)
-No `v1.0/client/balloon.cpp` original, os 3 tipos base compartilham a mesma caixa retangular justa com ondulação orgânica (`AddWavies` via B-spline em volta do texto):
-- **Fala (`Speech` / `CBWoodringNormal`):** contorno contínuo sólido (`stroke-width="1.8"`) com cantos arredondados (`r = 5.0px`) e ondulação orgânica (`±1.5px`) + rabicho integrado em arco.
-- **Sussurro (`Whisper` / `CBWoodringWhisper`):** mesma geometria contínua com halo branco (`m_nimbusPen`, `stroke="#ffffff" stroke-width="4.2"`) sob o traço tracejado preto (`stroke-dasharray="4,3"`), garantindo contraste sobre fundos escuros.
-- **Pensamento (`Thought` / `CBWoodringThink`):** nuvem lobulada + cadeia de bolhas decrescentes (`BUBBLEHEIGHT` até o alvo) sem rabicho triangular.
+No `v1.0/client/balloon.cpp` original, os 3 tipos base compartilham o mesmo contorno em degraus que abraça a largura de cada linha de texto (`GetFilters`/`PermuteFilters`) com lóbulos `AddWavies` (`11.5px`, `2.4px` para fora):
+- **Fala (`Speech` / `CBWoodringNormal`):** contorno contínuo sólido (`stroke-width="1.8"`) em degraus com `AddWavies` + rabicho integrado em arco.
+- **Sussurro (`Whisper` / `CBWoodringWhisper`):** mesma geometria em degraus com halo branco (`m_nimbusPen`, `stroke="#ffffff" stroke-width="4.2"`) sob o traço tracejado preto (`stroke-dasharray="4,3"`), garantindo contraste sobre fundos escuros.
+- **Pensamento (`Thought` / `CBWoodringThink`):** mesma geometria em degraus (`v2.5-beta-1/balloon.cpp:1828`) + cadeia de `<ellipse>` achatadas (`rx` de `9.5px` até `2.6px`) distribuídas até a cabeça do falante.
 - **Grito (`Shout`, extensão do Ayvu):** pontas assimétricas (`4.0px` a `11.0px`) sobre caixa retangular compacta (`stroke-width="2.4"`).
+
+## 2. Âncoras de Sprites (`m_arrowX` em `src/embedded.rs`)
+- Cada `CharacterAsset` declara a largura/altura exata do `viewBox` do SVG (`Aly` `115x343`, `Billi` `127x387`, `Arti` `205x396`, etc.) e razões explícitas `(mouth_x_ratio, mouth_y_ratio)` para que o rabicho aponte para o rosto real do sprite.
+- Em `tail_crosses_any_balloon` (`src/layout.rs`), a colisão amostra os pontos reais da curva Bézier cúbica (`alt = 0.08 * tail_len`), evitando que rabichos curvos invadam balões vizinhos.
 
 ## 2. Alocação e Corredor de Rabicho (`QueryRouteRgn` / `SetRouteRgn`)
 Portado diretamente de `CUnitPanel::LayoutBalloon`, `GetInterveningBBox`, `CBalloon::QueryRouteRgn` e `CBalloon::SetRouteRgn`:

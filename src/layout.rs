@@ -637,18 +637,41 @@ fn tail_crosses_any_balloon(
     rects: &[Rect],
     self_idx: usize,
 ) -> bool {
-    for k in 1..=12 {
-        let t = (k as f64) / 12.0;
-        let px = base_cx + (tip_x - base_cx) * t;
-        let py = base_y + (tip_y - base_y) * t;
-        for (j, r) in rects.iter().enumerate() {
-            if j != self_idx
-                && px >= r.x - 3.0
-                && px <= r.right() + 3.0
-                && py >= r.y - 1.0
-                && py <= r.bottom() + 1.0
-            {
-                return true;
+    let t_dx = tip_x - base_cx;
+    let t_dy = (tip_y - base_y).max(10.0);
+    let tail_len = (t_dx * t_dx + t_dy * t_dy).sqrt().max(10.0);
+    let nx_perp = -t_dy / tail_len;
+    let ny_perp = t_dx / tail_len;
+    let sign = if tip_x >= base_cx { 1.0 } else { -1.0 };
+    let alt = 0.08 * tail_len * sign;
+
+    for offset_x in [-3.5_f64, 0.0, 3.5] {
+        let bx0 = base_cx + offset_x;
+        let cp1_x = bx0 + (tip_x - bx0) * 0.33 + nx_perp * alt;
+        let cp1_y = base_y + t_dy * 0.33 + ny_perp * alt;
+        let cp2_x = bx0 + (tip_x - bx0) * 0.67 + nx_perp * alt;
+        let cp2_y = base_y + t_dy * 0.67 + ny_perp * alt;
+
+        for k in 1..=14 {
+            let t = (k as f64) / 14.0;
+            let u = 1.0 - t;
+            let px = u * u * u * bx0
+                + 3.0 * u * u * t * cp1_x
+                + 3.0 * u * t * t * cp2_x
+                + t * t * t * tip_x;
+            let py = u * u * u * base_y
+                + 3.0 * u * u * t * cp1_y
+                + 3.0 * u * t * t * cp2_y
+                + t * t * t * tip_y;
+            for (j, r) in rects.iter().enumerate() {
+                if j != self_idx
+                    && px >= r.x - 3.0
+                    && px <= r.right() + 3.0
+                    && py >= r.y - 1.0
+                    && py <= r.bottom() + 1.0
+                {
+                    return true;
+                }
             }
         }
     }

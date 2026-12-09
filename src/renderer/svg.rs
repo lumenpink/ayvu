@@ -1232,8 +1232,8 @@ fn layout_panel_characters(
                     speaker_mouths.insert(
                         char_name.to_lowercase(),
                         (
-                            (c_x - px) + asset.width * scale * 0.5,
-                            (c_y - py) + (asset.height * scale * 0.12).max(6.0),
+                            (c_x - px) + asset.width * scale * asset.mouth_x_ratio,
+                            (c_y - py) + (asset.height * scale * asset.mouth_y_ratio).max(6.0),
                         ),
                     );
                     out.push_str(&format!(
@@ -1270,8 +1270,9 @@ fn layout_panel_characters(
                 speaker_mouths.insert(
                     left_speaker.to_lowercase(),
                     (
-                        (c_x - px) + asset_left.width * scale_left * 0.5,
-                        (c_y - py) + (asset_left.height * scale_left * 0.12).max(6.0),
+                        (c_x - px) + asset_left.width * scale_left * asset_left.mouth_x_ratio,
+                        (c_y - py)
+                            + (asset_left.height * scale_left * asset_left.mouth_y_ratio).max(6.0),
                     ),
                 );
                 out.push_str(&format!(
@@ -1292,8 +1293,10 @@ fn layout_panel_characters(
                 speaker_mouths.insert(
                     right_speaker.to_lowercase(),
                     (
-                        (c_x - px) + asset_right.width * scale_right * 0.5,
-                        (c_y - py) + (asset_right.height * scale_right * 0.12).max(6.0),
+                        (c_x - px) + asset_right.width * scale_right * asset_right.mouth_x_ratio,
+                        (c_y - py)
+                            + (asset_right.height * scale_right * asset_right.mouth_y_ratio)
+                                .max(6.0),
                     ),
                 );
                 out.push_str(&format!(
@@ -1318,8 +1321,8 @@ fn layout_panel_characters(
                 speaker_mouths.insert(
                     solo_speaker.to_lowercase(),
                     (
-                        (c_x - px) + asset.width * scale * 0.5,
-                        (c_y - py) + (asset.height * scale * 0.08).max(4.0),
+                        (c_x - px) + asset.width * scale * asset.mouth_x_ratio,
+                        (c_y - py) + (asset.height * scale * asset.mouth_y_ratio).max(6.0),
                     ),
                 );
                 out.push_str(&format!(
@@ -1344,8 +1347,8 @@ fn layout_panel_characters(
                 speaker_mouths.insert(
                     closeup_speaker.to_lowercase(),
                     (
-                        (c_x - px) + asset.width * scale * 0.5,
-                        (c_y - py + 45.0).max(40.0),
+                        (c_x - px) + asset.width * scale * asset.mouth_x_ratio,
+                        (c_y - py + asset.height * scale * asset.mouth_y_ratio).max(40.0),
                     ),
                 );
                 out.push_str(&format!(

@@ -330,6 +330,158 @@ pub fn render_organic_ink_rect_path(
     d
 }
 
+/// Contorno em degraus abraçando a largura de cada linha de texto (portado de `GetFilters`/`CreateBalloonSpline`, `v1.0/client/balloon.cpp`)
+fn render_stepped_comic_chat_path(
+    x: f64,
+    y: f64,
+    w: f64,
+    h: f64,
+    line_widths: &[f64],
+    line_height: f64,
+    tail: Option<BalloonTail>,
+) -> String {
+    if line_widths.len() <= 1 {
+        return render_organic_ink_rect_path(x, y, w, h, tail);
+    }
+
+    // Agrupa linhas consecutivas com larguras próximas (tolerância de 14px) para formar degraus limpos
+    let mut runs: Vec<(f64, f64, f64)> = Vec::new(); // (y_top, y_bot, right_x)
+    let tail_min_right = tail
+        .map(|t| (t.base_x + t.base_w + 10.0).min(x + w))
+        .unwrap_or(x + 45.0);
+
+    for (idx, &lw) in line_widths.iter().enumerate() {
+        let mut rx = (x + lw + 18.0).clamp(x + 45.0, x + w);
+        if idx + 1 == line_widths.len() {
+            rx = rx.max(tail_min_right).min(x + w);
+        }
+        let yt = if idx == 0 {
+            y
+        } else {
+            y + 5.0 + (idx as f64) * line_height
+        };
+        let yb = if idx + 1 == line_widths.len() {
+            y + h
+        } else {
+            y + 5.0 + ((idx + 1) as f64) * line_height
+        };
+        if let Some(last) = runs.last_mut() {
+            if (last.2 - rx).abs() < 14.0 {
+                last.1 = yb;
+                last.2 = last.2.max(rx);
+                continue;
+            }
+        }
+        runs.push((yt, yb, rx));
+    }
+
+    if runs.len() <= 1 {
+        return render_organic_ink_rect_path(x, y, w, h, tail);
+    }
+
+    let mut d = String::new();
+    let r = 4.5;
+    let first_rx = runs[0].2;
+    let last_rx = runs.last().map(|r| r.2).unwrap_or(x + w);
+
+    d.push_str(&format!("M {:.1} {:.1} ", x + r, y));
+    push_wavy_edge(&mut d, x + r, y, first_rx - r, y, 11.5, 2.4);
+    d.push_str(&format!(
+        "C {:.1} {:.1}, {:.1} {:.1}, {:.1} {:.1} ",
+        first_rx - 0.8,
+        y,
+        first_rx,
+        y + 0.8,
+        first_rx,
+        y + r
+    ));
+
+    for idx in 0..runs.len() {
+        let (yt, yb, rx) = runs[idx];
+        let seg_top = if idx == 0 { yt + r } else { yt };
+        let seg_bot = if idx + 1 == runs.len() { yb - r } else { yb };
+        if seg_bot > seg_top + 1.0 {
+            push_wavy_edge(&mut d, rx, seg_top, rx, seg_bot, 11.5, 2.2);
+        }
+        if idx + 1 < runs.len() {
+            let next_rx = runs[idx + 1].2;
+            push_wavy_edge(&mut d, rx, yb, next_rx, yb, 11.5, 1.8);
+        }
+    }
+
+    d.push_str(&format!(
+        "C {:.1} {:.1}, {:.1} {:.1}, {:.1} {:.1} ",
+        last_rx,
+        y + h - 0.8,
+        last_rx - 0.8,
+        y + h,
+        last_rx - r,
+        y + h
+    ));
+
+    if let Some(t) = tail {
+        let safe_tip_y = t.tip_y.max(y + h + 14.0);
+        let t_base_x1 = t.base_x.clamp(x + r, (last_rx - r - t.base_w).max(x + r));
+        let t_base_x2 = (t_base_x1 + t.base_w).min(last_rx - r);
+
+        push_wavy_edge(&mut d, last_rx - r, y + h, t_base_x2, y + h, 11.5, 2.2);
+
+        let base_cx = (t_base_x1 + t_base_x2) * 0.5;
+        let base_y = y + h;
+        let t_dx = t.tip_x - base_cx;
+        let t_dy = (safe_tip_y - base_y).max(10.0);
+        let tail_len = (t_dx * t_dx + t_dy * t_dy).sqrt().max(10.0);
+        let nx_perp = -t_dy / tail_len;
+        let ny_perp = t_dx / tail_len;
+        let sign = if t.tip_x >= base_cx { 1.0 } else { -1.0 };
+        let alt = 0.08 * tail_len * sign;
+
+        let cp1_x = t_base_x2 + (t.tip_x - t_base_x2) * 0.33 + nx_perp * alt;
+        let cp1_y = base_y + t_dy * 0.33 + ny_perp * alt;
+        let cp2_x = t_base_x2 + (t.tip_x - t_base_x2) * 0.67 + nx_perp * alt;
+        let cp2_y = base_y + t_dy * 0.67 + ny_perp * alt;
+        let cp3_x = t.tip_x + (t_base_x1 - t.tip_x) * 0.33 + nx_perp * alt;
+        let cp3_y = safe_tip_y - t_dy * 0.33 + ny_perp * alt;
+        let cp4_x = t.tip_x + (t_base_x1 - t.tip_x) * 0.67 + nx_perp * alt;
+        let cp4_y = safe_tip_y - t_dy * 0.67 + ny_perp * alt;
+
+        d.push_str(&format!(
+            "C {:.1} {:.1}, {:.1} {:.1}, {:.1} {:.1} ",
+            cp1_x, cp1_y, cp2_x, cp2_y, t.tip_x, safe_tip_y
+        ));
+        d.push_str(&format!(
+            "C {:.1} {:.1}, {:.1} {:.1}, {:.1} {:.1} ",
+            cp3_x, cp3_y, cp4_x, cp4_y, t_base_x1, base_y
+        ));
+
+        push_wavy_edge(&mut d, t_base_x1, y + h, x + r, y + h, 11.5, 2.2);
+    } else {
+        push_wavy_edge(&mut d, last_rx - r, y + h, x + r, y + h, 11.5, 2.4);
+    }
+
+    d.push_str(&format!(
+        "C {:.1} {:.1}, {:.1} {:.1}, {:.1} {:.1} ",
+        x + 0.8,
+        y + h,
+        x,
+        y + h - 0.8,
+        x,
+        y + h - r
+    ));
+    push_wavy_edge(&mut d, x, y + h - r, x, y + r, 11.5, 2.4);
+    d.push_str(&format!(
+        "C {:.1} {:.1}, {:.1} {:.1}, {:.1} {:.1} Z",
+        x,
+        y + 0.8,
+        x + 0.8,
+        y,
+        x + r,
+        y
+    ));
+
+    d
+}
+
 pub const BALLOON_FONT_SIZE: f64 = 11.5;
 pub const BALLOON_LINE_HEIGHT: f64 = 13.0;
 
@@ -376,6 +528,10 @@ pub fn render_rectangular_balloon_svg_with_tail(
     let font_size = BALLOON_FONT_SIZE;
     let line_height = BALLOON_LINE_HEIGHT;
     let (bw, bh, lines) = measure_balloon(text, max_width);
+    let line_widths: Vec<f64> = lines
+        .iter()
+        .map(|l| measure_text_width(l, font_size as f32) as f64)
+        .collect();
 
     let bx = origin.x;
     let by = origin.y;
@@ -384,7 +540,8 @@ pub fn render_rectangular_balloon_svg_with_tail(
 
     match balloon_type {
         BalloonType::Speech => {
-            let path_d = render_organic_ink_rect_path(bx, by, bw, bh, tail);
+            let path_d =
+                render_stepped_comic_chat_path(bx, by, bw, bh, &line_widths, line_height, tail);
             out.push_str(&format!(
                 r##"<path d="{}" fill="#ffffff" stroke="#000000" stroke-width="1.8" stroke-linejoin="round" />"##,
                 path_d
@@ -393,14 +550,16 @@ pub fn render_rectangular_balloon_svg_with_tail(
         BalloonType::Shout => {
             let path_d = render_jagged_squircle_path(bx, by, bw, bh, tail);
             out.push_str(&format!(
-                r##"<path d="{}" fill="#ffffff" stroke="#000000" stroke-width="2.4" stroke-linejoin="round" />"##,
+                r##"<path d="{}" fill="#ffffff" stroke="#000000" stroke-width="1.9" stroke-linejoin="miter" />"##,
                 path_d
             ));
         }
         BalloonType::Thought => {
-            let path_d = render_cloud_balloon_path(bx, by, bw, bh);
+            // CBWoodringThink (v2.5-beta-1/balloon.cpp:1828): mesma borda orgânica + elipses achatadas
+            let path_d =
+                render_stepped_comic_chat_path(bx, by, bw, bh, &line_widths, line_height, None);
             out.push_str(&format!(
-                r##"<path d="{}" fill="#ffffff" stroke="#000000" stroke-width="2.0" />"##,
+                r##"<path d="{}" fill="#ffffff" stroke="#000000" stroke-width="1.8" stroke-linejoin="round" />"##,
                 path_d
             ));
 
@@ -416,22 +575,24 @@ pub fn render_rectangular_balloon_svg_with_tail(
             let dx = target.x - start_x;
             let dy = safe_target_y - start_y;
             let len = (dx * dx + dy * dy).sqrt().max(1.0);
-            // CBWoodringThink::Draw: distribui as bolhas ao longo de toda a distância até o ponto-alvo
+            // CBWoodringThink::Draw: elipses mais largas perto do balão afinando até círculos na cabeça
             let n_bubbles = ((len / 18.0).ceil() as usize).clamp(3, 6);
             for idx in 0..n_bubbles {
                 let t = (idx as f64) / ((n_bubbles - 1).max(1) as f64);
                 let cx = start_x + dx * (0.08 + 0.88 * t);
                 let cy = start_y + dy * (0.08 + 0.88 * t);
-                let r = 6.2 - 3.8 * t;
-                let sw = 2.0 - 0.3 * t;
+                let rx = 9.5 - 6.9 * t;
+                let ry = 4.4 - 1.8 * t;
+                let sw = 1.8 - 0.2 * t;
                 out.push_str(&format!(
-                    r##"<circle cx="{:.1}" cy="{:.1}" r="{:.1}" fill="#ffffff" stroke="#000000" stroke-width="{:.1}" />"##,
-                    cx, cy, r, sw
+                    r##"<ellipse cx="{:.1}" cy="{:.1}" rx="{:.1}" ry="{:.1}" fill="#ffffff" stroke="#000000" stroke-width="{:.1}" />"##,
+                    cx, cy, rx, ry, sw
                 ));
             }
         }
         BalloonType::Whisper => {
-            let path_d = render_organic_ink_rect_path(bx, by, bw, bh, tail);
+            let path_d =
+                render_stepped_comic_chat_path(bx, by, bw, bh, &line_widths, line_height, tail);
             // m_nimbusPen (v1.0/client/balloon.cpp): halo branco por trás do tracejado preto
             out.push_str(&format!(
                 r##"<path d="{}" fill="#ffffff" stroke="#ffffff" stroke-width="4.2" stroke-linejoin="round" />"##,
@@ -476,11 +637,11 @@ pub fn render_jagged_squircle_path(
     tail: Option<BalloonTail>,
 ) -> String {
     let mut d = String::new();
-    let spikes_h = 6;
-    let spikes_v = 4;
-    let amp = 4.5;
-    let h_amps = [4.5, 10.5, 5.5, 11.5, 4.0, 9.0];
-    let v_amps = [5.0, 10.0, 4.5, 9.5];
+    let spikes_h = 10;
+    let spikes_v = 5;
+    let amp = 3.8;
+    let h_amps = [3.5, 7.5, 4.5, 8.5, 4.0, 7.0, 5.0, 8.0, 3.8, 6.8];
+    let v_amps = [4.0, 7.5, 4.5, 8.0, 4.0];
 
     d.push_str(&format!("M {:.1} {:.1} ", x, y + amp));
 
