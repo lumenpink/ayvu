@@ -179,7 +179,7 @@ pub fn render_squircle_path(
     d
 }
 
-/// Subdivide uma aresta reta em ondas orgânicas alternadas (portado de `AddWavies`, `v1.0/client/balloon.cpp`)
+/// Subdivide uma aresta reta em ondas orgânicas para fora (portado de `AddWavies`, `v1.0/client/balloon.cpp:398`)
 fn push_wavy_edge(d: &mut String, x1: f64, y1: f64, x2: f64, y2: f64, interval: f64, amp: f64) {
     let dx = x2 - x1;
     let dy = y2 - y1;
@@ -189,6 +189,7 @@ fn push_wavy_edge(d: &mut String, x1: f64, y1: f64, x2: f64, y2: f64, interval: 
         return;
     }
     let steps = ((dist / interval).round() as usize).max(2);
+    // Normal apontando para fora no sentido horário
     let nx = dy / dist;
     let ny = -dx / dist;
     let mut px = x1;
@@ -197,12 +198,12 @@ fn push_wavy_edge(d: &mut String, x1: f64, y1: f64, x2: f64, y2: f64, interval: 
         let t_next = ((i + 1) as f64) / (steps as f64);
         let qx = x1 + dx * t_next;
         let qy = y1 + dy * t_next;
-        let sign = if i % 2 == 0 { 1.0 } else { -1.0 };
-        let offset = amp * sign;
-        let cp1_x = px + (qx - px) * 0.35 + nx * offset;
-        let cp1_y = py + (qy - py) * 0.35 + ny * offset;
-        let cp2_x = px + (qx - px) * 0.65 + nx * offset;
-        let cp2_y = py + (qy - py) * 0.65 + ny * offset;
+        // No CC original: !(i & 1) projeta para fora (0 -> +amp -> 0) formando lóbulos orgânicos
+        let offset = if i % 2 == 0 { amp } else { amp * 0.35 };
+        let cp1_x = px + (qx - px) * 0.33 + nx * offset;
+        let cp1_y = py + (qy - py) * 0.33 + ny * offset;
+        let cp2_x = px + (qx - px) * 0.67 + nx * offset;
+        let cp2_y = py + (qy - py) * 0.67 + ny * offset;
         d.push_str(&format!(
             "C {:.1} {:.1}, {:.1} {:.1}, {:.1} {:.1} ",
             cp1_x, cp1_y, cp2_x, cp2_y, qx, qy
@@ -226,8 +227,8 @@ pub fn render_organic_ink_rect_path(
     // Ponto inicial no topo esquerdo após o chanfro
     d.push_str(&format!("M {:.1} {:.1} ", x + r, y));
 
-    // Aresta Superior (AddWavies a cada ~18px com amplitude ±1.8px)
-    push_wavy_edge(&mut d, x + r, y, x + w - r, y, 18.0, 1.8);
+    // Aresta Superior (AddWavies a cada ~11.5px com lóbulos de 2.4px)
+    push_wavy_edge(&mut d, x + r, y, x + w - r, y, 11.5, 2.4);
 
     // Canto superior-direito com leve chanfro manual
     d.push_str(&format!(
@@ -241,7 +242,7 @@ pub fn render_organic_ink_rect_path(
     ));
 
     // Aresta Direita (AddWavies)
-    push_wavy_edge(&mut d, x + w, y + r, x + w, y + h - r, 18.0, 1.8);
+    push_wavy_edge(&mut d, x + w, y + r, x + w, y + h - r, 11.5, 2.4);
 
     // Canto inferior-direito
     d.push_str(&format!(
@@ -261,7 +262,7 @@ pub fn render_organic_ink_rect_path(
         let t_base_x2 = (t_base_x1 + t.base_w).min(x + w - r);
 
         // Segmento da direita até o rabicho
-        push_wavy_edge(&mut d, x + w - r, y + h, t_base_x2, y + h, 18.0, 1.6);
+        push_wavy_edge(&mut d, x + w - r, y + h, t_base_x2, y + h, 11.5, 2.2);
 
         let base_cx = (t_base_x1 + t_base_x2) * 0.5;
         let base_y = y + h;
@@ -295,10 +296,10 @@ pub fn render_organic_ink_rect_path(
         ));
 
         // Segmento do rabicho até o canto inferior-esquerdo
-        push_wavy_edge(&mut d, t_base_x1, y + h, x + r, y + h, 18.0, 1.6);
+        push_wavy_edge(&mut d, t_base_x1, y + h, x + r, y + h, 11.5, 2.2);
     } else {
         // Aresta inferior sem rabicho (AddWavies)
-        push_wavy_edge(&mut d, x + w - r, y + h, x + r, y + h, 18.0, 1.8);
+        push_wavy_edge(&mut d, x + w - r, y + h, x + r, y + h, 11.5, 2.4);
     }
 
     // Canto inferior-esquerdo
@@ -313,7 +314,7 @@ pub fn render_organic_ink_rect_path(
     ));
 
     // Aresta Esquerda (AddWavies)
-    push_wavy_edge(&mut d, x, y + h - r, x, y + r, 18.0, 1.8);
+    push_wavy_edge(&mut d, x, y + h - r, x, y + r, 11.5, 2.4);
 
     // Fechamento no canto superior-esquerdo
     d.push_str(&format!(
