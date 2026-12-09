@@ -227,8 +227,8 @@ pub fn render_organic_ink_rect_path(
     // Ponto inicial no topo esquerdo após o chanfro
     d.push_str(&format!("M {:.1} {:.1} ", x + r, y));
 
-    // Aresta Superior (AddWavies a cada ~11.5px com lóbulos de 2.4px)
-    push_wavy_edge(&mut d, x + r, y, x + w - r, y, 11.5, 2.4);
+    // Aresta Superior (AddWavies suave e uniforme: 14px, 1.5px)
+    push_wavy_edge(&mut d, x + r, y, x + w - r, y, 14.0, 1.5);
 
     // Canto superior-direito com leve chanfro manual
     d.push_str(&format!(
@@ -242,7 +242,7 @@ pub fn render_organic_ink_rect_path(
     ));
 
     // Aresta Direita (AddWavies)
-    push_wavy_edge(&mut d, x + w, y + r, x + w, y + h - r, 11.5, 2.4);
+    push_wavy_edge(&mut d, x + w, y + r, x + w, y + h - r, 14.0, 1.5);
 
     // Canto inferior-direito
     d.push_str(&format!(
@@ -262,7 +262,7 @@ pub fn render_organic_ink_rect_path(
         let t_base_x2 = (t_base_x1 + t.base_w).min(x + w - r);
 
         // Segmento da direita até o rabicho
-        push_wavy_edge(&mut d, x + w - r, y + h, t_base_x2, y + h, 11.5, 2.2);
+        push_wavy_edge(&mut d, x + w - r, y + h, t_base_x2, y + h, 14.0, 1.5);
 
         let base_cx = (t_base_x1 + t_base_x2) * 0.5;
         let base_y = y + h;
@@ -296,10 +296,10 @@ pub fn render_organic_ink_rect_path(
         ));
 
         // Segmento do rabicho até o canto inferior-esquerdo
-        push_wavy_edge(&mut d, t_base_x1, y + h, x + r, y + h, 11.5, 2.2);
+        push_wavy_edge(&mut d, t_base_x1, y + h, x + r, y + h, 14.0, 1.5);
     } else {
         // Aresta inferior sem rabicho (AddWavies)
-        push_wavy_edge(&mut d, x + w - r, y + h, x + r, y + h, 11.5, 2.4);
+        push_wavy_edge(&mut d, x + w - r, y + h, x + r, y + h, 14.0, 1.5);
     }
 
     // Canto inferior-esquerdo
@@ -314,185 +314,9 @@ pub fn render_organic_ink_rect_path(
     ));
 
     // Aresta Esquerda (AddWavies)
-    push_wavy_edge(&mut d, x, y + h - r, x, y + r, 11.5, 2.4);
+    push_wavy_edge(&mut d, x, y + h - r, x, y + r, 14.0, 1.5);
 
     // Fechamento no canto superior-esquerdo
-    d.push_str(&format!(
-        "C {:.1} {:.1}, {:.1} {:.1}, {:.1} {:.1} Z",
-        x,
-        y + 0.8,
-        x + 0.8,
-        y,
-        x + r,
-        y
-    ));
-
-    d
-}
-
-/// Contorno em degraus abraçando a largura de cada linha de texto (portado de `GetFilters`/`CreateBalloonSpline`, `v1.0/client/balloon.cpp`)
-fn render_stepped_comic_chat_path(
-    x: f64,
-    y: f64,
-    w: f64,
-    h: f64,
-    line_widths: &[f64],
-    line_height: f64,
-    tail: Option<BalloonTail>,
-) -> String {
-    if line_widths.len() <= 1 {
-        return render_organic_ink_rect_path(x, y, w, h, tail);
-    }
-
-    // Evita reentrância côncava em linha do meio cercada por linhas mais largas (mantém contorno limpo)
-    if line_widths.len() >= 3 {
-        let mut smoothed = line_widths.to_vec();
-        for i in 1..(smoothed.len() - 1) {
-            let neighbor_min = smoothed[i - 1].min(smoothed[i + 1]);
-            if smoothed[i] < neighbor_min {
-                smoothed[i] = neighbor_min;
-            }
-        }
-        return render_stepped_comic_chat_path_inner(x, y, w, h, &smoothed, line_height, tail);
-    }
-
-    render_stepped_comic_chat_path_inner(x, y, w, h, line_widths, line_height, tail)
-}
-
-fn render_stepped_comic_chat_path_inner(
-    x: f64,
-    y: f64,
-    w: f64,
-    h: f64,
-    line_widths: &[f64],
-    line_height: f64,
-    tail: Option<BalloonTail>,
-) -> String {
-    // Agrupa linhas consecutivas com larguras próximas (tolerância de 14px) para formar degraus limpos
-    let mut runs: Vec<(f64, f64, f64)> = Vec::new(); // (y_top, y_bot, right_x)
-    let tail_min_right = tail
-        .map(|t| (t.base_x + t.base_w + 10.0).min(x + w))
-        .unwrap_or(x + 45.0);
-
-    for (idx, &lw) in line_widths.iter().enumerate() {
-        let mut rx = (x + lw + 28.0).clamp(x + 45.0, x + w);
-        if idx + 1 == line_widths.len() {
-            rx = rx.max(tail_min_right).min(x + w);
-        }
-        let yt = if idx == 0 {
-            y
-        } else {
-            y + 5.0 + (idx as f64) * line_height
-        };
-        let yb = if idx + 1 == line_widths.len() {
-            y + h
-        } else {
-            y + 5.0 + ((idx + 1) as f64) * line_height
-        };
-        if let Some(last) = runs.last_mut() {
-            if (last.2 - rx).abs() < 14.0 {
-                last.1 = yb;
-                last.2 = last.2.max(rx);
-                continue;
-            }
-        }
-        runs.push((yt, yb, rx));
-    }
-
-    if runs.len() <= 1 {
-        return render_organic_ink_rect_path(x, y, w, h, tail);
-    }
-
-    let mut d = String::new();
-    let r = 4.5;
-    let first_rx = runs[0].2;
-    let last_rx = runs.last().map(|r| r.2).unwrap_or(x + w);
-
-    d.push_str(&format!("M {:.1} {:.1} ", x + r, y));
-    push_wavy_edge(&mut d, x + r, y, first_rx - r, y, 11.5, 2.4);
-    d.push_str(&format!(
-        "C {:.1} {:.1}, {:.1} {:.1}, {:.1} {:.1} ",
-        first_rx - 0.8,
-        y,
-        first_rx,
-        y + 0.8,
-        first_rx,
-        y + r
-    ));
-
-    for idx in 0..runs.len() {
-        let (yt, yb, rx) = runs[idx];
-        let seg_top = if idx == 0 { yt + r } else { yt };
-        let seg_bot = if idx + 1 == runs.len() { yb - r } else { yb };
-        if seg_bot > seg_top + 1.0 {
-            push_wavy_edge(&mut d, rx, seg_top, rx, seg_bot, 11.5, 2.2);
-        }
-        if idx + 1 < runs.len() {
-            let next_rx = runs[idx + 1].2;
-            push_wavy_edge(&mut d, rx, yb, next_rx, yb, 11.5, 1.8);
-        }
-    }
-
-    d.push_str(&format!(
-        "C {:.1} {:.1}, {:.1} {:.1}, {:.1} {:.1} ",
-        last_rx,
-        y + h - 0.8,
-        last_rx - 0.8,
-        y + h,
-        last_rx - r,
-        y + h
-    ));
-
-    if let Some(t) = tail {
-        let safe_tip_y = t.tip_y.max(y + h + 14.0);
-        let t_base_x1 = t.base_x.clamp(x + r, (last_rx - r - t.base_w).max(x + r));
-        let t_base_x2 = (t_base_x1 + t.base_w).min(last_rx - r);
-
-        push_wavy_edge(&mut d, last_rx - r, y + h, t_base_x2, y + h, 11.5, 2.2);
-
-        let base_cx = (t_base_x1 + t_base_x2) * 0.5;
-        let base_y = y + h;
-        let t_dx = t.tip_x - base_cx;
-        let t_dy = (safe_tip_y - base_y).max(10.0);
-        let tail_len = (t_dx * t_dx + t_dy * t_dy).sqrt().max(10.0);
-        let nx_perp = -t_dy / tail_len;
-        let ny_perp = t_dx / tail_len;
-        let sign = if t.tip_x >= base_cx { 1.0 } else { -1.0 };
-        let alt = 0.08 * tail_len * sign;
-
-        let cp1_x = t_base_x2 + (t.tip_x - t_base_x2) * 0.33 + nx_perp * alt;
-        let cp1_y = base_y + t_dy * 0.33 + ny_perp * alt;
-        let cp2_x = t_base_x2 + (t.tip_x - t_base_x2) * 0.67 + nx_perp * alt;
-        let cp2_y = base_y + t_dy * 0.67 + ny_perp * alt;
-        let cp3_x = t.tip_x + (t_base_x1 - t.tip_x) * 0.33 + nx_perp * alt;
-        let cp3_y = safe_tip_y - t_dy * 0.33 + ny_perp * alt;
-        let cp4_x = t.tip_x + (t_base_x1 - t.tip_x) * 0.67 + nx_perp * alt;
-        let cp4_y = safe_tip_y - t_dy * 0.67 + ny_perp * alt;
-
-        d.push_str(&format!(
-            "C {:.1} {:.1}, {:.1} {:.1}, {:.1} {:.1} ",
-            cp1_x, cp1_y, cp2_x, cp2_y, t.tip_x, safe_tip_y
-        ));
-        d.push_str(&format!(
-            "C {:.1} {:.1}, {:.1} {:.1}, {:.1} {:.1} ",
-            cp3_x, cp3_y, cp4_x, cp4_y, t_base_x1, base_y
-        ));
-
-        push_wavy_edge(&mut d, t_base_x1, y + h, x + r, y + h, 11.5, 2.2);
-    } else {
-        push_wavy_edge(&mut d, last_rx - r, y + h, x + r, y + h, 11.5, 2.4);
-    }
-
-    d.push_str(&format!(
-        "C {:.1} {:.1}, {:.1} {:.1}, {:.1} {:.1} ",
-        x + 0.8,
-        y + h,
-        x,
-        y + h - 0.8,
-        x,
-        y + h - r
-    ));
-    push_wavy_edge(&mut d, x, y + h - r, x, y + r, 11.5, 2.4);
     d.push_str(&format!(
         "C {:.1} {:.1}, {:.1} {:.1}, {:.1} {:.1} Z",
         x,
@@ -552,10 +376,6 @@ pub fn render_rectangular_balloon_svg_with_tail(
     let font_size = BALLOON_FONT_SIZE;
     let line_height = BALLOON_LINE_HEIGHT;
     let (bw, bh, lines) = measure_balloon(text, max_width);
-    let line_widths: Vec<f64> = lines
-        .iter()
-        .map(|l| (measure_text_width(l, font_size as f32) as f64) * 1.08)
-        .collect();
 
     let bx = origin.x;
     let by = origin.y;
@@ -564,8 +384,7 @@ pub fn render_rectangular_balloon_svg_with_tail(
 
     match balloon_type {
         BalloonType::Speech => {
-            let path_d =
-                render_stepped_comic_chat_path(bx, by, bw, bh, &line_widths, line_height, tail);
+            let path_d = render_organic_ink_rect_path(bx, by, bw, bh, tail);
             out.push_str(&format!(
                 r##"<path d="{}" fill="#ffffff" stroke="#000000" stroke-width="1.8" stroke-linejoin="round" />"##,
                 path_d
@@ -579,9 +398,8 @@ pub fn render_rectangular_balloon_svg_with_tail(
             ));
         }
         BalloonType::Thought => {
-            // CBWoodringThink (v2.5-beta-1/balloon.cpp:1828): mesma borda orgânica + elipses achatadas
-            let path_d =
-                render_stepped_comic_chat_path(bx, by, bw, bh, &line_widths, line_height, None);
+            // CBWoodringThink (v2.5-beta-1/balloon.cpp:1828): mesma borda orgânica equidistante + elipses achatadas
+            let path_d = render_organic_ink_rect_path(bx, by, bw, bh, None);
             out.push_str(&format!(
                 r##"<path d="{}" fill="#ffffff" stroke="#000000" stroke-width="1.8" stroke-linejoin="round" />"##,
                 path_d
@@ -615,8 +433,7 @@ pub fn render_rectangular_balloon_svg_with_tail(
             }
         }
         BalloonType::Whisper => {
-            let path_d =
-                render_stepped_comic_chat_path(bx, by, bw, bh, &line_widths, line_height, tail);
+            let path_d = render_organic_ink_rect_path(bx, by, bw, bh, tail);
             // m_nimbusPen (v1.0/client/balloon.cpp): halo branco por trás do tracejado preto
             out.push_str(&format!(
                 r##"<path d="{}" fill="#ffffff" stroke="#ffffff" stroke-width="4.2" stroke-linejoin="round" />"##,
@@ -629,15 +446,16 @@ pub fn render_rectangular_balloon_svg_with_tail(
         }
     }
 
-    let text_start_y = by + 14.0;
+    let text_center_x = bx + bw * 0.5;
+    let text_start_y = by + 14.5;
     let font_weight_attr = if balloon_type == BalloonType::Shout {
         r#" font-weight="bold""#
     } else {
         ""
     };
     out.push_str(&format!(
-        r##"<text x="{:.1}" y="{:.1}" font-family="'Comic Relief', 'Comic Sans MS', sans-serif" font-size="{font_size}"{font_weight_attr} fill="#000000">"##,
-        bx + 12.0,
+        r##"<text x="{:.1}" y="{:.1}" text-anchor="middle" font-family="'Comic Relief', 'Comic Sans MS', sans-serif" font-size="{font_size}"{font_weight_attr} fill="#000000">"##,
+        text_center_x,
         text_start_y
     ));
 
@@ -647,7 +465,7 @@ pub fn render_rectangular_balloon_svg_with_tail(
         } else {
             out.push_str(&format!(
                 r##"<tspan x="{:.1}" dy="{line_height}">{}</tspan>"##,
-                bx + 12.0,
+                text_center_x,
                 escape_xml(line)
             ));
         }
@@ -666,39 +484,67 @@ pub fn render_jagged_squircle_path(
     tail: Option<BalloonTail>,
 ) -> String {
     let mut d = String::new();
-    let spikes_h = 10;
-    let spikes_v = 5;
-    let amp = 3.8;
-    let h_amps = [3.5, 7.5, 4.5, 8.5, 4.0, 7.0, 5.0, 8.0, 3.8, 6.8];
-    let v_amps = [4.0, 7.5, 4.5, 8.0, 4.0];
+    let spikes_h = 8;
+    let spikes_v = 4;
+    let amp = 4.0;
+    let h_amps = [4.0, 8.0, 4.5, 8.5, 4.0, 7.5, 5.0, 8.0];
+    let v_amps = [4.5, 8.0, 4.5, 7.5];
 
-    d.push_str(&format!("M {:.1} {:.1} ", x, y + amp));
+    d.push_str(&format!("M {:.1} {:.1} ", x - 3.0, y - 3.0));
 
-    // Top edge (asymmetric spikes)
+    // Borda superior: semi-elipses côncavas para dentro (Q) ligando pontas externas assimétricas
     let seg_w = w / (spikes_h as f64);
     for i in 0..spikes_h {
         let sx = x + (i as f64) * seg_w;
-        let mid_x = sx + seg_w * (0.42 + 0.16 * ((i % 2) as f64));
         let end_x = sx + seg_w;
-        let peak = h_amps[i % h_amps.len()];
-        let valley = 2.5 + ((i % 3) as f64);
-        d.push_str(&format!("L {:.1} {:.1} ", mid_x, y - peak));
-        d.push_str(&format!("L {:.1} {:.1} ", end_x, y + valley));
+        let ctrl_x = (sx + end_x) * 0.5;
+        let peak_next = if i + 1 == spikes_h {
+            3.5
+        } else {
+            h_amps[(i + 1) % h_amps.len()]
+        };
+        let end_px = if i + 1 == spikes_h {
+            x + w + 3.0
+        } else {
+            end_x
+        };
+        let valley_in = 3.5 + ((i % 2) as f64) * 1.5;
+        d.push_str(&format!(
+            "Q {:.1} {:.1}, {:.1} {:.1} ",
+            ctrl_x,
+            y + valley_in,
+            end_px,
+            y - peak_next
+        ));
     }
 
-    // Right edge (asymmetric spikes)
+    // Borda direita: semi-elipses côncavas para dentro
     let seg_h = h / (spikes_v as f64);
     for i in 0..spikes_v {
-        let sy = y + amp + (i as f64) * seg_h;
-        let mid_y = sy + seg_h * (0.44 + 0.14 * ((i % 2) as f64));
+        let sy = y + (i as f64) * seg_h;
         let end_y = sy + seg_h;
-        let peak = v_amps[i % v_amps.len()];
-        let valley = 2.5 + ((i % 2) as f64) * 1.5;
-        d.push_str(&format!("L {:.1} {:.1} ", x + w + peak, mid_y));
-        d.push_str(&format!("L {:.1} {:.1} ", x + w - valley, end_y));
+        let ctrl_y = (sy + end_y) * 0.5;
+        let peak_next = if i + 1 == spikes_v {
+            3.5
+        } else {
+            v_amps[(i + 1) % v_amps.len()]
+        };
+        let end_py = if i + 1 == spikes_v {
+            y + h + 3.0
+        } else {
+            end_y
+        };
+        let valley_in = 3.5 + ((i % 2) as f64) * 1.5;
+        d.push_str(&format!(
+            "Q {:.1} {:.1}, {:.1} {:.1} ",
+            x + w - valley_in,
+            ctrl_y,
+            x + w + peak_next,
+            end_py
+        ));
     }
 
-    // Bottom edge with tail
+    // Borda inferior com rabicho ou semi-elipses côncavas
     let end_y = y + h - amp;
     if let Some(t) = tail {
         let safe_tip_y = t.tip_y.max(y + h + 14.0);
@@ -707,13 +553,13 @@ pub fn render_jagged_squircle_path(
             .clamp(x + amp, (x + w - amp - t.base_w).max(x + amp));
         let t_base_x2 = (t_base_x1 + t.base_w).min(x + w - amp);
 
-        // Aresta inferior vai da direita (x + w) até a esquerda (x)
         d.push_str(&format!(
-            "L {:.1} {:.1} ",
+            "Q {:.1} {:.1}, {:.1} {:.1} ",
             (x + w + t_base_x2) * 0.5,
-            y + h + amp
+            y + h - 3.5,
+            t_base_x2,
+            end_y
         ));
-        d.push_str(&format!("L {:.1} {:.1} ", t_base_x2, end_y));
 
         let base_cx = (t_base_x1 + t_base_x2) * 0.5;
         let base_y = end_y;
@@ -734,7 +580,6 @@ pub fn render_jagged_squircle_path(
         let cp4_x = t.tip_x + (t_base_x1 - t.tip_x) * 0.67 + nx_perp * alt;
         let cp4_y = safe_tip_y - t_dy * 0.67 + ny_perp * alt;
 
-        // Rabicho curvo suave descendo até a boca e voltando para a base
         d.push_str(&format!(
             "C {:.1} {:.1}, {:.1} {:.1}, {:.1} {:.1} ",
             cp1_x, cp1_y, cp2_x, cp2_y, t.tip_x, safe_tip_y
@@ -746,30 +591,50 @@ pub fn render_jagged_squircle_path(
         d.push_str(&format!(
             "L {:.1} {:.1} ",
             (t_base_x1 + x) * 0.5,
-            y + h + amp
+            y + h - 3.5
         ));
-        d.push_str(&format!("L {:.1} {:.1} ", x + amp, end_y));
+        d.push_str(&format!("L {:.1} {:.1} ", x - 3.0, y + h + 3.0));
     } else {
         for i in 0..spikes_h {
             let sx = x + w - (i as f64) * seg_w;
-            let mid_x = sx - seg_w * (0.42 + 0.16 * ((i % 2) as f64));
             let end_x = sx - seg_w;
-            let peak = h_amps[(i + 2) % h_amps.len()];
-            let valley = 2.5 + ((i % 3) as f64);
-            d.push_str(&format!("L {:.1} {:.1} ", mid_x, y + h + peak));
-            d.push_str(&format!("L {:.1} {:.1} ", end_x, y + h - valley));
+            let ctrl_x = (sx + end_x) * 0.5;
+            let peak_next = if i + 1 == spikes_h {
+                3.5
+            } else {
+                h_amps[(i + 2) % h_amps.len()]
+            };
+            let end_px = if i + 1 == spikes_h { x - 3.0 } else { end_x };
+            let valley_in = 3.5 + ((i % 2) as f64) * 1.5;
+            d.push_str(&format!(
+                "Q {:.1} {:.1}, {:.1} {:.1} ",
+                ctrl_x,
+                y + h - valley_in,
+                end_px,
+                y + h + peak_next
+            ));
         }
     }
 
-    // Left edge (asymmetric spikes)
+    // Borda esquerda: semi-elipses côncavas para dentro
     for i in 0..spikes_v {
-        let sy = y + h - amp - (i as f64) * seg_h;
-        let mid_y = sy - seg_h * (0.44 + 0.14 * ((i % 2) as f64));
+        let sy = y + h - (i as f64) * seg_h;
         let end_y = sy - seg_h;
-        let peak = v_amps[(i + 1) % v_amps.len()];
-        let valley = 2.5 + ((i % 2) as f64) * 1.5;
-        d.push_str(&format!("L {:.1} {:.1} ", x - peak, mid_y));
-        d.push_str(&format!("L {:.1} {:.1} ", x + valley, end_y));
+        let ctrl_y = (sy + end_y) * 0.5;
+        let peak_next = if i + 1 == spikes_v {
+            3.0
+        } else {
+            v_amps[(i + 1) % v_amps.len()]
+        };
+        let end_py = if i + 1 == spikes_v { y - 3.0 } else { end_y };
+        let valley_in = 3.5 + ((i % 2) as f64) * 1.5;
+        d.push_str(&format!(
+            "Q {:.1} {:.1}, {:.1} {:.1} ",
+            x + valley_in,
+            ctrl_y,
+            x - peak_next,
+            end_py
+        ));
     }
 
     d.push('Z');
