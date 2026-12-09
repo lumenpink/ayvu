@@ -351,7 +351,7 @@ fn render_stepped_comic_chat_path(
         .unwrap_or(x + 45.0);
 
     for (idx, &lw) in line_widths.iter().enumerate() {
-        let mut rx = (x + lw + 18.0).clamp(x + 45.0, x + w);
+        let mut rx = (x + lw + 24.0).clamp(x + 45.0, x + w);
         if idx + 1 == line_widths.len() {
             rx = rx.max(tail_min_right).min(x + w);
         }
@@ -548,11 +548,9 @@ pub fn render_rectangular_balloon_svg_with_tail(
             ));
         }
         BalloonType::Shout => {
-            // Comic Chat não usa balão pontiagudo: mantém o contorno orgânico em degraus com traço e texto em negrito
-            let path_d =
-                render_stepped_comic_chat_path(bx, by, bw, bh, &line_widths, line_height, tail);
+            let path_d = render_jagged_squircle_path(bx, by, bw, bh, tail);
             out.push_str(&format!(
-                r##"<path d="{}" fill="#ffffff" stroke="#000000" stroke-width="2.4" stroke-linejoin="round" />"##,
+                r##"<path d="{}" fill="#ffffff" stroke="#000000" stroke-width="1.9" stroke-linejoin="miter" />"##,
                 path_d
             ));
         }
@@ -615,7 +613,7 @@ pub fn render_rectangular_balloon_svg_with_tail(
     };
     out.push_str(&format!(
         r##"<text x="{:.1}" y="{:.1}" font-family="'Comic Relief', 'Comic Sans MS', sans-serif" font-size="{font_size}"{font_weight_attr} fill="#000000">"##,
-        bx + 10.0,
+        bx + 12.0,
         text_start_y
     ));
 
@@ -625,7 +623,7 @@ pub fn render_rectangular_balloon_svg_with_tail(
         } else {
             out.push_str(&format!(
                 r##"<tspan x="{:.1}" dy="{line_height}">{}</tspan>"##,
-                bx + 10.0,
+                bx + 12.0,
                 escape_xml(line)
             ));
         }
@@ -809,7 +807,7 @@ pub fn measure_balloon(text: &str, max_width: f64) -> (f64, f64, Vec<String>) {
     let font_size = BALLOON_FONT_SIZE;
     let line_height = BALLOON_LINE_HEIGHT;
     let text_upper = text.to_uppercase();
-    let usable_width = (max_width - 18.0).max(45.0) as f32;
+    let usable_width = (max_width - 24.0).max(45.0) as f32;
     let lines = typo_wrap_text(&text_upper, usable_width, font_size as f32);
 
     let max_line_width = lines
@@ -817,7 +815,7 @@ pub fn measure_balloon(text: &str, max_width: f64) -> (f64, f64, Vec<String>) {
         .map(|l| measure_text_width(l, font_size as f32))
         .fold(0.0_f32, f32::max) as f64;
 
-    let bubble_width = (max_line_width + 18.0).clamp(45.0, max_width);
+    let bubble_width = (max_line_width + 24.0).clamp(45.0, max_width);
     let bubble_height = (lines.len() as f64 * line_height) + 10.0;
     (bubble_width, bubble_height, lines)
 }

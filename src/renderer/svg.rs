@@ -870,7 +870,7 @@ fn render_sticker(out: &mut String, sticker: StickerType, sx: f64, sy: f64) {
 
 /// Renderiza uma prancha completa a partir da estrutura MarkdownStrip hermética
 pub fn render_markdown_strip_to_svg(strip: &MarkdownStrip) -> String {
-    let panel_w = 380.0;
+    let panel_w = 420.0;
     let panel_h = 340.0;
     let panel_gap = 14.0;
     let margin = 16.0;

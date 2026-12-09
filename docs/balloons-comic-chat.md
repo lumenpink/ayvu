@@ -8,7 +8,7 @@ No `v1.0/client/balloon.cpp` original, os 3 tipos base compartilham o mesmo cont
 - **Fala (`Speech` / `CBWoodringNormal`):** contorno contínuo sólido (`stroke-width="1.8"`) em degraus com `AddWavies` + rabicho integrado em arco.
 - **Sussurro (`Whisper` / `CBWoodringWhisper`):** mesma geometria em degraus com halo branco (`m_nimbusPen`, `stroke="#ffffff" stroke-width="4.2"`) sob o traço tracejado preto (`stroke-dasharray="4,3"`), garantindo contraste sobre fundos escuros.
 - **Pensamento (`Thought` / `CBWoodringThink`):** mesma geometria em degraus (`v2.5-beta-1/balloon.cpp:1828`) + cadeia de `<ellipse>` achatadas (`rx` de `9.5px` até `2.6px`) distribuídas até a cabeça do falante.
-- **Grito (`Shout`):** no `v1.0/client/panel.cpp:346` e `v2.5-beta-1/panel.cpp:1038`, o Comic Chat original nunca implementou `CBWoodringShout` pontiagudo; portanto `Shout` no SVG usa o mesmo contorno orgânico em degraus do `CBWoodringNormal` com traço reforçado (`stroke-width="2.4"`) e texto em negrito (`font-weight="bold"`).
+- **Grito (`Shout`, extensão do Ayvu):** pontas assimétricas mais finas (`10` picos horizontais e `5` verticais, `3.5–8.5px`, `stroke-width="1.9"`, `font-weight="bold"`) integrando-se ao traço dos balões do Comic Chat.
 - **Âncoras (`mouth_y_ratio = 0.04`):** apontam para o topo da cabeça (`m_bbox.Top`), de modo que após o *standoff* de `10px` do SIGGRAPH '96 a ponta do rabicho pare ~6px **acima** do cabelo/rosto sem invadir a face.
 
 ## 2. Âncoras de Sprites (`m_arrowX` em `src/embedded.rs`)
