@@ -96,21 +96,19 @@ fn test_thought_balloon_tight_bubble_chain() {
         }
     }
 
-    assert_eq!(cys.len(), 3, "Devem existir exatamente 3 bolinhas");
-    // O espaçamento vertical entre a primeira e a segunda, e a segunda e a terceira,
-    // não deve exceder 20px (antigos 28px)
-    let dist1 = (cys[1] - cys[0]).abs();
-    let dist2 = (cys[2] - cys[1]).abs();
     assert!(
-        dist1 <= 20.0,
-        "Distância entre bolinhas 1 e 2 ({:.1}px) deve ser compacta",
-        dist1
+        (3..=6).contains(&cys.len()),
+        "Devem existir de 3 a 6 bolinhas distribuídas até o alvo (encontradas {})",
+        cys.len()
     );
-    assert!(
-        dist2 <= 20.0,
-        "Distância entre bolinhas 2 e 3 ({:.1}px) deve ser compacta",
-        dist2
-    );
+    for pair in cys.windows(2) {
+        let dist = (pair[1] - pair[0]).abs();
+        assert!(
+            dist <= 22.0,
+            "Distância entre bolinhas consecutivas ({:.1}px) deve ser compacta",
+            dist
+        );
+    }
 }
 
 #[test]

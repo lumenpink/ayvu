@@ -179,8 +179,40 @@ pub fn render_squircle_path(
     d
 }
 
-/// Renderiza o contorno retangular orgânico de nanquim manual (Comic Chat / Jim Woodring style)
-/// com micro-ondulações perceptíveis Bézier e rabicho triangular integrado.
+/// Subdivide uma aresta reta em ondas orgânicas alternadas (portado de `AddWavies`, `v1.0/client/balloon.cpp`)
+fn push_wavy_edge(d: &mut String, x1: f64, y1: f64, x2: f64, y2: f64, interval: f64, amp: f64) {
+    let dx = x2 - x1;
+    let dy = y2 - y1;
+    let dist = (dx * dx + dy * dy).sqrt();
+    if dist < 2.0 {
+        d.push_str(&format!("L {:.1} {:.1} ", x2, y2));
+        return;
+    }
+    let steps = ((dist / interval).round() as usize).max(2);
+    let nx = dy / dist;
+    let ny = -dx / dist;
+    let mut px = x1;
+    let mut py = y1;
+    for i in 0..steps {
+        let t_next = ((i + 1) as f64) / (steps as f64);
+        let qx = x1 + dx * t_next;
+        let qy = y1 + dy * t_next;
+        let sign = if i % 2 == 0 { 1.0 } else { -1.0 };
+        let offset = amp * sign;
+        let cp1_x = px + (qx - px) * 0.35 + nx * offset;
+        let cp1_y = py + (qy - py) * 0.35 + ny * offset;
+        let cp2_x = px + (qx - px) * 0.65 + nx * offset;
+        let cp2_y = py + (qy - py) * 0.65 + ny * offset;
+        d.push_str(&format!(
+            "C {:.1} {:.1}, {:.1} {:.1}, {:.1} {:.1} ",
+            cp1_x, cp1_y, cp2_x, cp2_y, qx, qy
+        ));
+        px = qx;
+        py = qy;
+    }
+}
+
+/// Renderiza o contorno retangular orgânico de nanquim manual (Comic Chat / AddWavies)
 pub fn render_organic_ink_rect_path(
     x: f64,
     y: f64,
@@ -194,38 +226,8 @@ pub fn render_organic_ink_rect_path(
     // Ponto inicial no topo esquerdo após o chanfro
     d.push_str(&format!("M {:.1} {:.1} ", x + r, y));
 
-    // Aresta Superior (3 segmentos com ondulação perceptível de nanquim manual)
-    let dx = (w - 2.0 * r) / 3.0;
-    // Segmento 1: arco subindo até y - 1.8px
-    d.push_str(&format!(
-        "C {:.1} {:.1}, {:.1} {:.1}, {:.1} {:.1} ",
-        x + r + dx * 0.35,
-        y - 1.8,
-        x + r + dx * 0.70,
-        y - 1.5,
-        x + r + dx,
-        y - 0.4
-    ));
-    // Segmento 2: ondulação descendo suavemente até y + 1.6px
-    d.push_str(&format!(
-        "C {:.1} {:.1}, {:.1} {:.1}, {:.1} {:.1} ",
-        x + r + dx + dx * 0.35,
-        y + 1.4,
-        x + r + dx + dx * 0.70,
-        y + 1.8,
-        x + r + 2.0 * dx,
-        y + 0.3
-    ));
-    // Segmento 3: retorno com toque de bico de pena
-    d.push_str(&format!(
-        "C {:.1} {:.1}, {:.1} {:.1}, {:.1} {:.1} ",
-        x + r + 2.0 * dx + dx * 0.35,
-        y - 1.5,
-        x + r + 2.0 * dx + dx * 0.70,
-        y - 0.8,
-        x + w - r,
-        y
-    ));
+    // Aresta Superior (AddWavies a cada ~18px com amplitude ±1.8px)
+    push_wavy_edge(&mut d, x + r, y, x + w - r, y, 18.0, 1.8);
 
     // Canto superior-direito com leve chanfro manual
     d.push_str(&format!(
@@ -238,26 +240,8 @@ pub fn render_organic_ink_rect_path(
         y + r
     ));
 
-    // Aresta Direita (2 segmentos com ondulação lateral de +-1.6px)
-    let dy = (h - 2.0 * r) / 2.0;
-    d.push_str(&format!(
-        "C {:.1} {:.1}, {:.1} {:.1}, {:.1} {:.1} ",
-        x + w + 1.8,
-        y + r + dy * 0.40,
-        x + w + 1.5,
-        y + r + dy * 0.80,
-        x + w - 0.4,
-        y + r + dy
-    ));
-    d.push_str(&format!(
-        "C {:.1} {:.1}, {:.1} {:.1}, {:.1} {:.1} ",
-        x + w - 1.6,
-        y + r + dy + dy * 0.40,
-        x + w + 0.6,
-        y + r + dy + dy * 0.80,
-        x + w,
-        y + h - r
-    ));
+    // Aresta Direita (AddWavies)
+    push_wavy_edge(&mut d, x + w, y + r, x + w, y + h - r, 18.0, 1.8);
 
     // Canto inferior-direito
     d.push_str(&format!(
@@ -277,15 +261,7 @@ pub fn render_organic_ink_rect_path(
         let t_base_x2 = (t_base_x1 + t.base_w).min(x + w - r);
 
         // Segmento da direita até o rabicho
-        d.push_str(&format!(
-            "C {:.1} {:.1}, {:.1} {:.1}, {:.1} {:.1} ",
-            (x + w - r + t_base_x2) * 0.5,
-            y + h + 1.4,
-            (x + w - r + t_base_x2) * 0.5,
-            y + h - 1.2,
-            t_base_x2,
-            y + h
-        ));
+        push_wavy_edge(&mut d, x + w - r, y + h, t_base_x2, y + h, 18.0, 1.6);
 
         let base_cx = (t_base_x1 + t_base_x2) * 0.5;
         let base_y = y + h;
@@ -319,44 +295,10 @@ pub fn render_organic_ink_rect_path(
         ));
 
         // Segmento do rabicho até o canto inferior-esquerdo
-        d.push_str(&format!(
-            "C {:.1} {:.1}, {:.1} {:.1}, {:.1} {:.1} ",
-            (t_base_x1 + x + r) * 0.5,
-            y + h - 1.4,
-            (t_base_x1 + x + r) * 0.5,
-            y + h + 1.2,
-            x + r,
-            y + h
-        ));
+        push_wavy_edge(&mut d, t_base_x1, y + h, x + r, y + h, 18.0, 1.6);
     } else {
-        // Aresta inferior sem rabicho (3 segmentos ondulados)
-        d.push_str(&format!(
-            "C {:.1} {:.1}, {:.1} {:.1}, {:.1} {:.1} ",
-            x + r + 2.0 * dx + dx * 0.65,
-            y + h + 1.6,
-            x + r + 2.0 * dx + dx * 0.30,
-            y + h - 1.2,
-            x + r + 2.0 * dx,
-            y + h + 0.3
-        ));
-        d.push_str(&format!(
-            "C {:.1} {:.1}, {:.1} {:.1}, {:.1} {:.1} ",
-            x + r + dx + dx * 0.65,
-            y + h - 1.5,
-            x + r + dx + dx * 0.30,
-            y + h + 1.4,
-            x + r + dx,
-            y + h - 0.4
-        ));
-        d.push_str(&format!(
-            "C {:.1} {:.1}, {:.1} {:.1}, {:.1} {:.1} ",
-            x + r + dx * 0.65,
-            y + h + 1.5,
-            x + r + dx * 0.30,
-            y + h - 0.8,
-            x + r,
-            y + h
-        ));
+        // Aresta inferior sem rabicho (AddWavies)
+        push_wavy_edge(&mut d, x + w - r, y + h, x + r, y + h, 18.0, 1.8);
     }
 
     // Canto inferior-esquerdo
@@ -370,25 +312,8 @@ pub fn render_organic_ink_rect_path(
         y + h - r
     ));
 
-    // Aresta Esquerda (2 segmentos ondulados)
-    d.push_str(&format!(
-        "C {:.1} {:.1}, {:.1} {:.1}, {:.1} {:.1} ",
-        x - 1.6,
-        y + r + dy + dy * 0.60,
-        x + 0.8,
-        y + r + dy + dy * 0.20,
-        x - 0.3,
-        y + r + dy
-    ));
-    d.push_str(&format!(
-        "C {:.1} {:.1}, {:.1} {:.1}, {:.1} {:.1} ",
-        x + 1.4,
-        y + r + dy * 0.60,
-        x - 1.5,
-        y + r + dy * 0.20,
-        x,
-        y + r
-    ));
+    // Aresta Esquerda (AddWavies)
+    push_wavy_edge(&mut d, x, y + h - r, x, y + r, 18.0, 1.8);
 
     // Fechamento no canto superior-esquerdo
     d.push_str(&format!(
@@ -490,33 +415,19 @@ pub fn render_rectangular_balloon_svg_with_tail(
             let dx = target.x - start_x;
             let dy = safe_target_y - start_y;
             let len = (dx * dx + dy * dy).sqrt().max(1.0);
-            let nx = dx / len;
-            let ny = dy / len;
-
-            let r1 = 6.5;
-            let c1_x = start_x + nx * 4.0;
-            let c1_y = start_y + ny * 4.0;
-
-            let r2 = 4.2;
-            let c2_x = c1_x + nx * (r1 + r2 + 3.5);
-            let c2_y = c1_y + ny * (r1 + r2 + 3.5);
-
-            let r3 = 2.4;
-            let c3_x = c2_x + nx * (r2 + r3 + 3.0);
-            let c3_y = c2_y + ny * (r2 + r3 + 3.0);
-
-            out.push_str(&format!(
-                r##"<circle cx="{:.1}" cy="{:.1}" r="{:.1}" fill="#ffffff" stroke="#000000" stroke-width="2" />"##,
-                c1_x, c1_y, r1
-            ));
-            out.push_str(&format!(
-                r##"<circle cx="{:.1}" cy="{:.1}" r="{:.1}" fill="#ffffff" stroke="#000000" stroke-width="2" />"##,
-                c2_x, c2_y, r2
-            ));
-            out.push_str(&format!(
-                r##"<circle cx="{:.1}" cy="{:.1}" r="{:.1}" fill="#ffffff" stroke="#000000" stroke-width="1.8" />"##,
-                c3_x, c3_y, r3
-            ));
+            // CBWoodringThink::Draw: distribui as bolhas ao longo de toda a distância até o ponto-alvo
+            let n_bubbles = ((len / 18.0).ceil() as usize).clamp(3, 6);
+            for idx in 0..n_bubbles {
+                let t = (idx as f64) / ((n_bubbles - 1).max(1) as f64);
+                let cx = start_x + dx * (0.08 + 0.88 * t);
+                let cy = start_y + dy * (0.08 + 0.88 * t);
+                let r = 6.2 - 3.8 * t;
+                let sw = 2.0 - 0.3 * t;
+                out.push_str(&format!(
+                    r##"<circle cx="{:.1}" cy="{:.1}" r="{:.1}" fill="#ffffff" stroke="#000000" stroke-width="{:.1}" />"##,
+                    cx, cy, r, sw
+                ));
+            }
         }
         BalloonType::Whisper => {
             let path_d = render_organic_ink_rect_path(bx, by, bw, bh, tail);
@@ -812,33 +723,19 @@ pub fn render_balloon_svg(
             let dx = target.x - start_x;
             let dy = safe_target_y - start_y;
             let len = (dx * dx + dy * dy).sqrt().max(1.0);
-            let nx = dx / len;
-            let ny = dy / len;
-
-            let r1 = 6.5;
-            let c1_x = start_x + nx * 4.0;
-            let c1_y = start_y + ny * 4.0;
-
-            let r2 = 4.2;
-            let c2_x = c1_x + nx * (r1 + r2 + 3.5);
-            let c2_y = c1_y + ny * (r1 + r2 + 3.5);
-
-            let r3 = 2.4;
-            let c3_x = c2_x + nx * (r2 + r3 + 3.0);
-            let c3_y = c2_y + ny * (r2 + r3 + 3.0);
-
-            out.push_str(&format!(
-                r##"<circle cx="{:.1}" cy="{:.1}" r="{:.1}" fill="#ffffff" stroke="#000000" stroke-width="2" />"##,
-                c1_x, c1_y, r1
-            ));
-            out.push_str(&format!(
-                r##"<circle cx="{:.1}" cy="{:.1}" r="{:.1}" fill="#ffffff" stroke="#000000" stroke-width="2" />"##,
-                c2_x, c2_y, r2
-            ));
-            out.push_str(&format!(
-                r##"<circle cx="{:.1}" cy="{:.1}" r="{:.1}" fill="#ffffff" stroke="#000000" stroke-width="1.8" />"##,
-                c3_x, c3_y, r3
-            ));
+            // CBWoodringThink::Draw: distribui as bolhas ao longo de toda a distância até o ponto-alvo
+            let n_bubbles = ((len / 18.0).ceil() as usize).clamp(3, 6);
+            for idx in 0..n_bubbles {
+                let t = (idx as f64) / ((n_bubbles - 1).max(1) as f64);
+                let cx = start_x + dx * (0.08 + 0.88 * t);
+                let cy = start_y + dy * (0.08 + 0.88 * t);
+                let r = 6.2 - 3.8 * t;
+                let sw = 2.0 - 0.3 * t;
+                out.push_str(&format!(
+                    r##"<circle cx="{:.1}" cy="{:.1}" r="{:.1}" fill="#ffffff" stroke="#000000" stroke-width="{:.1}" />"##,
+                    cx, cy, r, sw
+                ));
+            }
         }
         BalloonType::Whisper => {
             let path_d = render_squircle_path(bx, by, bw, bh, 3.0, 6.0, tail);
