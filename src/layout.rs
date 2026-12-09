@@ -198,7 +198,40 @@ pub fn plan_panel_balloon_pages(
                 hits_local_char || b_bottom > panel_h * 0.56
             });
 
-            if overflows_zone {
+            let candidate_rects: Vec<Rect> = candidate_layout
+                .balloons
+                .iter()
+                .map(|b| Rect::new(b.x, b.y, b.w, b.h))
+                .collect();
+            let has_crossing_tail = candidate_layout
+                .balloons
+                .iter()
+                .enumerate()
+                .any(|(idx, b)| {
+                    let tail_cx = b.tail.base_x + b.tail.base_w * 0.5;
+                    let tail_by = b.y + b.h;
+                    // Rabicho encadeado no mesmo falante toca a borda do balão de baixo, não é cruzamento
+                    let is_chained =
+                        candidate_rects
+                            .iter()
+                            .enumerate()
+                            .skip(idx + 1)
+                            .any(|(j, r)| {
+                                turns[start + j].speaker == turns[start + idx].speaker
+                                    && (b.tail.tip_y - (r.y - 0.5)).abs() < 1.0
+                            });
+                    !is_chained
+                        && tail_crosses_any_balloon(
+                            tail_cx,
+                            tail_by,
+                            b.tail.tip_x,
+                            b.tail.tip_y,
+                            &candidate_rects,
+                            idx,
+                        )
+                });
+
+            if overflows_zone || has_crossing_tail {
                 break;
             }
             end += 1;
