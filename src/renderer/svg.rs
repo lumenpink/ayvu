@@ -1348,7 +1348,7 @@ fn layout_panel_characters(
                     closeup_speaker.to_lowercase(),
                     (
                         (c_x - px) + asset.width * scale * asset.mouth_x_ratio,
-                        (c_y - py + asset.height * scale * asset.mouth_y_ratio).max(40.0),
+                        (c_y - py + asset.height * scale * asset.mouth_y_ratio).max(10.0),
                     ),
                 );
                 out.push_str(&format!(

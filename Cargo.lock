@@ -66,7 +66,7 @@ checksum = "d92bec98840b8f03a5ff5413de5293bfcd8bf96467cf5452609f939ec6f5de16"
 
 [[package]]
 name = "ayvu"
-version = "0.1.0-dev.157+20261208.f37e5f1"
+version = "0.1.0-dev.158+20261208.ef5cc0e"
 dependencies = [
  "clap",
  "serde",

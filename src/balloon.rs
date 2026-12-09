@@ -548,9 +548,11 @@ pub fn render_rectangular_balloon_svg_with_tail(
             ));
         }
         BalloonType::Shout => {
-            let path_d = render_jagged_squircle_path(bx, by, bw, bh, tail);
+            // Comic Chat não usa balão pontiagudo: mantém o contorno orgânico em degraus com traço e texto em negrito
+            let path_d =
+                render_stepped_comic_chat_path(bx, by, bw, bh, &line_widths, line_height, tail);
             out.push_str(&format!(
-                r##"<path d="{}" fill="#ffffff" stroke="#000000" stroke-width="1.9" stroke-linejoin="miter" />"##,
+                r##"<path d="{}" fill="#ffffff" stroke="#000000" stroke-width="2.4" stroke-linejoin="round" />"##,
                 path_d
             ));
         }
@@ -575,14 +577,14 @@ pub fn render_rectangular_balloon_svg_with_tail(
             let dx = target.x - start_x;
             let dy = safe_target_y - start_y;
             let len = (dx * dx + dy * dy).sqrt().max(1.0);
-            // CBWoodringThink::Draw: elipses mais largas perto do balão afinando até círculos na cabeça
-            let n_bubbles = ((len / 18.0).ceil() as usize).clamp(3, 6);
+            // CBWoodringThink::Draw (v1.0/client/balloon.cpp:636): espaçamento compacto (~12px entre centros)
+            let n_bubbles = ((len / 12.0).round() as usize).max(3);
             for idx in 0..n_bubbles {
                 let t = (idx as f64) / ((n_bubbles - 1).max(1) as f64);
-                let cx = start_x + dx * (0.08 + 0.88 * t);
-                let cy = start_y + dy * (0.08 + 0.88 * t);
-                let rx = 9.5 - 6.9 * t;
-                let ry = 4.4 - 1.8 * t;
+                let cx = start_x + dx * (0.06 + 0.90 * t);
+                let cy = start_y + dy * (0.06 + 0.90 * t);
+                let rx = 8.5 - 5.9 * t;
+                let ry = 4.0 - 1.4 * t;
                 let sw = 1.8 - 0.2 * t;
                 out.push_str(&format!(
                     r##"<ellipse cx="{:.1}" cy="{:.1}" rx="{:.1}" ry="{:.1}" fill="#ffffff" stroke="#000000" stroke-width="{:.1}" />"##,
@@ -606,8 +608,13 @@ pub fn render_rectangular_balloon_svg_with_tail(
     }
 
     let text_start_y = by + 14.0;
+    let font_weight_attr = if balloon_type == BalloonType::Shout {
+        r#" font-weight="bold""#
+    } else {
+        ""
+    };
     out.push_str(&format!(
-        r##"<text x="{:.1}" y="{:.1}" font-family="'Comic Relief', 'Comic Sans MS', sans-serif" font-size="{font_size}" fill="#000000">"##,
+        r##"<text x="{:.1}" y="{:.1}" font-family="'Comic Relief', 'Comic Sans MS', sans-serif" font-size="{font_size}"{font_weight_attr} fill="#000000">"##,
         bx + 10.0,
         text_start_y
     ));

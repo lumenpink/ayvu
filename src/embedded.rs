@@ -62,7 +62,7 @@ pub fn get_character_asset(name: &str) -> Option<CharacterAsset> {
             width: 310.0,
             height: 423.0,
             mouth_x_ratio: 0.45,
-            mouth_y_ratio: 0.13,
+            mouth_y_ratio: 0.04,
             inner_svg: extract_svg_content(MARESIA_SVG),
         }),
         "arti" => Some(CharacterAsset {
@@ -70,7 +70,7 @@ pub fn get_character_asset(name: &str) -> Option<CharacterAsset> {
             width: 205.0,
             height: 396.0,
             mouth_x_ratio: 0.48,
-            mouth_y_ratio: 0.13,
+            mouth_y_ratio: 0.04,
             inner_svg: extract_svg_content(ARTI_SVG),
         }),
         "billi" => Some(CharacterAsset {
@@ -78,7 +78,7 @@ pub fn get_character_asset(name: &str) -> Option<CharacterAsset> {
             width: 127.0,
             height: 387.0,
             mouth_x_ratio: 0.50,
-            mouth_y_ratio: 0.13,
+            mouth_y_ratio: 0.04,
             inner_svg: extract_svg_content(BILLI_SVG),
         }),
         "brisa" | "capivara" => Some(CharacterAsset {
@@ -86,7 +86,7 @@ pub fn get_character_asset(name: &str) -> Option<CharacterAsset> {
             width: 162.0,
             height: 320.0,
             mouth_x_ratio: 0.50,
-            mouth_y_ratio: 0.14,
+            mouth_y_ratio: 0.04,
             inner_svg: extract_svg_content(BRISA_SVG),
         }),
         "neblina" | "garoa" | "jacare" => Some(CharacterAsset {
@@ -94,7 +94,7 @@ pub fn get_character_asset(name: &str) -> Option<CharacterAsset> {
             width: 183.0,
             height: 310.0,
             mouth_x_ratio: 0.48,
-            mouth_y_ratio: 0.14,
+            mouth_y_ratio: 0.04,
             inner_svg: extract_svg_content(NEBLINA_SVG),
         }),
         "aly" => Some(CharacterAsset {
@@ -102,7 +102,7 @@ pub fn get_character_asset(name: &str) -> Option<CharacterAsset> {
             width: 115.0,
             height: 343.0,
             mouth_x_ratio: 0.50,
-            mouth_y_ratio: 0.14,
+            mouth_y_ratio: 0.04,
             inner_svg: extract_svg_content(ALY_SVG),
         }),
         _ => None,

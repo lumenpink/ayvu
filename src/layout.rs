@@ -578,29 +578,26 @@ fn find_non_overlapping_slot(
             for (er, eturn) in earlier_tails {
                 let er_bottom = er.bottom();
                 if cy >= er_bottom - 2.0 {
-                    let tail_min_x = er.x + 8.0;
+                    let tail_min_x = (er.x + 8.0).min(er.right() - 8.0);
                     let tail_max_x = (er.right() - 8.0).max(tail_min_x);
-                    let any_clear = [tail_min_x, (tail_min_x + tail_max_x) * 0.5, tail_max_x]
-                        .iter()
-                        .any(|&ax| {
-                            let tx = eturn.speaker_x;
-                            let ty = eturn.mouth_y;
-                            let mut hits = false;
-                            for k in 1..=10 {
-                                let t = (k as f64) / 10.0;
-                                let px = ax + (tx - ax) * t;
-                                let py = er_bottom + (ty - er_bottom) * t;
-                                if px >= cand.x - 1.0
-                                    && px <= cand.right() + 1.0
-                                    && py >= cand.y - 1.0
-                                    && py <= cand.bottom() + 1.0
-                                {
-                                    hits = true;
-                                    break;
-                                }
-                            }
-                            !hits
-                        });
+                    let any_clear = [
+                        tail_min_x,
+                        (tail_min_x + 8.0).min(tail_max_x),
+                        (tail_min_x + tail_max_x) * 0.5,
+                        (tail_max_x - 8.0).max(tail_min_x),
+                        tail_max_x,
+                    ]
+                    .iter()
+                    .any(|&ax| {
+                        !tail_crosses_any_balloon(
+                            ax,
+                            er_bottom,
+                            eturn.speaker_x,
+                            eturn.mouth_y,
+                            &[cand],
+                            usize::MAX,
+                        )
+                    });
                     if !any_clear {
                         tail_block_penalty += 800.0;
                     }

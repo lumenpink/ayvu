@@ -97,8 +97,8 @@ fn test_thought_balloon_tight_bubble_chain() {
     }
 
     assert!(
-        (3..=6).contains(&cys.len()),
-        "Devem existir de 3 a 6 bolinhas distribuídas até o alvo (encontradas {})",
+        cys.len() >= 3,
+        "Devem existir pelo menos 3 elipses distribuídas até o alvo (encontradas {})",
         cys.len()
     );
     for pair in cys.windows(2) {
