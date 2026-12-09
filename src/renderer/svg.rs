@@ -1208,12 +1208,20 @@ fn layout_panel_characters(
         CameraPlan::Establishing => {
             let scale = 0.42;
             let ground_y = py + 334.0;
-            let default_establishing_cast = ["Maresia", "Arti", "Billi", "Brisa", "Neblina"];
-            let positions = [px + 20.0, px + 95.0, px + 170.0, px + 245.0, px + 315.0];
+            let default_humans = ["Arti".to_string(), "Billi".to_string(), "Aly".to_string()];
+            let active_cast: &[String] = if cast.is_empty() {
+                &default_humans
+            } else {
+                &cast[..cast.len().min(5)]
+            };
+            let count = active_cast.len().max(1);
+            let span = panel_w - 60.0;
 
-            for (c_idx, &char_name) in default_establishing_cast.iter().enumerate() {
+            for (c_idx, char_name) in active_cast.iter().enumerate() {
                 if let Some(asset) = get_character_asset(char_name) {
-                    let c_x = positions[c_idx];
+                    let center_x = px + 30.0 + span * ((c_idx as f64 + 0.5) / (count as f64));
+                    let c_x = (center_x - asset.width * scale * 0.5)
+                        .clamp(px + 8.0, px + panel_w - asset.width * scale - 8.0);
                     let c_y = ground_y - (asset.height * scale);
                     char_obstacles.push(Rect::new(
                         c_x - px,
@@ -1225,7 +1233,7 @@ fn layout_panel_characters(
                         char_name.to_lowercase(),
                         (
                             (c_x - px) + asset.width * scale * 0.5,
-                            (c_y - py) + (asset.height * scale * 0.08).max(4.0),
+                            (c_y - py) + (asset.height * scale * 0.12).max(6.0),
                         ),
                     );
                     out.push_str(&format!(
@@ -1263,7 +1271,7 @@ fn layout_panel_characters(
                     left_speaker.to_lowercase(),
                     (
                         (c_x - px) + asset_left.width * scale_left * 0.5,
-                        (c_y - py) + (asset_left.height * scale_left * 0.08).max(4.0),
+                        (c_y - py) + (asset_left.height * scale_left * 0.12).max(6.0),
                     ),
                 );
                 out.push_str(&format!(
@@ -1285,7 +1293,7 @@ fn layout_panel_characters(
                     right_speaker.to_lowercase(),
                     (
                         (c_x - px) + asset_right.width * scale_right * 0.5,
-                        (c_y - py) + (asset_right.height * scale_right * 0.08).max(4.0),
+                        (c_y - py) + (asset_right.height * scale_right * 0.12).max(6.0),
                     ),
                 );
                 out.push_str(&format!(
