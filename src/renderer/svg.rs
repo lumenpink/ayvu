@@ -870,6 +870,14 @@ fn render_sticker(out: &mut String, sticker: StickerType, sx: f64, sy: f64) {
 
 /// Renderiza uma prancha completa a partir da estrutura MarkdownStrip hermética
 pub fn render_markdown_strip_to_svg(strip: &MarkdownStrip) -> String {
+    render_markdown_strip_to_svg_in_universe(strip, None)
+}
+
+/// Renderiza uma prancha MarkdownStrip vinculada opcionalmente a um UniversePackage fechado (ADR-004/008)
+pub fn render_markdown_strip_to_svg_in_universe(
+    strip: &MarkdownStrip,
+    pkg: Option<&crate::universe::UniversePackage>,
+) -> String {
     let panel_w = 420.0;
     let panel_h = 340.0;
     let panel_gap = 14.0;
@@ -897,7 +905,7 @@ pub fn render_markdown_strip_to_svg(strip: &MarkdownStrip) -> String {
         let backdrop_key = panel.backdrop.as_deref().unwrap_or("default");
         let slots = continuity.assign_slots(backdrop_key, &cast);
         let (_, char_obstacles, speaker_mouths) =
-            layout_panel_characters(panel, &cast, 0.0, 0.0, panel_w);
+            layout_panel_characters(panel, &cast, 0.0, 0.0, panel_w, pkg);
 
         let mut caption_obstacles: Vec<Rect> = Vec::new();
         let mut caption_accum_h = 0.0;
@@ -1040,53 +1048,69 @@ pub fn render_markdown_strip_to_svg(strip: &MarkdownStrip) -> String {
             r##"<rect x="{px:.1}" y="{py:.1}" width="{panel_w:.1}" height="{panel_h:.1}" fill="#ffffff" />"##
         ));
 
-        // 2. Cenário HU
-        let is_hu = panel
-            .backdrop
-            .as_deref()
-            .map(|b| b.contains("hu"))
-            .unwrap_or(true);
-        if is_hu {
-            let hu_ink = extract_hu_backdrop_ink();
-            match panel.camera_plan {
-                CameraPlan::Establishing => {
+        // 2. Cenário do universo fechado (ou legado HU quando sem UniversePackage)
+        if let Some(u) = pkg {
+            let scenario_id = panel
+                .backdrop
+                .as_deref()
+                .or_else(|| u.manifest.cenarios.keys().next().map(|s| s.as_str()));
+            if let Some(sid) = scenario_id {
+                if let Ok((sc_svg, sc_w, sc_h)) = u.resolve_scenario_svg(sid) {
+                    let sx = (panel_w / sc_w).max(panel_h / sc_h);
                     out.push_str(&format!(
-                        r##"<g class="hu_ink hu_fachada-backdrop" transform="translate({:.1}, {:.1}) scale(0.95)">{}</g>"##,
-                        px,
-                        py - 20.0,
-                        hu_ink
-                    ));
-                    out.push_str(&format!(
-                        r##"<line x1="{:.1}" y1="{:.1}" x2="{:.1}" y2="{:.1}" stroke="#000000" stroke-width="2" stroke-dasharray="4,4" opacity="0.4" />"##,
-                        px,
-                        py + 324.0,
-                        px + panel_w,
-                        py + 324.0
+                        r##"<g class="universe-backdrop" transform="translate({:.1}, {:.1}) scale({:.3})">{}</g>"##,
+                        px, py, sx, sc_svg
                     ));
                 }
-                CameraPlan::TwoShot => {
-                    out.push_str(&format!(
-                        r##"<g class="hu_ink hu_fachada-backdrop" transform="translate({:.1}, {:.1}) scale(1.35)">{}</g>"##,
-                        px - 160.0,
-                        py - 70.0,
-                        hu_ink
-                    ));
-                }
-                CameraPlan::SoloMedium => {
-                    out.push_str(&format!(
-                        r##"<g class="hu_ink hu_fachada-backdrop" transform="translate({:.1}, {:.1}) scale(1.6)">{}</g>"##,
-                        px - 290.0,
-                        py - 110.0,
-                        hu_ink
-                    ));
-                }
-                CameraPlan::Closeup => {
-                    out.push_str(&format!(
-                        r##"<g class="hu_ink hu_fachada-backdrop" transform="translate({:.1}, {:.1}) scale(2.3)">{}</g>"##,
-                        px - 480.0,
-                        py - 40.0,
-                        hu_ink
-                    ));
+            }
+        } else {
+            let is_hu = panel
+                .backdrop
+                .as_deref()
+                .map(|b| b.contains("hu"))
+                .unwrap_or(true);
+            if is_hu {
+                let hu_ink = extract_hu_backdrop_ink();
+                match panel.camera_plan {
+                    CameraPlan::Establishing => {
+                        out.push_str(&format!(
+                            r##"<g class="hu_ink hu_fachada-backdrop" transform="translate({:.1}, {:.1}) scale(0.95)">{}</g>"##,
+                            px,
+                            py - 20.0,
+                            hu_ink
+                        ));
+                        out.push_str(&format!(
+                            r##"<line x1="{:.1}" y1="{:.1}" x2="{:.1}" y2="{:.1}" stroke="#000000" stroke-width="2" stroke-dasharray="4,4" opacity="0.4" />"##,
+                            px,
+                            py + 324.0,
+                            px + panel_w,
+                            py + 324.0
+                        ));
+                    }
+                    CameraPlan::TwoShot => {
+                        out.push_str(&format!(
+                            r##"<g class="hu_ink hu_fachada-backdrop" transform="translate({:.1}, {:.1}) scale(1.35)">{}</g>"##,
+                            px - 160.0,
+                            py - 70.0,
+                            hu_ink
+                        ));
+                    }
+                    CameraPlan::SoloMedium => {
+                        out.push_str(&format!(
+                            r##"<g class="hu_ink hu_fachada-backdrop" transform="translate({:.1}, {:.1}) scale(1.6)">{}</g>"##,
+                            px - 290.0,
+                            py - 110.0,
+                            hu_ink
+                        ));
+                    }
+                    CameraPlan::Closeup => {
+                        out.push_str(&format!(
+                            r##"<g class="hu_ink hu_fachada-backdrop" transform="translate({:.1}, {:.1}) scale(2.3)">{}</g>"##,
+                            px - 480.0,
+                            py - 40.0,
+                            hu_ink
+                        ));
+                    }
                 }
             }
         }
@@ -1098,7 +1122,7 @@ pub fn render_markdown_strip_to_svg(strip: &MarkdownStrip) -> String {
                 cast.push(d.speaker.clone());
             }
         }
-        let (chars_svg, _, _) = layout_panel_characters(panel, &cast, px, py, panel_w);
+        let (chars_svg, _, _) = layout_panel_characters(panel, &cast, px, py, panel_w, pkg);
         out.push_str(&chars_svg);
 
         out.push_str("</g>"); // Fecha clip-path
@@ -1188,12 +1212,40 @@ pub fn render_markdown_strip_to_svg(strip: &MarkdownStrip) -> String {
     out
 }
 
+fn resolve_panel_character(
+    name: &str,
+    pkg: Option<&crate::universe::UniversePackage>,
+) -> Option<(String, f64, f64, f64, f64)> {
+    if let Some(u) = pkg {
+        u.resolve_character_svg(name).ok().flatten().map(|s| {
+            (
+                s.inner_svg,
+                s.width,
+                s.height,
+                s.mouth_x_ratio,
+                s.mouth_y_ratio,
+            )
+        })
+    } else {
+        get_character_asset(name).map(|a| {
+            (
+                a.inner_svg.to_string(),
+                a.width,
+                a.height,
+                a.mouth_x_ratio,
+                a.mouth_y_ratio,
+            )
+        })
+    }
+}
+
 fn layout_panel_characters(
     panel: &crate::parser::MarkdownPanel,
     cast: &[String],
     px: f64,
     py: f64,
     panel_w: f64,
+    pkg: Option<&crate::universe::UniversePackage>,
 ) -> (
     String,
     Vec<Rect>,
@@ -1208,7 +1260,11 @@ fn layout_panel_characters(
         CameraPlan::Establishing => {
             let scale = 0.42;
             let ground_y = py + 334.0;
-            let default_humans = ["Arti".to_string(), "Billi".to_string(), "Aly".to_string()];
+            let default_humans: Vec<String> = if let Some(u) = pkg {
+                u.manifest.personagens.keys().take(4).cloned().collect()
+            } else {
+                vec!["Arti".to_string(), "Billi".to_string(), "Aly".to_string()]
+            };
             let active_cast: &[String] = if cast.is_empty() {
                 &default_humans
             } else {
@@ -1218,27 +1274,24 @@ fn layout_panel_characters(
             let span = panel_w - 60.0;
 
             for (c_idx, char_name) in active_cast.iter().enumerate() {
-                if let Some(asset) = get_character_asset(char_name) {
+                if let Some((inner_svg, aw, ah, mx_r, my_r)) =
+                    resolve_panel_character(char_name, pkg)
+                {
                     let center_x = px + 30.0 + span * ((c_idx as f64 + 0.5) / (count as f64));
-                    let c_x = (center_x - asset.width * scale * 0.5)
-                        .clamp(px + 8.0, px + panel_w - asset.width * scale - 8.0);
-                    let c_y = ground_y - (asset.height * scale);
-                    char_obstacles.push(Rect::new(
-                        c_x - px,
-                        c_y - py,
-                        asset.width * scale,
-                        asset.height * scale,
-                    ));
+                    let c_x = (center_x - aw * scale * 0.5)
+                        .clamp(px + 8.0, px + panel_w - aw * scale - 8.0);
+                    let c_y = ground_y - (ah * scale);
+                    char_obstacles.push(Rect::new(c_x - px, c_y - py, aw * scale, ah * scale));
                     speaker_mouths.insert(
                         char_name.to_lowercase(),
                         (
-                            (c_x - px) + asset.width * scale * asset.mouth_x_ratio,
-                            (c_y - py) + (asset.height * scale * asset.mouth_y_ratio).max(6.0),
+                            (c_x - px) + aw * scale * mx_r,
+                            (c_y - py) + (ah * scale * my_r).max(6.0),
                         ),
                     );
                     out.push_str(&format!(
                         r##"<g transform="translate({:.1}, {:.1}) scale({scale})">{}</g>"##,
-                        c_x, c_y, asset.inner_svg
+                        c_x, c_y, inner_svg
                     ));
                 }
             }
@@ -1246,62 +1299,63 @@ fn layout_panel_characters(
         CameraPlan::TwoShot => {
             let left_speaker = cast.first().map(|s| s.as_str()).unwrap_or("Maresia");
             let right_speaker = cast.get(1).map(|s| s.as_str()).unwrap_or("Brisa");
-            let scale_left = if left_speaker == "Maresia" {
+            let scale_left = if left_speaker.eq_ignore_ascii_case("Maresia") {
                 0.46
             } else {
                 0.52
             };
-            let scale_right = if right_speaker == "Maresia" {
+            let scale_right = if right_speaker.eq_ignore_ascii_case("Maresia") {
                 0.46
             } else {
                 0.52
             };
             let ground_y = py + 448.0;
 
-            if let Some(asset_left) = get_character_asset(left_speaker) {
+            if let Some((inner_svg, aw, ah, mx_r, my_r)) =
+                resolve_panel_character(left_speaker, pkg)
+            {
                 let c_x = px + 10.0;
-                let c_y = ground_y - (asset_left.height * scale_left);
+                let c_y = ground_y - (ah * scale_left);
                 char_obstacles.push(Rect::new(
                     c_x - px,
                     c_y - py,
-                    asset_left.width * scale_left,
-                    asset_left.height * scale_left,
+                    aw * scale_left,
+                    ah * scale_left,
                 ));
                 speaker_mouths.insert(
                     left_speaker.to_lowercase(),
                     (
-                        (c_x - px) + asset_left.width * scale_left * asset_left.mouth_x_ratio,
-                        (c_y - py)
-                            + (asset_left.height * scale_left * asset_left.mouth_y_ratio).max(6.0),
+                        (c_x - px) + aw * scale_left * mx_r,
+                        (c_y - py) + (ah * scale_left * my_r).max(6.0),
                     ),
                 );
                 out.push_str(&format!(
                     r##"<g transform="translate({:.1}, {:.1}) scale({scale_left})">{}</g>"##,
-                    c_x, c_y, asset_left.inner_svg
+                    c_x, c_y, inner_svg
                 ));
             }
 
-            if let Some(asset_right) = get_character_asset(right_speaker) {
-                let c_x = px + panel_w - (asset_right.width * scale_right) - 10.0;
-                let c_y = ground_y - (asset_right.height * scale_right);
+            if let Some((inner_svg, aw, ah, mx_r, my_r)) =
+                resolve_panel_character(right_speaker, pkg)
+            {
+                let c_x = px + panel_w - (aw * scale_right) - 10.0;
+                let c_y = ground_y - (ah * scale_right);
                 char_obstacles.push(Rect::new(
                     c_x - px,
                     c_y - py,
-                    asset_right.width * scale_right,
-                    asset_right.height * scale_right,
+                    aw * scale_right,
+                    ah * scale_right,
                 ));
                 speaker_mouths.insert(
                     right_speaker.to_lowercase(),
                     (
-                        (c_x - px) + asset_right.width * scale_right * asset_right.mouth_x_ratio,
-                        (c_y - py)
-                            + (asset_right.height * scale_right * asset_right.mouth_y_ratio)
-                                .max(6.0),
+                        (c_x - px) + aw * scale_right * mx_r,
+                        (c_y - py) + (ah * scale_right * my_r).max(6.0),
                     ),
                 );
                 out.push_str(&format!(
                     r##"<g transform="translate({:.1}, {:.1}) scale({scale_right})">{}</g>"##,
-                    c_x, c_y, asset_right.inner_svg
+                    c_x, c_y, inner_svg
                 ));
             }
         }
@@ -1309,25 +1363,22 @@ fn layout_panel_characters(
             let scale = 0.72;
             let ground_y = py + 428.0;
             let solo_speaker = cast.first().map(|s| s.as_str()).unwrap_or("Neblina");
-            if let Some(asset) = get_character_asset(solo_speaker) {
-                let c_x = px + panel_w - (asset.width * scale) - 15.0;
-                let c_y = ground_y - (asset.height * scale);
-                char_obstacles.push(Rect::new(
-                    c_x - px,
-                    c_y - py,
-                    asset.width * scale,
-                    asset.height * scale,
-                ));
+            if let Some((inner_svg, aw, ah, mx_r, my_r)) =
+                resolve_panel_character(solo_speaker, pkg)
+            {
+                let c_x = px + panel_w - (aw * scale) - 15.0;
+                let c_y = ground_y - (ah * scale);
+                char_obstacles.push(Rect::new(c_x - px, c_y - py, aw * scale, ah * scale));
                 speaker_mouths.insert(
                     solo_speaker.to_lowercase(),
                     (
-                        (c_x - px) + asset.width * scale * asset.mouth_x_ratio,
-                        (c_y - py) + (asset.height * scale * asset.mouth_y_ratio).max(6.0),
+                        (c_x - px) + aw * scale * mx_r,
+                        (c_y - py) + (ah * scale * my_r).max(6.0),
                     ),
                 );
                 out.push_str(&format!(
                     r##"<g transform="translate({:.1}, {:.1}) scale({scale})">{}</g>"##,
-                    c_x, c_y, asset.inner_svg
+                    c_x, c_y, inner_svg
                 ));
             }
         }
@@ -1335,25 +1386,27 @@ fn layout_panel_characters(
             let scale = 0.95;
             let ground_y = py + 558.0;
             let closeup_speaker = cast.first().map(|s| s.as_str()).unwrap_or("Billi");
-            if let Some(asset) = get_character_asset(closeup_speaker) {
-                let c_x = px + (panel_w - asset.width * scale) * 0.5;
-                let c_y = ground_y - (asset.height * scale);
+            if let Some((inner_svg, aw, ah, mx_r, my_r)) =
+                resolve_panel_character(closeup_speaker, pkg)
+            {
+                let c_x = px + (panel_w - aw * scale) * 0.5;
+                let c_y = ground_y - (ah * scale);
                 char_obstacles.push(Rect::new(
                     c_x - px,
                     (c_y - py + 55.0).max(0.0),
-                    asset.width * scale,
-                    (asset.height * scale - 55.0).max(10.0),
+                    aw * scale,
+                    (ah * scale - 55.0).max(10.0),
                 ));
                 speaker_mouths.insert(
                     closeup_speaker.to_lowercase(),
                     (
-                        (c_x - px) + asset.width * scale * asset.mouth_x_ratio,
-                        (c_y - py + asset.height * scale * asset.mouth_y_ratio).max(10.0),
+                        (c_x - px) + aw * scale * mx_r,
+                        (c_y - py + ah * scale * my_r).max(10.0),
                     ),
                 );
                 out.push_str(&format!(
                     r##"<g transform="translate({:.1}, {:.1}) scale({scale})">{}</g>"##,
-                    c_x, c_y, asset.inner_svg
+                    c_x, c_y, inner_svg
                 ));
             }
         }

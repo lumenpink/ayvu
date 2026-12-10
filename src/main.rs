@@ -26,6 +26,9 @@ enum Commands {
         /// Strip layout (horizontal, grid, vertical)
         #[arg(short, long)]
         layout: Option<String>,
+        /// Closed universe ID (e.g. ufsc, skz, woodring) or directory path
+        #[arg(short, long)]
+        universe: Option<String>,
     },
     /// Start HTTP microservice daemon (Joaju-style API)
     Serve {
@@ -97,6 +100,7 @@ fn main() {
             output,
             title,
             layout,
+            universe,
         }) => {
             ayvu::updater::check_startup_notice(ayvu::VERSION);
 
@@ -122,13 +126,32 @@ fn main() {
                 || content.contains("## Quadro")
                 || content.contains("## Panel");
 
+            let universe_pkg = universe.as_ref().map(|u| {
+                let candidate = std::path::PathBuf::from(u);
+                let dir = if candidate.join("manifesto.toml").exists() {
+                    candidate
+                } else {
+                    std::path::PathBuf::from("universos").join(u)
+                };
+                match ayvu::universe::UniversePackage::load_from_dir(&dir) {
+                    Ok(pkg) => pkg,
+                    Err(e) => {
+                        eprintln!("Error loading universe '{}': {}", dir.display(), e);
+                        std::process::exit(1);
+                    }
+                }
+            });
+
             let svg = if is_markdown {
                 match ayvu::parser::parse_markdown_script(&content) {
                     Ok(mut md_strip) => {
                         if title.is_some() {
                             md_strip.title = title;
                         }
-                        ayvu::renderer::render_markdown_strip_to_svg(&md_strip)
+                        ayvu::renderer::render_markdown_strip_to_svg_in_universe(
+                            &md_strip,
+                            universe_pkg.as_ref(),
+                        )
                     }
                     Err(e) => {
                         eprintln!("Error parsing markdown script: {}", e);

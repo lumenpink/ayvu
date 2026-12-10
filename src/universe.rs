@@ -50,7 +50,9 @@ pub struct UniverseManifest {
     pub estilo: StyleConfig,
     #[serde(default)]
     pub climas: HashMap<String, ClimateConfig>,
+    #[serde(default)]
     pub regras_cena: SceneRules,
+    #[serde(default)]
     pub camadas_comuns: CommonLayers,
     #[serde(default)]
     pub personagens: HashMap<String, UniverseCharacter>,
@@ -87,9 +89,11 @@ pub struct ClimateConfig {
 }
 
 /// Allowed framing, expressions, and ship heuristics in the universe.
-#[derive(Debug, Clone, Deserialize, Serialize, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, Deserialize, Serialize, PartialEq, Eq)]
 pub struct SceneRules {
+    #[serde(default)]
     pub planos_permitidos: Vec<String>,
+    #[serde(default)]
     pub expressoes_permitidas: Vec<String>,
     #[serde(default)]
     pub ships: Vec<String>,
@@ -100,20 +104,31 @@ pub struct SceneRules {
 }
 
 /// Shared base SVG layers used across modular paper-doll characters.
-#[derive(Debug, Clone, Deserialize, Serialize, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, Deserialize, Serialize, PartialEq, Eq)]
 pub struct CommonLayers {
+    #[serde(default)]
     pub cabeca_base_svg: String,
+    #[serde(default)]
     pub corpo_padrao_svg: String,
+    #[serde(default)]
     pub roupa_padrao_svg: String,
+    #[serde(default)]
     pub expressoes_dir: String,
 }
 
 /// Character declaration inside a closed universe.
-#[derive(Debug, Clone, Deserialize, Serialize, PartialEq, Eq)]
+#[derive(Debug, Clone, Deserialize, Serialize, PartialEq)]
 pub struct UniverseCharacter {
     pub nome_exibicao: String,
     pub cor_destaque: String,
+    #[serde(default)]
     pub cabelo_svg: String,
+    #[serde(default)]
+    pub sprite_svg: Option<String>,
+    #[serde(default)]
+    pub pivo_boca: Option<[f64; 2]>,
+    #[serde(default)]
+    pub pivo_olhos: Option<[f64; 2]>,
     #[serde(default)]
     pub busto_path: Option<String>,
     #[serde(default)]
@@ -130,6 +145,16 @@ pub struct UniverseScenario {
     #[serde(default)]
     pub climas_permitidos: Vec<String>,
     pub clima_padrao: String,
+}
+
+/// Resolved standalone character SVG with viewBox dimensions and normalized mouth pivot.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ResolvedSpriteSvg {
+    pub inner_svg: String,
+    pub width: f64,
+    pub height: f64,
+    pub mouth_x_ratio: f64,
+    pub mouth_y_ratio: f64,
 }
 
 /// Loaded closed universe bound to its root directory on disk.
@@ -185,6 +210,48 @@ impl UniversePackage {
                 universe: self.manifest.universo.id.clone(),
                 character: key,
             })
+    }
+
+    /// Resolves standalone SVG content, viewBox dimensions, and normalized mouth pivot for a character.
+    pub fn resolve_character_svg(
+        &self,
+        id: &str,
+    ) -> Result<Option<ResolvedSpriteSvg>, UniverseError> {
+        let ch = self.get_character(id)?;
+        let Some(ref rel_path) = ch.sprite_svg else {
+            return Ok(None);
+        };
+        let abs_path = self.resolve_asset_path(rel_path)?;
+        let raw = fs::read_to_string(&abs_path)
+            .map_err(|e| UniverseError::Io(format!("{}: {}", abs_path.display(), e)))?;
+        let (width, height) = parse_svg_viewbox(&raw).unwrap_or((200.0, 350.0));
+        let inner_svg = extract_svg_inner(&raw);
+        let [mouth_x_ratio, mouth_y_ratio] = ch.pivo_boca.unwrap_or([0.50, 0.04]);
+        Ok(Some(ResolvedSpriteSvg {
+            inner_svg,
+            width,
+            height,
+            mouth_x_ratio,
+            mouth_y_ratio,
+        }))
+    }
+
+    /// Resolves scenario SVG inner content and viewBox dimensions strictly inside this universe.
+    pub fn resolve_scenario_svg(&self, id: &str) -> Result<(String, f64, f64), UniverseError> {
+        let key = id.trim().to_lowercase();
+        let sc =
+            self.manifest
+                .cenarios
+                .get(&key)
+                .ok_or_else(|| UniverseError::ScenarioNotFound {
+                    universe: self.manifest.universo.id.clone(),
+                    scenario: id.to_string(),
+                })?;
+        let abs_path = self.resolve_asset_path(&sc.fundo_svg)?;
+        let raw = fs::read_to_string(&abs_path)
+            .map_err(|e| UniverseError::Io(format!("{}: {}", abs_path.display(), e)))?;
+        let (w, h) = parse_svg_viewbox(&raw).unwrap_or((420.0, 340.0));
+        Ok((extract_svg_inner(&raw), w, h))
     }
 
     /// Resolves a character expression, falling back deterministically to `"neutro"`.
@@ -261,4 +328,31 @@ impl UniversePackage {
         );
         Ok((scenario.clima_padrao.clone(), Some(warn)))
     }
+}
+
+fn parse_svg_viewbox(raw: &str) -> Option<(f64, f64)> {
+    let idx = raw.find("viewBox=\"")?;
+    let rest = &raw[idx + 9..];
+    let end = rest.find('"')?;
+    let parts: Vec<f64> = rest[..end]
+        .split_whitespace()
+        .filter_map(|p| p.parse::<f64>().ok())
+        .collect();
+    if parts.len() == 4 && parts[2] > 0.0 && parts[3] > 0.0 {
+        Some((parts[2], parts[3]))
+    } else {
+        None
+    }
+}
+
+fn extract_svg_inner(raw: &str) -> String {
+    if let Some(start_tag_end) = raw
+        .find("<svg")
+        .and_then(|s| raw[s..].find('>').map(|e| s + e + 1))
+    {
+        if let Some(end) = raw.rfind("</svg>") {
+            return raw[start_tag_end..end].trim().to_string();
+        }
+    }
+    raw.to_string()
 }
