@@ -7,6 +7,12 @@ pub struct Point {
     pub y: f64,
 }
 
+impl Point {
+    pub fn new(x: f64, y: f64) -> Self {
+        Self { x, y }
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct BalloonTail {
     pub tip_x: f64,
@@ -213,6 +219,354 @@ fn push_wavy_edge(d: &mut String, x1: f64, y1: f64, x2: f64, y2: f64, interval: 
     }
 }
 
+/// Subdivide uma aresta reta em arcos convexos de nuvem (meias-elipses para fora).
+fn push_cloud_edge(d: &mut String, x1: f64, y1: f64, x2: f64, y2: f64) {
+    let dx = x2 - x1;
+    let dy = y2 - y1;
+    let dist = (dx * dx + dy * dy).sqrt();
+    if dist < 4.0 {
+        d.push_str(&format!("L {:.1} {:.1} ", x2, y2));
+        return;
+    }
+    let steps = ((dist / 22.0).round() as usize).max(1);
+    let nx = dy / dist;
+    let ny = -dx / dist;
+    for i in 0..steps {
+        let t0 = (i as f64) / (steps as f64);
+        let t1 = ((i + 1) as f64) / (steps as f64);
+        let mx = x1 + dx * ((t0 + t1) * 0.5) + nx * 6.5;
+        let my = y1 + dy * ((t0 + t1) * 0.5) + ny * 6.5;
+        let qx = x1 + dx * t1;
+        let qy = y1 + dy * t1;
+        d.push_str(&format!("Q {:.1} {:.1}, {:.1} {:.1} ", mx, my, qx, qy));
+    }
+}
+
+/// Subdivide uma aresta reta em pontas assimétricas ligadas por semi-elipses côncavas para dentro.
+fn push_shout_edge(d: &mut String, x1: f64, y1: f64, x2: f64, y2: f64, phase: usize) {
+    let dx = x2 - x1;
+    let dy = y2 - y1;
+    let dist = (dx * dx + dy * dy).sqrt();
+    if dist < 6.0 {
+        d.push_str(&format!("L {:.1} {:.1} ", x2, y2));
+        return;
+    }
+    let steps = ((dist / 22.0).round() as usize).max(1);
+    let nx = dy / dist;
+    let ny = -dx / dist;
+    let amps = [4.5, 8.0, 4.0, 7.5];
+    for i in 0..steps {
+        let t0 = (i as f64) / (steps as f64);
+        let t1 = ((i + 1) as f64) / (steps as f64);
+        let valley_in = 3.5 + (((i + phase) % 2) as f64) * 1.5;
+        let cx = x1 + dx * ((t0 + t1) * 0.5) - nx * valley_in;
+        let cy = y1 + dy * ((t0 + t1) * 0.5) - ny * valley_in;
+        let peak = if i + 1 == steps {
+            0.0
+        } else {
+            amps[(i + phase) % amps.len()]
+        };
+        let qx = x1 + dx * t1 + nx * peak;
+        let qy = y1 + dy * t1 + ny * peak;
+        d.push_str(&format!("Q {:.1} {:.1}, {:.1} {:.1} ", cx, cy, qx, qy));
+    }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum SteppedEdgeStyle {
+    Wavy,
+    Cloud,
+    Shout,
+}
+
+fn compute_stepped_runs(
+    x: f64,
+    y: f64,
+    w: f64,
+    h: f64,
+    line_widths: &[f64],
+    line_height: f64,
+    tail: Option<BalloonTail>,
+) -> Vec<(f64, f64, f64, f64)> {
+    let mut smoothed = line_widths.to_vec();
+    if smoothed.len() >= 3 {
+        for i in 1..(smoothed.len() - 1) {
+            let neighbor_min = smoothed[i - 1].min(smoothed[i + 1]);
+            if smoothed[i] < neighbor_min {
+                smoothed[i] = neighbor_min;
+            }
+        }
+    }
+
+    let cx = x + w * 0.5;
+    let tail_l = tail.map(|t| t.base_x - 8.0).unwrap_or(cx);
+    let tail_r = tail.map(|t| t.base_x + t.base_w + 8.0).unwrap_or(cx);
+
+    let mut runs: Vec<(f64, f64, f64, f64)> = Vec::new();
+    for (idx, &lw) in smoothed.iter().enumerate() {
+        let half_w = ((lw + 28.0) * 0.5).clamp(22.5, w * 0.5);
+        let mut lx = (cx - half_w).max(x);
+        let mut rx = (cx + half_w).min(x + w);
+        if idx + 1 == smoothed.len() && tail.is_some() {
+            lx = lx.min(tail_l).max(x);
+            rx = rx.max(tail_r).min(x + w);
+        }
+        let yt = if idx == 0 {
+            y
+        } else {
+            y + 5.0 + (idx as f64) * line_height
+        };
+        let yb = if idx + 1 == smoothed.len() {
+            y + h
+        } else {
+            y + 5.0 + ((idx + 1) as f64) * line_height
+        };
+        if let Some(last) = runs.last_mut() {
+            if (last.2 - lx).abs() < 10.0 && (last.3 - rx).abs() < 10.0 {
+                last.1 = yb;
+                last.2 = last.2.min(lx);
+                last.3 = last.3.max(rx);
+                continue;
+            }
+        }
+        runs.push((yt, yb, lx, rx));
+    }
+    runs
+}
+
+fn push_styled_edge(
+    d: &mut String,
+    p1: Point,
+    p2: Point,
+    style: SteppedEdgeStyle,
+    amp: f64,
+    phase: usize,
+) {
+    match style {
+        SteppedEdgeStyle::Wavy => push_wavy_edge(d, p1.x, p1.y, p2.x, p2.y, 14.0, amp),
+        SteppedEdgeStyle::Cloud => push_cloud_edge(d, p1.x, p1.y, p2.x, p2.y),
+        SteppedEdgeStyle::Shout => push_shout_edge(d, p1.x, p1.y, p2.x, p2.y, phase),
+    }
+}
+
+fn render_stepped_styled_path(
+    origin: Point,
+    size: (f64, f64),
+    line_widths: &[f64],
+    line_height: f64,
+    tail: Option<BalloonTail>,
+    style: SteppedEdgeStyle,
+) -> String {
+    let (x, y) = (origin.x, origin.y);
+    let (w, h) = size;
+    let fallback = |t: Option<BalloonTail>| match style {
+        SteppedEdgeStyle::Wavy => render_organic_ink_rect_path(x, y, w, h, t),
+        SteppedEdgeStyle::Cloud => render_cloud_balloon_path(x, y, w, h),
+        SteppedEdgeStyle::Shout => render_jagged_squircle_path(x, y, w, h, t),
+    };
+
+    if line_widths.len() <= 1 {
+        return fallback(tail);
+    }
+
+    let runs = compute_stepped_runs(x, y, w, h, line_widths, line_height, tail);
+    if runs.len() <= 1 {
+        return fallback(tail);
+    }
+
+    let mut d = String::new();
+    let r = if style == SteppedEdgeStyle::Wavy {
+        4.5
+    } else {
+        0.0
+    };
+    let first_lx = runs[0].2;
+    let first_rx = runs[0].3;
+    let last_lx = runs.last().map(|run| run.2).unwrap_or(x);
+    let last_rx = runs.last().map(|run| run.3).unwrap_or(x + w);
+
+    // Topo
+    d.push_str(&format!("M {:.1} {:.1} ", first_lx + r, y));
+    push_styled_edge(
+        &mut d,
+        Point::new(first_lx + r, y),
+        Point::new(first_rx - r, y),
+        style,
+        1.5,
+        0,
+    );
+    if r > 0.0 {
+        d.push_str(&format!(
+            "C {:.1} {:.1}, {:.1} {:.1}, {:.1} {:.1} ",
+            first_rx - 0.8,
+            y,
+            first_rx,
+            y + 0.8,
+            first_rx,
+            y + r
+        ));
+    }
+
+    // Lado direito descendo em degraus
+    for idx in 0..runs.len() {
+        let (yt, yb, _, rx) = runs[idx];
+        let seg_top = if idx == 0 { yt + r } else { yt };
+        let seg_bot = if idx + 1 == runs.len() { yb - r } else { yb };
+        if seg_bot > seg_top + 1.0 {
+            push_styled_edge(
+                &mut d,
+                Point::new(rx, seg_top),
+                Point::new(rx, seg_bot),
+                style,
+                1.5,
+                idx + 1,
+            );
+        }
+        if idx + 1 < runs.len() {
+            let next_rx = runs[idx + 1].3;
+            push_styled_edge(
+                &mut d,
+                Point::new(rx, yb),
+                Point::new(next_rx, yb),
+                style,
+                1.3,
+                idx + 2,
+            );
+        }
+    }
+
+    if r > 0.0 {
+        d.push_str(&format!(
+            "C {:.1} {:.1}, {:.1} {:.1}, {:.1} {:.1} ",
+            last_rx,
+            y + h - 0.8,
+            last_rx - 0.8,
+            y + h,
+            last_rx - r,
+            y + h
+        ));
+    }
+
+    // Base com rabicho
+    if let Some(t) = tail {
+        let safe_tip_y = t.tip_y.max(y + h + 14.0);
+        let t_base_x1 = t
+            .base_x
+            .clamp(last_lx + r, (last_rx - r - t.base_w).max(last_lx + r));
+        let t_base_x2 = (t_base_x1 + t.base_w).min(last_rx - r);
+
+        push_styled_edge(
+            &mut d,
+            Point::new(last_rx - r, y + h),
+            Point::new(t_base_x2, y + h),
+            style,
+            1.5,
+            3,
+        );
+
+        let base_cx = (t_base_x1 + t_base_x2) * 0.5;
+        let base_y = y + h;
+        let t_dx = t.tip_x - base_cx;
+        let t_dy = (safe_tip_y - base_y).max(10.0);
+        let tail_len = (t_dx * t_dx + t_dy * t_dy).sqrt().max(10.0);
+        let nx_perp = -t_dy / tail_len;
+        let ny_perp = t_dx / tail_len;
+        let sign = if t.tip_x >= base_cx { 1.0 } else { -1.0 };
+        let alt = 0.08 * tail_len * sign;
+
+        let cp1_x = t_base_x2 + (t.tip_x - t_base_x2) * 0.33 + nx_perp * alt;
+        let cp1_y = base_y + t_dy * 0.33 + ny_perp * alt;
+        let cp2_x = t_base_x2 + (t.tip_x - t_base_x2) * 0.67 + nx_perp * alt;
+        let cp2_y = base_y + t_dy * 0.67 + ny_perp * alt;
+        let cp3_x = t.tip_x + (t_base_x1 - t.tip_x) * 0.33 + nx_perp * alt;
+        let cp3_y = safe_tip_y - t_dy * 0.33 + ny_perp * alt;
+        let cp4_x = t.tip_x + (t_base_x1 - t.tip_x) * 0.67 + nx_perp * alt;
+        let cp4_y = safe_tip_y - t_dy * 0.67 + ny_perp * alt;
+
+        d.push_str(&format!(
+            "C {:.1} {:.1}, {:.1} {:.1}, {:.1} {:.1} ",
+            cp1_x, cp1_y, cp2_x, cp2_y, t.tip_x, safe_tip_y
+        ));
+        d.push_str(&format!(
+            "C {:.1} {:.1}, {:.1} {:.1}, {:.1} {:.1} ",
+            cp3_x, cp3_y, cp4_x, cp4_y, t_base_x1, base_y
+        ));
+
+        push_styled_edge(
+            &mut d,
+            Point::new(t_base_x1, y + h),
+            Point::new(last_lx + r, y + h),
+            style,
+            1.5,
+            5,
+        );
+    } else {
+        push_styled_edge(
+            &mut d,
+            Point::new(last_rx - r, y + h),
+            Point::new(last_lx + r, y + h),
+            style,
+            1.5,
+            3,
+        );
+    }
+
+    if r > 0.0 {
+        d.push_str(&format!(
+            "C {:.1} {:.1}, {:.1} {:.1}, {:.1} {:.1} ",
+            last_lx + 0.8,
+            y + h,
+            last_lx,
+            y + h - 0.8,
+            last_lx,
+            y + h - r
+        ));
+    }
+
+    // Lado esquerdo subindo em degraus
+    for idx in (0..runs.len()).rev() {
+        let (yt, yb, lx, _) = runs[idx];
+        let seg_bot = if idx + 1 == runs.len() { yb - r } else { yb };
+        let seg_top = if idx == 0 { yt + r } else { yt };
+        if seg_bot > seg_top + 1.0 {
+            push_styled_edge(
+                &mut d,
+                Point::new(lx, seg_bot),
+                Point::new(lx, seg_top),
+                style,
+                1.5,
+                idx + 4,
+            );
+        }
+        if idx > 0 {
+            let prev_lx = runs[idx - 1].2;
+            push_styled_edge(
+                &mut d,
+                Point::new(lx, yt),
+                Point::new(prev_lx, yt),
+                style,
+                1.3,
+                idx + 5,
+            );
+        }
+    }
+
+    if r > 0.0 {
+        d.push_str(&format!(
+            "C {:.1} {:.1}, {:.1} {:.1}, {:.1} {:.1} Z",
+            first_lx,
+            y + 0.8,
+            first_lx + 0.8,
+            y,
+            first_lx + r,
+            y
+        ));
+    } else {
+        d.push('Z');
+    }
+    d
+}
+
 /// Renderiza o contorno retangular orgânico de nanquim manual (Comic Chat / AddWavies)
 pub fn render_organic_ink_rect_path(
     x: f64,
@@ -341,180 +695,14 @@ fn render_symmetric_stepped_cc_path(
     line_height: f64,
     tail: Option<BalloonTail>,
 ) -> String {
-    if line_widths.len() <= 1 {
-        return render_organic_ink_rect_path(x, y, w, h, tail);
-    }
-
-    let mut smoothed = line_widths.to_vec();
-    if smoothed.len() >= 3 {
-        for i in 1..(smoothed.len() - 1) {
-            let neighbor_min = smoothed[i - 1].min(smoothed[i + 1]);
-            if smoothed[i] < neighbor_min {
-                smoothed[i] = neighbor_min;
-            }
-        }
-    }
-
-    let cx = x + w * 0.5;
-    let tail_l = tail.map(|t| t.base_x - 8.0).unwrap_or(cx);
-    let tail_r = tail.map(|t| t.base_x + t.base_w + 8.0).unwrap_or(cx);
-
-    let mut runs: Vec<(f64, f64, f64, f64)> = Vec::new(); // (y_top, y_bot, left_x, right_x)
-    for (idx, &lw) in smoothed.iter().enumerate() {
-        let half_w = ((lw + 28.0) * 0.5).clamp(22.5, w * 0.5);
-        let mut lx = (cx - half_w).max(x);
-        let mut rx = (cx + half_w).min(x + w);
-        if idx + 1 == smoothed.len() && tail.is_some() {
-            lx = lx.min(tail_l).max(x);
-            rx = rx.max(tail_r).min(x + w);
-        }
-        let yt = if idx == 0 {
-            y
-        } else {
-            y + 5.0 + (idx as f64) * line_height
-        };
-        let yb = if idx + 1 == smoothed.len() {
-            y + h
-        } else {
-            y + 5.0 + ((idx + 1) as f64) * line_height
-        };
-        if let Some(last) = runs.last_mut() {
-            if (last.2 - lx).abs() < 10.0 && (last.3 - rx).abs() < 10.0 {
-                last.1 = yb;
-                last.2 = last.2.min(lx);
-                last.3 = last.3.max(rx);
-                continue;
-            }
-        }
-        runs.push((yt, yb, lx, rx));
-    }
-
-    if runs.len() <= 1 {
-        return render_organic_ink_rect_path(x, y, w, h, tail);
-    }
-
-    let mut d = String::new();
-    let r = 4.5;
-    let first_lx = runs[0].2;
-    let first_rx = runs[0].3;
-    let last_lx = runs.last().map(|r| r.2).unwrap_or(x);
-    let last_rx = runs.last().map(|r| r.3).unwrap_or(x + w);
-
-    // Topo
-    d.push_str(&format!("M {:.1} {:.1} ", first_lx + r, y));
-    push_wavy_edge(&mut d, first_lx + r, y, first_rx - r, y, 14.0, 1.5);
-    d.push_str(&format!(
-        "C {:.1} {:.1}, {:.1} {:.1}, {:.1} {:.1} ",
-        first_rx - 0.8,
-        y,
-        first_rx,
-        y + 0.8,
-        first_rx,
-        y + r
-    ));
-
-    // Lado direito descendo em degraus
-    for idx in 0..runs.len() {
-        let (yt, yb, _, rx) = runs[idx];
-        let seg_top = if idx == 0 { yt + r } else { yt };
-        let seg_bot = if idx + 1 == runs.len() { yb - r } else { yb };
-        if seg_bot > seg_top + 1.0 {
-            push_wavy_edge(&mut d, rx, seg_top, rx, seg_bot, 14.0, 1.5);
-        }
-        if idx + 1 < runs.len() {
-            let next_rx = runs[idx + 1].3;
-            push_wavy_edge(&mut d, rx, yb, next_rx, yb, 14.0, 1.3);
-        }
-    }
-
-    d.push_str(&format!(
-        "C {:.1} {:.1}, {:.1} {:.1}, {:.1} {:.1} ",
-        last_rx,
-        y + h - 0.8,
-        last_rx - 0.8,
-        y + h,
-        last_rx - r,
-        y + h
-    ));
-
-    // Base com rabicho
-    if let Some(t) = tail {
-        let safe_tip_y = t.tip_y.max(y + h + 14.0);
-        let t_base_x1 = t
-            .base_x
-            .clamp(last_lx + r, (last_rx - r - t.base_w).max(last_lx + r));
-        let t_base_x2 = (t_base_x1 + t.base_w).min(last_rx - r);
-
-        push_wavy_edge(&mut d, last_rx - r, y + h, t_base_x2, y + h, 14.0, 1.5);
-
-        let base_cx = (t_base_x1 + t_base_x2) * 0.5;
-        let base_y = y + h;
-        let t_dx = t.tip_x - base_cx;
-        let t_dy = (safe_tip_y - base_y).max(10.0);
-        let tail_len = (t_dx * t_dx + t_dy * t_dy).sqrt().max(10.0);
-        let nx_perp = -t_dy / tail_len;
-        let ny_perp = t_dx / tail_len;
-        let sign = if t.tip_x >= base_cx { 1.0 } else { -1.0 };
-        let alt = 0.08 * tail_len * sign;
-
-        let cp1_x = t_base_x2 + (t.tip_x - t_base_x2) * 0.33 + nx_perp * alt;
-        let cp1_y = base_y + t_dy * 0.33 + ny_perp * alt;
-        let cp2_x = t_base_x2 + (t.tip_x - t_base_x2) * 0.67 + nx_perp * alt;
-        let cp2_y = base_y + t_dy * 0.67 + ny_perp * alt;
-        let cp3_x = t.tip_x + (t_base_x1 - t.tip_x) * 0.33 + nx_perp * alt;
-        let cp3_y = safe_tip_y - t_dy * 0.33 + ny_perp * alt;
-        let cp4_x = t.tip_x + (t_base_x1 - t.tip_x) * 0.67 + nx_perp * alt;
-        let cp4_y = safe_tip_y - t_dy * 0.67 + ny_perp * alt;
-
-        d.push_str(&format!(
-            "C {:.1} {:.1}, {:.1} {:.1}, {:.1} {:.1} ",
-            cp1_x, cp1_y, cp2_x, cp2_y, t.tip_x, safe_tip_y
-        ));
-        d.push_str(&format!(
-            "C {:.1} {:.1}, {:.1} {:.1}, {:.1} {:.1} ",
-            cp3_x, cp3_y, cp4_x, cp4_y, t_base_x1, base_y
-        ));
-
-        push_wavy_edge(&mut d, t_base_x1, y + h, last_lx + r, y + h, 14.0, 1.5);
-    } else {
-        push_wavy_edge(&mut d, last_rx - r, y + h, last_lx + r, y + h, 14.0, 1.5);
-    }
-
-    d.push_str(&format!(
-        "C {:.1} {:.1}, {:.1} {:.1}, {:.1} {:.1} ",
-        last_lx + 0.8,
-        y + h,
-        last_lx,
-        y + h - 0.8,
-        last_lx,
-        y + h - r
-    ));
-
-    // Lado esquerdo subindo em degraus
-    for idx in (0..runs.len()).rev() {
-        let (yt, yb, lx, _) = runs[idx];
-        let seg_bot = if idx + 1 == runs.len() { yb - r } else { yb };
-        let seg_top = if idx == 0 { yt + r } else { yt };
-        if seg_bot > seg_top + 1.0 {
-            push_wavy_edge(&mut d, lx, seg_bot, lx, seg_top, 14.0, 1.5);
-        }
-        if idx > 0 {
-            let prev_lx = runs[idx - 1].2;
-            push_wavy_edge(&mut d, lx, yt, prev_lx, yt, 14.0, 1.3);
-        }
-    }
-
-    d.push_str(&format!(
-        "C {:.1} {:.1}, {:.1} {:.1}, {:.1} {:.1} Z",
-        first_lx,
-        y + 0.8,
-        first_lx + 0.8,
-        y,
-        first_lx + r,
-        y
-    ));
-
-    d
+    render_stepped_styled_path(
+        Point::new(x, y),
+        (w, h),
+        line_widths,
+        line_height,
+        tail,
+        SteppedEdgeStyle::Wavy,
+    )
 }
 
 pub const BALLOON_FONT_SIZE: f64 = 11.5;
@@ -583,32 +771,58 @@ pub fn render_rectangular_balloon_svg_with_tail(
             ));
         }
         BalloonType::Shout => {
-            let path_d = render_jagged_squircle_path(bx, by, bw, bh, tail);
+            let path_d = render_stepped_styled_path(
+                Point::new(bx, by),
+                (bw, bh),
+                &line_widths,
+                line_height,
+                tail,
+                SteppedEdgeStyle::Shout,
+            );
             out.push_str(&format!(
                 r##"<path d="{}" fill="#ffffff" stroke="#000000" stroke-width="1.9" stroke-linejoin="miter" />"##,
                 path_d
             ));
         }
         BalloonType::Thought => {
-            let path_d = render_cloud_balloon_path(bx, by, bw, bh);
+            let path_d = render_stepped_styled_path(
+                Point::new(bx, by),
+                (bw, bh),
+                &line_widths,
+                line_height,
+                None,
+                SteppedEdgeStyle::Cloud,
+            );
             out.push_str(&format!(
                 r##"<path d="{}" fill="#ffffff" stroke="#000000" stroke-width="1.8" stroke-linejoin="round" />"##,
                 path_d
             ));
 
-            let start_x = target.x.clamp(bx + 22.0, (bx + bw - 22.0).max(bx + 22.0));
-            // Cloud bottom lobes peak at ~by + bh + 3.0; first ellipse (ry=4.0) sits right against it.
-            let start_y = by + bh + 7.0;
+            let runs = compute_stepped_runs(bx, by, bw, bh, &line_widths, line_height, None);
+            let (last_lx, last_rx) = runs.last().map(|r| (r.2, r.3)).unwrap_or((bx, bx + bw));
+            let start_x = target
+                .x
+                .clamp(last_lx + 14.0, (last_rx - 14.0).max(last_lx + 14.0));
+            let start_y = by + bh + 7.5;
             let safe_target_y = target.y.max(start_y + 20.0);
             let dx = target.x - start_x;
             let dy = safe_target_y - start_y;
             let len = (dx * dx + dy * dy).sqrt().max(1.0);
-            // CBWoodringThink::Draw (v1.0/client/balloon.cpp:636): espaçamento compacto (~12px entre centros)
-            let n_bubbles = ((len / 12.0).round() as usize).max(3);
+            let nx_perp = -dy / len;
+            let ny_perp = dx / len;
+            let sign = if target.x >= start_x { 1.0 } else { -1.0 };
+            let alt = 0.08 * len * sign;
+            let ctrl_x = start_x + dx * 0.5 + nx_perp * alt;
+            let ctrl_y = start_y + dy * 0.5 + ny_perp * alt;
+            let end_x = start_x + dx * 0.95;
+            let end_y = start_y + dy * 0.95;
+
+            let n_bubbles = ((len / 18.0).round() as usize).max(3);
             for idx in 0..n_bubbles {
                 let t = (idx as f64) / ((n_bubbles - 1).max(1) as f64);
-                let cx = start_x + dx * (0.95 * t);
-                let cy = start_y + dy * (0.95 * t);
+                let omt = 1.0 - t;
+                let cx = omt * omt * start_x + 2.0 * omt * t * ctrl_x + t * t * end_x;
+                let cy = omt * omt * start_y + 2.0 * omt * t * ctrl_y + t * t * end_y;
                 let rx = 8.5 - 5.9 * t;
                 let ry = 4.0 - 1.4 * t;
                 let sw = 1.8 - 0.2 * t;
