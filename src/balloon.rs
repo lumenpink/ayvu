@@ -330,6 +330,193 @@ pub fn render_organic_ink_rect_path(
     d
 }
 
+/// Contorno simétrico em degraus (portado de `GetFilters`/`PermuteFilters`/`CreateBalloonSpline`, `v1.0/client/balloon.cpp`)
+/// Abraça a largura de cada linha centralizada com margem equidistante dos dois lados.
+fn render_symmetric_stepped_cc_path(
+    x: f64,
+    y: f64,
+    w: f64,
+    h: f64,
+    line_widths: &[f64],
+    line_height: f64,
+    tail: Option<BalloonTail>,
+) -> String {
+    if line_widths.len() <= 1 {
+        return render_organic_ink_rect_path(x, y, w, h, tail);
+    }
+
+    let mut smoothed = line_widths.to_vec();
+    if smoothed.len() >= 3 {
+        for i in 1..(smoothed.len() - 1) {
+            let neighbor_min = smoothed[i - 1].min(smoothed[i + 1]);
+            if smoothed[i] < neighbor_min {
+                smoothed[i] = neighbor_min;
+            }
+        }
+    }
+
+    let cx = x + w * 0.5;
+    let tail_l = tail.map(|t| t.base_x - 8.0).unwrap_or(cx);
+    let tail_r = tail.map(|t| t.base_x + t.base_w + 8.0).unwrap_or(cx);
+
+    let mut runs: Vec<(f64, f64, f64, f64)> = Vec::new(); // (y_top, y_bot, left_x, right_x)
+    for (idx, &lw) in smoothed.iter().enumerate() {
+        let half_w = ((lw + 28.0) * 0.5).clamp(22.5, w * 0.5);
+        let mut lx = (cx - half_w).max(x);
+        let mut rx = (cx + half_w).min(x + w);
+        if idx + 1 == smoothed.len() && tail.is_some() {
+            lx = lx.min(tail_l).max(x);
+            rx = rx.max(tail_r).min(x + w);
+        }
+        let yt = if idx == 0 {
+            y
+        } else {
+            y + 5.0 + (idx as f64) * line_height
+        };
+        let yb = if idx + 1 == smoothed.len() {
+            y + h
+        } else {
+            y + 5.0 + ((idx + 1) as f64) * line_height
+        };
+        if let Some(last) = runs.last_mut() {
+            if (last.2 - lx).abs() < 10.0 && (last.3 - rx).abs() < 10.0 {
+                last.1 = yb;
+                last.2 = last.2.min(lx);
+                last.3 = last.3.max(rx);
+                continue;
+            }
+        }
+        runs.push((yt, yb, lx, rx));
+    }
+
+    if runs.len() <= 1 {
+        return render_organic_ink_rect_path(x, y, w, h, tail);
+    }
+
+    let mut d = String::new();
+    let r = 4.5;
+    let first_lx = runs[0].2;
+    let first_rx = runs[0].3;
+    let last_lx = runs.last().map(|r| r.2).unwrap_or(x);
+    let last_rx = runs.last().map(|r| r.3).unwrap_or(x + w);
+
+    // Topo
+    d.push_str(&format!("M {:.1} {:.1} ", first_lx + r, y));
+    push_wavy_edge(&mut d, first_lx + r, y, first_rx - r, y, 14.0, 1.5);
+    d.push_str(&format!(
+        "C {:.1} {:.1}, {:.1} {:.1}, {:.1} {:.1} ",
+        first_rx - 0.8,
+        y,
+        first_rx,
+        y + 0.8,
+        first_rx,
+        y + r
+    ));
+
+    // Lado direito descendo em degraus
+    for idx in 0..runs.len() {
+        let (yt, yb, _, rx) = runs[idx];
+        let seg_top = if idx == 0 { yt + r } else { yt };
+        let seg_bot = if idx + 1 == runs.len() { yb - r } else { yb };
+        if seg_bot > seg_top + 1.0 {
+            push_wavy_edge(&mut d, rx, seg_top, rx, seg_bot, 14.0, 1.5);
+        }
+        if idx + 1 < runs.len() {
+            let next_rx = runs[idx + 1].3;
+            push_wavy_edge(&mut d, rx, yb, next_rx, yb, 14.0, 1.3);
+        }
+    }
+
+    d.push_str(&format!(
+        "C {:.1} {:.1}, {:.1} {:.1}, {:.1} {:.1} ",
+        last_rx,
+        y + h - 0.8,
+        last_rx - 0.8,
+        y + h,
+        last_rx - r,
+        y + h
+    ));
+
+    // Base com rabicho
+    if let Some(t) = tail {
+        let safe_tip_y = t.tip_y.max(y + h + 14.0);
+        let t_base_x1 = t
+            .base_x
+            .clamp(last_lx + r, (last_rx - r - t.base_w).max(last_lx + r));
+        let t_base_x2 = (t_base_x1 + t.base_w).min(last_rx - r);
+
+        push_wavy_edge(&mut d, last_rx - r, y + h, t_base_x2, y + h, 14.0, 1.5);
+
+        let base_cx = (t_base_x1 + t_base_x2) * 0.5;
+        let base_y = y + h;
+        let t_dx = t.tip_x - base_cx;
+        let t_dy = (safe_tip_y - base_y).max(10.0);
+        let tail_len = (t_dx * t_dx + t_dy * t_dy).sqrt().max(10.0);
+        let nx_perp = -t_dy / tail_len;
+        let ny_perp = t_dx / tail_len;
+        let sign = if t.tip_x >= base_cx { 1.0 } else { -1.0 };
+        let alt = 0.08 * tail_len * sign;
+
+        let cp1_x = t_base_x2 + (t.tip_x - t_base_x2) * 0.33 + nx_perp * alt;
+        let cp1_y = base_y + t_dy * 0.33 + ny_perp * alt;
+        let cp2_x = t_base_x2 + (t.tip_x - t_base_x2) * 0.67 + nx_perp * alt;
+        let cp2_y = base_y + t_dy * 0.67 + ny_perp * alt;
+        let cp3_x = t.tip_x + (t_base_x1 - t.tip_x) * 0.33 + nx_perp * alt;
+        let cp3_y = safe_tip_y - t_dy * 0.33 + ny_perp * alt;
+        let cp4_x = t.tip_x + (t_base_x1 - t.tip_x) * 0.67 + nx_perp * alt;
+        let cp4_y = safe_tip_y - t_dy * 0.67 + ny_perp * alt;
+
+        d.push_str(&format!(
+            "C {:.1} {:.1}, {:.1} {:.1}, {:.1} {:.1} ",
+            cp1_x, cp1_y, cp2_x, cp2_y, t.tip_x, safe_tip_y
+        ));
+        d.push_str(&format!(
+            "C {:.1} {:.1}, {:.1} {:.1}, {:.1} {:.1} ",
+            cp3_x, cp3_y, cp4_x, cp4_y, t_base_x1, base_y
+        ));
+
+        push_wavy_edge(&mut d, t_base_x1, y + h, last_lx + r, y + h, 14.0, 1.5);
+    } else {
+        push_wavy_edge(&mut d, last_rx - r, y + h, last_lx + r, y + h, 14.0, 1.5);
+    }
+
+    d.push_str(&format!(
+        "C {:.1} {:.1}, {:.1} {:.1}, {:.1} {:.1} ",
+        last_lx + 0.8,
+        y + h,
+        last_lx,
+        y + h - 0.8,
+        last_lx,
+        y + h - r
+    ));
+
+    // Lado esquerdo subindo em degraus
+    for idx in (0..runs.len()).rev() {
+        let (yt, yb, lx, _) = runs[idx];
+        let seg_bot = if idx + 1 == runs.len() { yb - r } else { yb };
+        let seg_top = if idx == 0 { yt + r } else { yt };
+        if seg_bot > seg_top + 1.0 {
+            push_wavy_edge(&mut d, lx, seg_bot, lx, seg_top, 14.0, 1.5);
+        }
+        if idx > 0 {
+            let prev_lx = runs[idx - 1].2;
+            push_wavy_edge(&mut d, lx, yt, prev_lx, yt, 14.0, 1.3);
+        }
+    }
+
+    d.push_str(&format!(
+        "C {:.1} {:.1}, {:.1} {:.1}, {:.1} {:.1} Z",
+        first_lx,
+        y + 0.8,
+        first_lx + 0.8,
+        y,
+        first_lx + r,
+        y
+    ));
+
+    d
+}
+
 pub const BALLOON_FONT_SIZE: f64 = 11.5;
 pub const BALLOON_LINE_HEIGHT: f64 = 13.0;
 
@@ -376,6 +563,10 @@ pub fn render_rectangular_balloon_svg_with_tail(
     let font_size = BALLOON_FONT_SIZE;
     let line_height = BALLOON_LINE_HEIGHT;
     let (bw, bh, lines) = measure_balloon(text, max_width);
+    let line_widths: Vec<f64> = lines
+        .iter()
+        .map(|l| (measure_text_width(l, font_size as f32) as f64) * 1.08)
+        .collect();
 
     let bx = origin.x;
     let by = origin.y;
@@ -384,7 +575,8 @@ pub fn render_rectangular_balloon_svg_with_tail(
 
     match balloon_type {
         BalloonType::Speech => {
-            let path_d = render_organic_ink_rect_path(bx, by, bw, bh, tail);
+            let path_d =
+                render_symmetric_stepped_cc_path(bx, by, bw, bh, &line_widths, line_height, tail);
             out.push_str(&format!(
                 r##"<path d="{}" fill="#ffffff" stroke="#000000" stroke-width="1.8" stroke-linejoin="round" />"##,
                 path_d
@@ -398,8 +590,9 @@ pub fn render_rectangular_balloon_svg_with_tail(
             ));
         }
         BalloonType::Thought => {
-            // CBWoodringThink (v2.5-beta-1/balloon.cpp:1828): mesma borda orgânica equidistante + elipses achatadas
-            let path_d = render_organic_ink_rect_path(bx, by, bw, bh, None);
+            // CBWoodringThink (v2.5-beta-1/balloon.cpp:1828): mesma borda simétrica + elipses achatadas
+            let path_d =
+                render_symmetric_stepped_cc_path(bx, by, bw, bh, &line_widths, line_height, None);
             out.push_str(&format!(
                 r##"<path d="{}" fill="#ffffff" stroke="#000000" stroke-width="1.8" stroke-linejoin="round" />"##,
                 path_d
@@ -433,7 +626,8 @@ pub fn render_rectangular_balloon_svg_with_tail(
             }
         }
         BalloonType::Whisper => {
-            let path_d = render_organic_ink_rect_path(bx, by, bw, bh, tail);
+            let path_d =
+                render_symmetric_stepped_cc_path(bx, by, bw, bh, &line_widths, line_height, tail);
             // m_nimbusPen (v1.0/client/balloon.cpp): halo branco por trás do tracejado preto
             out.push_str(&format!(
                 r##"<path d="{}" fill="#ffffff" stroke="#ffffff" stroke-width="4.2" stroke-linejoin="round" />"##,
