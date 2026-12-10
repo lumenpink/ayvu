@@ -590,22 +590,15 @@ pub fn render_rectangular_balloon_svg_with_tail(
             ));
         }
         BalloonType::Thought => {
-            // CBWoodringThink (v2.5-beta-1/balloon.cpp:1828): mesma borda simétrica + elipses achatadas
-            let path_d =
-                render_symmetric_stepped_cc_path(bx, by, bw, bh, &line_widths, line_height, None);
+            let path_d = render_cloud_balloon_path(bx, by, bw, bh);
             out.push_str(&format!(
                 r##"<path d="{}" fill="#ffffff" stroke="#000000" stroke-width="1.8" stroke-linejoin="round" />"##,
                 path_d
             ));
 
-            let start_x = if target.x < bx + bw * 0.35 {
-                bx + 18.0
-            } else if target.x > bx + bw * 0.65 {
-                bx + bw - 18.0
-            } else {
-                bx + bw * 0.5
-            };
-            let start_y = by + bh + 4.0;
+            let start_x = target.x.clamp(bx + 22.0, (bx + bw - 22.0).max(bx + 22.0));
+            // Cloud bottom lobes peak at ~by + bh + 3.0; first ellipse (ry=4.0) sits right against it.
+            let start_y = by + bh + 7.0;
             let safe_target_y = target.y.max(start_y + 20.0);
             let dx = target.x - start_x;
             let dy = safe_target_y - start_y;
@@ -614,8 +607,8 @@ pub fn render_rectangular_balloon_svg_with_tail(
             let n_bubbles = ((len / 12.0).round() as usize).max(3);
             for idx in 0..n_bubbles {
                 let t = (idx as f64) / ((n_bubbles - 1).max(1) as f64);
-                let cx = start_x + dx * (0.06 + 0.90 * t);
-                let cy = start_y + dy * (0.06 + 0.90 * t);
+                let cx = start_x + dx * (0.95 * t);
+                let cy = start_y + dy * (0.95 * t);
                 let rx = 8.5 - 5.9 * t;
                 let ry = 4.0 - 1.4 * t;
                 let sw = 1.8 - 0.2 * t;
