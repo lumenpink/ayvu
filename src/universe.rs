@@ -71,13 +71,19 @@ pub struct UniverseInfo {
 }
 
 /// Visual theme and canonical anchor coordinates for the universe.
-#[derive(Debug, Clone, Deserialize, Serialize, PartialEq, Eq)]
+#[derive(Debug, Clone, Deserialize, Serialize, PartialEq)]
 pub struct StyleConfig {
     pub tema_padrao: String,
     pub folha_css: String,
     pub raster_res: [u32; 2],
     pub pivo_olhos: [i32; 2],
     pub pivo_boca: [i32; 2],
+    /// Optional character halo/outline width in SVG user units (universe-level parameter).
+    #[serde(default)]
+    pub borda_personagem_px: Option<f64>,
+    /// Optional character halo/outline color (defaults to `"#ffffff"` when width > 0).
+    #[serde(default)]
+    pub borda_personagem_cor: Option<String>,
 }
 
 /// Lighting and color-grading modifier for a named climate.

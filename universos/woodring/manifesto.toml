@@ -10,6 +10,8 @@ folha_css = "estilo/woodring_1bit.css"
 raster_res = [420, 340]
 pivo_olhos = [50, 12]
 pivo_boca = [50, 4]
+borda_personagem_px = 3.0
+borda_personagem_cor = "#ffffff"
 
 [regras_cena]
 planos_permitidos = ["establishing", "two_shot", "solo_medium", "closeup"]

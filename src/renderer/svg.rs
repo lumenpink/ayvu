@@ -997,6 +997,7 @@ pub fn render_markdown_strip_to_svg_in_universe(
     "##,
     );
     out.push_str("</style>");
+    out.push_str(&build_character_outline_filter(pkg));
 
     // Clipes para cada painel visual (incluindo quebras automáticas Comic Chat)
     for (idx, vp) in visual_panels.iter().enumerate() {
@@ -1212,6 +1213,53 @@ pub fn render_markdown_strip_to_svg_in_universe(
     out
 }
 
+fn build_character_outline_filter(pkg: Option<&crate::universe::UniversePackage>) -> String {
+    let Some(u) = pkg else {
+        return String::new();
+    };
+    let Some(px) = u.manifest.estilo.borda_personagem_px else {
+        return String::new();
+    };
+    if px <= 0.0 {
+        return String::new();
+    }
+    let color = u
+        .manifest
+        .estilo
+        .borda_personagem_cor
+        .as_deref()
+        .unwrap_or("#ffffff");
+    format!(
+        r##"<filter id="universe-char-outline" x="-15%" y="-15%" width="130%" height="130%"><feMorphology in="SourceAlpha" result="DILATED" operator="dilate" radius="{px:.2}" /><feFlood flood-color="{color}" flood-opacity="1" result="HALO_COLOR" /><feComposite in="HALO_COLOR" in2="DILATED" operator="in" result="HALO" /><feMerge><feMergeNode in="HALO" /><feMergeNode in="SourceGraphic" /></feMerge></filter>"##,
+        px = px,
+        color = escape_xml(color),
+    )
+}
+
+fn push_character_group(
+    out: &mut String,
+    c_x: f64,
+    c_y: f64,
+    scale: f64,
+    inner_svg: &str,
+    pkg: Option<&crate::universe::UniversePackage>,
+) {
+    let has_outline = pkg
+        .and_then(|u| u.manifest.estilo.borda_personagem_px)
+        .is_some_and(|px| px > 0.0);
+    if has_outline {
+        out.push_str(&format!(
+            r##"<g filter="url(#universe-char-outline)"><g transform="translate({:.1}, {:.1}) scale({scale})">{}</g></g>"##,
+            c_x, c_y, inner_svg
+        ));
+    } else {
+        out.push_str(&format!(
+            r##"<g transform="translate({:.1}, {:.1}) scale({scale})">{}</g>"##,
+            c_x, c_y, inner_svg
+        ));
+    }
+}
+
 fn resolve_panel_character(
     name: &str,
     pkg: Option<&crate::universe::UniversePackage>,
@@ -1289,10 +1337,7 @@ fn layout_panel_characters(
                             (c_y - py) + (ah * scale * my_r).max(6.0),
                         ),
                     );
-                    out.push_str(&format!(
-                        r##"<g transform="translate({:.1}, {:.1}) scale({scale})">{}</g>"##,
-                        c_x, c_y, inner_svg
-                    ));
+                    push_character_group(&mut out, c_x, c_y, scale, &inner_svg, pkg);
                 }
             }
         }
@@ -1329,10 +1374,7 @@ fn layout_panel_characters(
                         (c_y - py) + (ah * scale_left * my_r).max(6.0),
                     ),
                 );
-                out.push_str(&format!(
-                    r##"<g transform="translate({:.1}, {:.1}) scale({scale_left})">{}</g>"##,
-                    c_x, c_y, inner_svg
-                ));
+                push_character_group(&mut out, c_x, c_y, scale_left, &inner_svg, pkg);
             }
 
             if let Some((inner_svg, aw, ah, mx_r, my_r)) =
@@ -1353,10 +1395,7 @@ fn layout_panel_characters(
                         (c_y - py) + (ah * scale_right * my_r).max(6.0),
                     ),
                 );
-                out.push_str(&format!(
-                    r##"<g transform="translate({:.1}, {:.1}) scale({scale_right})">{}</g>"##,
-                    c_x, c_y, inner_svg
-                ));
+                push_character_group(&mut out, c_x, c_y, scale_right, &inner_svg, pkg);
             }
         }
         CameraPlan::SoloMedium => {
@@ -1376,10 +1415,7 @@ fn layout_panel_characters(
                         (c_y - py) + (ah * scale * my_r).max(6.0),
                     ),
                 );
-                out.push_str(&format!(
-                    r##"<g transform="translate({:.1}, {:.1}) scale({scale})">{}</g>"##,
-                    c_x, c_y, inner_svg
-                ));
+                push_character_group(&mut out, c_x, c_y, scale, &inner_svg, pkg);
             }
         }
         CameraPlan::Closeup => {
@@ -1404,10 +1440,7 @@ fn layout_panel_characters(
                         (c_y - py + ah * scale * my_r).max(10.0),
                     ),
                 );
-                out.push_str(&format!(
-                    r##"<g transform="translate({:.1}, {:.1}) scale({scale})">{}</g>"##,
-                    c_x, c_y, inner_svg
-                ));
+                push_character_group(&mut out, c_x, c_y, scale, &inner_svg, pkg);
             }
         }
     }

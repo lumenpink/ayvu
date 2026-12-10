@@ -25,6 +25,10 @@ Billi (whisper): Fala baixo!
     let svg = render_markdown_strip_to_svg_in_universe(&strip, Some(&pkg));
     assert!(svg.contains("OI PESSOAL!"));
     assert!(svg.contains("FALA BAIXO!"));
+    assert!(
+        !svg.contains("universe-char-outline"),
+        "UFSC nao define borda_personagem_px"
+    );
 }
 
 #[test]
@@ -49,4 +53,9 @@ Glenda (thought): Tudo em SVG vetorial agora...
     let svg = render_markdown_strip_to_svg_in_universe(&strip, Some(&pkg));
     assert!(svg.contains("BEM-VINDOS") && svg.contains("1996!"));
     assert!(svg.contains("<ellipse"));
+    assert!(
+        svg.contains(r#"<filter id="universe-char-outline""#),
+        "Woodring define borda_personagem_px no manifesto"
+    );
+    assert!(svg.contains(r#"filter="url(#universe-char-outline)""#));
 }
