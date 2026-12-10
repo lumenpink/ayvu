@@ -553,13 +553,42 @@ pub fn render_jagged_squircle_path(
             .clamp(x + amp, (x + w - amp - t.base_w).max(x + amp));
         let t_base_x2 = (t_base_x1 + t.base_w).min(x + w - amp);
 
-        d.push_str(&format!(
-            "Q {:.1} {:.1}, {:.1} {:.1} ",
-            (x + w + t_base_x2) * 0.5,
-            y + h - 3.5,
-            t_base_x2,
-            end_y
-        ));
+        let right_span = (x + w - t_base_x2).max(0.0);
+        let right_steps = ((right_span / seg_w).round() as usize).max(1);
+        for i in 0..right_steps {
+            let sx = (x + w + 3.0) - (right_span + 3.0) * (i as f64) / (right_steps as f64);
+            let ex = (x + w + 3.0) - (right_span + 3.0) * ((i + 1) as f64) / (right_steps as f64);
+            let cx = (sx + ex) * 0.5;
+            let valley_in = 3.5 + ((i % 2) as f64) * 1.5;
+            let peak_next = if i + 1 == right_steps {
+                0.0
+            } else {
+                h_amps[(i + 2) % h_amps.len()]
+            };
+            let ey = if i + 1 == right_steps {
+                end_y
+            } else {
+                y + h + peak_next
+            };
+            if i + 1 == right_steps {
+                d.push_str(&format!(
+                    "Q {:.1} {:.1}, {:.1} {:.1} ",
+                    cx,
+                    y + h - valley_in,
+                    ex,
+                    ey
+                ));
+                d.push_str(&format!("L {:.1} {:.1} ", t_base_x2, end_y));
+            } else {
+                d.push_str(&format!(
+                    "Q {:.1} {:.1}, {:.1} {:.1} ",
+                    cx,
+                    y + h - valley_in,
+                    ex,
+                    ey
+                ));
+            }
+        }
 
         let base_cx = (t_base_x1 + t_base_x2) * 0.5;
         let base_y = end_y;
@@ -588,12 +617,27 @@ pub fn render_jagged_squircle_path(
             "C {:.1} {:.1}, {:.1} {:.1}, {:.1} {:.1} ",
             cp3_x, cp3_y, cp4_x, cp4_y, t_base_x1, end_y
         ));
-        d.push_str(&format!(
-            "L {:.1} {:.1} ",
-            (t_base_x1 + x) * 0.5,
-            y + h - 3.5
-        ));
-        d.push_str(&format!("L {:.1} {:.1} ", x - 3.0, y + h + 3.0));
+
+        let left_span = (t_base_x1 - x).max(0.0);
+        let left_steps = ((left_span / seg_w).round() as usize).max(1);
+        for i in 0..left_steps {
+            let sx = t_base_x1 - (left_span + 3.0) * (i as f64) / (left_steps as f64);
+            let ex = t_base_x1 - (left_span + 3.0) * ((i + 1) as f64) / (left_steps as f64);
+            let cx = (sx + ex) * 0.5;
+            let valley_in = 3.5 + ((i % 2) as f64) * 1.5;
+            let peak_next = if i + 1 == left_steps {
+                3.0
+            } else {
+                h_amps[(i + 4) % h_amps.len()]
+            };
+            d.push_str(&format!(
+                "Q {:.1} {:.1}, {:.1} {:.1} ",
+                cx,
+                y + h - valley_in,
+                ex,
+                y + h + peak_next
+            ));
+        }
     } else {
         for i in 0..spikes_h {
             let sx = x + w - (i as f64) * seg_w;
