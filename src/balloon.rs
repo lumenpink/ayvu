@@ -304,7 +304,7 @@ fn compute_stepped_runs(
 
     let mut runs: Vec<(f64, f64, f64, f64)> = Vec::new();
     for (idx, &lw) in smoothed.iter().enumerate() {
-        let half_w = ((lw + 28.0) * 0.5).clamp(22.5, w * 0.5);
+        let half_w = ((lw + 16.0) * 0.5).clamp(22.5, w * 0.5);
         let mut lx = (cx - half_w).max(x);
         let mut rx = (cx + half_w).min(x + w);
         if idx + 1 == smoothed.len() && tail.is_some() {
@@ -314,12 +314,12 @@ fn compute_stepped_runs(
         let yt = if idx == 0 {
             y
         } else {
-            y + 5.0 + (idx as f64) * line_height
+            y + 8.0 + (idx as f64) * line_height
         };
         let yb = if idx + 1 == smoothed.len() {
             y + h
         } else {
-            y + 5.0 + ((idx + 1) as f64) * line_height
+            y + 8.0 + ((idx + 1) as f64) * line_height
         };
         if let Some(last) = runs.last_mut() {
             if (last.2 - lx).abs() < 10.0 && (last.3 - rx).abs() < 10.0 {
@@ -800,9 +800,17 @@ pub fn render_rectangular_balloon_svg_with_tail(
 
             let runs = compute_stepped_runs(bx, by, bw, bh, &line_widths, line_height, None);
             let (last_lx, last_rx) = runs.last().map(|r| (r.2, r.3)).unwrap_or((bx, bx + bw));
-            let start_x = target
-                .x
-                .clamp(last_lx + 14.0, (last_rx - 14.0).max(last_lx + 14.0));
+            let mid_x = (last_lx + last_rx) * 0.5;
+            let start_x = if let Some(t) = tail {
+                let tail_cx = t.base_x + t.base_w * 0.5;
+                if (tail_cx - mid_x).abs() > 10.0 {
+                    tail_cx.clamp(last_lx + 14.0, (last_rx - 14.0).max(last_lx + 14.0))
+                } else {
+                    mid_x
+                }
+            } else {
+                mid_x
+            };
             let start_y = by + bh + 7.5;
             let safe_target_y = target.y.max(start_y + 20.0);
             let dx = target.x - start_x;
@@ -817,7 +825,7 @@ pub fn render_rectangular_balloon_svg_with_tail(
             let end_x = start_x + dx * 0.95;
             let end_y = start_y + dy * 0.95;
 
-            let n_bubbles = ((len / 18.0).round() as usize).max(3);
+            let n_bubbles = ((len / 15.5).ceil() as usize).max(3);
             for idx in 0..n_bubbles {
                 let t = (idx as f64) / ((n_bubbles - 1).max(1) as f64);
                 let omt = 1.0 - t;
@@ -848,7 +856,7 @@ pub fn render_rectangular_balloon_svg_with_tail(
     }
 
     let text_center_x = bx + bw * 0.5;
-    let text_start_y = by + 14.5;
+    let text_start_y = by + 16.5;
     let font_weight_attr = if balloon_type == BalloonType::Shout {
         r#" font-weight="bold""#
     } else {
@@ -1141,7 +1149,7 @@ pub fn measure_balloon(text: &str, max_width: f64) -> (f64, f64, Vec<String>) {
     let font_size = BALLOON_FONT_SIZE;
     let line_height = BALLOON_LINE_HEIGHT;
     let text_upper = text.to_uppercase();
-    let usable_width = (max_width - 28.0).max(45.0) as f32;
+    let usable_width = (max_width - 16.0).max(45.0) as f32;
     let lines = typo_wrap_text(&text_upper, usable_width, font_size as f32);
 
     let max_line_width = lines
@@ -1149,8 +1157,8 @@ pub fn measure_balloon(text: &str, max_width: f64) -> (f64, f64, Vec<String>) {
         .map(|l| (measure_text_width(l, font_size as f32) as f64) * 1.08)
         .fold(0.0_f64, f64::max);
 
-    let bubble_width = (max_line_width + 28.0).clamp(45.0, max_width);
-    let bubble_height = (lines.len() as f64 * line_height) + 10.0;
+    let bubble_width = (max_line_width + 16.0).clamp(45.0, max_width);
+    let bubble_height = (lines.len() as f64 * line_height) + 16.0;
     (bubble_width, bubble_height, lines)
 }
 

@@ -231,7 +231,14 @@ pub fn plan_panel_balloon_pages(
                         )
                 });
 
-            if overflows_zone || has_crossing_tail {
+            let has_crossing_pair = (0..candidate_layout.balloons.len()).any(|i| {
+                ((i + 1)..candidate_layout.balloons.len()).any(|j| {
+                    turns[start + i].speaker != turns[start + j].speaker
+                        && tails_cross(&candidate_layout.balloons[i], &candidate_layout.balloons[j])
+                })
+            });
+
+            if overflows_zone || has_crossing_tail || has_crossing_pair {
                 break;
             }
             end += 1;
@@ -429,8 +436,14 @@ pub fn calculate_cohesive_panel_layout(
                 .clamp(rgn_l, (rgn_r - 7.0).max(rgn_l))
                 .clamp(bx + 6.0, (bx + bw - 14.0).max(bx + 6.0));
 
-            // Tenta primeiro o ponto no route_rgn reservado (45° e centro), depois demais pontos
+            let preferred_base_x = if turn.balloon_type == BalloonType::Thought {
+                (bx + bw * 0.5 - 3.5).clamp(bx + 6.0, (bx + bw - 14.0).max(bx + 6.0))
+            } else {
+                default_base_x
+            };
+            // Tenta primeiro o ponto no route_rgn reservado (ou centro para pensamento), depois demais pontos
             let mut candidates = vec![
+                preferred_base_x,
                 angle_clamped,
                 rgn_mid,
                 default_base_x,
@@ -458,12 +471,12 @@ pub fn calculate_cohesive_panel_layout(
                     )
                 })
                 .min_by(|a, b| {
-                    (*a - default_base_x)
+                    (*a - preferred_base_x)
                         .abs()
-                        .partial_cmp(&(*b - default_base_x).abs())
+                        .partial_cmp(&(*b - preferred_base_x).abs())
                         .unwrap_or(std::cmp::Ordering::Equal)
                 })
-                .unwrap_or(default_base_x);
+                .unwrap_or(preferred_base_x);
 
             (chosen_base_x, target_tip_x, safe_mouth_y)
         };
@@ -673,6 +686,29 @@ fn tail_crosses_any_balloon(
         }
     }
     false
+}
+
+fn tails_cross(a: &DockedBalloon, b: &DockedBalloon) -> bool {
+    let ax1 = a.tail.base_x + a.tail.base_w * 0.5;
+    let ay1 = a.y + a.h;
+    let ax2 = a.tail.tip_x;
+    let ay2 = a.tail.tip_y;
+
+    let bx1 = b.tail.base_x + b.tail.base_w * 0.5;
+    let by1 = b.y + b.h;
+    let bx2 = b.tail.tip_x;
+    let by2 = b.tail.tip_y;
+
+    let cross = |p1x: f64, p1y: f64, p2x: f64, p2y: f64, p3x: f64, p3y: f64| -> f64 {
+        (p2x - p1x) * (p3y - p1y) - (p2y - p1y) * (p3x - p1x)
+    };
+
+    let d1 = cross(ax1, ay1, ax2, ay2, bx1, by1);
+    let d2 = cross(ax1, ay1, ax2, ay2, bx2, by2);
+    let d3 = cross(bx1, by1, bx2, by2, ax1, ay1);
+    let d4 = cross(bx1, by1, bx2, by2, ax2, ay2);
+
+    (d1 * d2) < 0.0 && (d3 * d4) < 0.0
 }
 
 /// Calcula o posicionamento e acoplamento em degrau (Stepped Docking) dos balões (legado/retrocompatível)
