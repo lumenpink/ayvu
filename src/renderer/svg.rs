@@ -1260,19 +1260,24 @@ fn push_character_group(
 /// full-body sprites (`ah >= 280`) expand downward past the panel floor during zoom-in,
 /// whereas short bust sprites (`ah < 280`) stay anchored on the visible floor (`py + 334`)
 /// and cap zoom so their heads are never pushed below the bottom frame.
+/// Computes `(effective_scale, top_y)` following Comic Chat's `panel.cpp` / `avatar.cpp`:
+/// all full-body characters normalize to the same base height (`175px = panel_h / 2`),
+/// and zoom-in plans keep `top_y` anchored so the head and neck stay above the bottom edge.
 fn compute_character_placement(
     ah: f64,
     py: f64,
     target_scale: f64,
-    target_ground_y: f64,
+    zoom_top_y_offset: f64,
     max_bust_h: f64,
 ) -> (f64, f64) {
     if ah < 280.0 {
         let bust_scale = target_scale.max(0.72).min(max_bust_h / ah.max(1.0));
-        let visible_floor_y = py + 334.0;
-        (bust_scale, visible_floor_y - ah * bust_scale)
+        (bust_scale, py + 350.0 - ah * bust_scale)
     } else {
-        (target_scale, target_ground_y - ah * target_scale)
+        // Normalize against canonical 420px character height so Armando/Waf/Lynnea match height.
+        let zoom_factor = (target_scale / 0.42).max(1.0);
+        let norm_scale = (175.0 * zoom_factor) / ah.max(1.0);
+        (norm_scale, py + zoom_top_y_offset)
     }
 }
 
@@ -1322,7 +1327,7 @@ fn layout_panel_characters(
 
     match panel.camera_plan {
         CameraPlan::Establishing => {
-            let scale = 0.42;
+            let base_h = 175.0;
             let ground_y = py + 334.0;
             let default_humans: Vec<String> = if let Some(u) = pkg {
                 u.manifest.personagens.keys().take(4).cloned().collect()
@@ -1341,6 +1346,11 @@ fn layout_panel_characters(
                 if let Some((inner_svg, aw, ah, mx_r, my_r)) =
                     resolve_panel_character(char_name, pkg)
                 {
+                    let scale = if ah >= 280.0 {
+                        base_h / ah.max(1.0)
+                    } else {
+                        0.42
+                    };
                     let center_x = px + 30.0 + span * ((c_idx as f64 + 0.5) / (count as f64));
                     let c_x = (center_x - aw * scale * 0.5)
                         .clamp(px + 8.0, px + panel_w - aw * scale - 8.0);
@@ -1370,13 +1380,13 @@ fn layout_panel_characters(
             } else {
                 0.52
             };
-            let ground_y = py + 448.0;
+            let zoom_top_offset = 168.0;
 
             if let Some((inner_svg, aw, ah, mx_r, my_r)) =
                 resolve_panel_character(left_speaker, pkg)
             {
                 let (eff_scale, c_y) =
-                    compute_character_placement(ah, py, scale_left, ground_y, 135.0);
+                    compute_character_placement(ah, py, scale_left * 1.15, zoom_top_offset, 135.0);
                 let c_x = px + 10.0;
                 char_obstacles.push(Rect::new(
                     c_x - px,
@@ -1398,7 +1408,7 @@ fn layout_panel_characters(
                 resolve_panel_character(right_speaker, pkg)
             {
                 let (eff_scale, c_y) =
-                    compute_character_placement(ah, py, scale_right, ground_y, 135.0);
+                    compute_character_placement(ah, py, scale_right * 1.15, zoom_top_offset, 135.0);
                 let c_x = px + panel_w - (aw * eff_scale) - 10.0;
                 char_obstacles.push(Rect::new(
                     c_x - px,
@@ -1418,12 +1428,13 @@ fn layout_panel_characters(
         }
         CameraPlan::SoloMedium => {
             let scale = 0.72;
-            let ground_y = py + 428.0;
+            let zoom_top_offset = 155.0;
             let solo_speaker = cast.first().map(|s| s.as_str()).unwrap_or("Neblina");
             if let Some((inner_svg, aw, ah, mx_r, my_r)) =
                 resolve_panel_character(solo_speaker, pkg)
             {
-                let (eff_scale, c_y) = compute_character_placement(ah, py, scale, ground_y, 165.0);
+                let (eff_scale, c_y) =
+                    compute_character_placement(ah, py, scale, zoom_top_offset, 165.0);
                 let c_x = px + panel_w - (aw * eff_scale) - 15.0;
                 char_obstacles.push(Rect::new(
                     c_x - px,
@@ -1442,13 +1453,14 @@ fn layout_panel_characters(
             }
         }
         CameraPlan::Closeup => {
-            let scale = 0.95;
-            let ground_y = py + 558.0;
+            let scale = 0.90;
+            let zoom_top_offset = 148.0;
             let closeup_speaker = cast.first().map(|s| s.as_str()).unwrap_or("Billi");
             if let Some((inner_svg, aw, ah, mx_r, my_r)) =
                 resolve_panel_character(closeup_speaker, pkg)
             {
-                let (eff_scale, c_y) = compute_character_placement(ah, py, scale, ground_y, 195.0);
+                let (eff_scale, c_y) =
+                    compute_character_placement(ah, py, scale, zoom_top_offset, 195.0);
                 let c_x = px + (panel_w - aw * eff_scale) * 0.5;
                 char_obstacles.push(Rect::new(
                     c_x - px,
