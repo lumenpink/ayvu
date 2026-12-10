@@ -1260,6 +1260,26 @@ fn push_character_group(
     }
 }
 
+/// Computes `(effective_scale, top_y)` following Comic Chat's `panel.cpp` rule:
+/// full-body sprites (`ah >= 280`) expand downward past the panel floor during zoom-in,
+/// whereas short bust sprites (`ah < 280`) stay anchored on the visible floor (`py + 334`)
+/// and cap zoom so their heads are never pushed below the bottom frame.
+fn compute_character_placement(
+    ah: f64,
+    py: f64,
+    target_scale: f64,
+    target_ground_y: f64,
+    max_bust_h: f64,
+) -> (f64, f64) {
+    if ah < 280.0 {
+        let bust_scale = target_scale.max(0.72).min(max_bust_h / ah.max(1.0));
+        let visible_floor_y = py + 334.0;
+        (bust_scale, visible_floor_y - ah * bust_scale)
+    } else {
+        (target_scale, target_ground_y - ah * target_scale)
+    }
+}
+
 fn resolve_panel_character(
     name: &str,
     pkg: Option<&crate::universe::UniversePackage>,
@@ -1359,43 +1379,45 @@ fn layout_panel_characters(
             if let Some((inner_svg, aw, ah, mx_r, my_r)) =
                 resolve_panel_character(left_speaker, pkg)
             {
+                let (eff_scale, c_y) =
+                    compute_character_placement(ah, py, scale_left, ground_y, 135.0);
                 let c_x = px + 10.0;
-                let c_y = ground_y - (ah * scale_left);
                 char_obstacles.push(Rect::new(
                     c_x - px,
                     c_y - py,
-                    aw * scale_left,
-                    ah * scale_left,
+                    aw * eff_scale,
+                    ah * eff_scale,
                 ));
                 speaker_mouths.insert(
                     left_speaker.to_lowercase(),
                     (
-                        (c_x - px) + aw * scale_left * mx_r,
-                        (c_y - py) + (ah * scale_left * my_r).max(6.0),
+                        (c_x - px) + aw * eff_scale * mx_r,
+                        (c_y - py) + (ah * eff_scale * my_r).max(6.0),
                     ),
                 );
-                push_character_group(&mut out, c_x, c_y, scale_left, &inner_svg, pkg);
+                push_character_group(&mut out, c_x, c_y, eff_scale, &inner_svg, pkg);
             }
 
             if let Some((inner_svg, aw, ah, mx_r, my_r)) =
                 resolve_panel_character(right_speaker, pkg)
             {
-                let c_x = px + panel_w - (aw * scale_right) - 10.0;
-                let c_y = ground_y - (ah * scale_right);
+                let (eff_scale, c_y) =
+                    compute_character_placement(ah, py, scale_right, ground_y, 135.0);
+                let c_x = px + panel_w - (aw * eff_scale) - 10.0;
                 char_obstacles.push(Rect::new(
                     c_x - px,
                     c_y - py,
-                    aw * scale_right,
-                    ah * scale_right,
+                    aw * eff_scale,
+                    ah * eff_scale,
                 ));
                 speaker_mouths.insert(
                     right_speaker.to_lowercase(),
                     (
-                        (c_x - px) + aw * scale_right * mx_r,
-                        (c_y - py) + (ah * scale_right * my_r).max(6.0),
+                        (c_x - px) + aw * eff_scale * mx_r,
+                        (c_y - py) + (ah * eff_scale * my_r).max(6.0),
                     ),
                 );
-                push_character_group(&mut out, c_x, c_y, scale_right, &inner_svg, pkg);
+                push_character_group(&mut out, c_x, c_y, eff_scale, &inner_svg, pkg);
             }
         }
         CameraPlan::SoloMedium => {
@@ -1405,17 +1427,22 @@ fn layout_panel_characters(
             if let Some((inner_svg, aw, ah, mx_r, my_r)) =
                 resolve_panel_character(solo_speaker, pkg)
             {
-                let c_x = px + panel_w - (aw * scale) - 15.0;
-                let c_y = ground_y - (ah * scale);
-                char_obstacles.push(Rect::new(c_x - px, c_y - py, aw * scale, ah * scale));
+                let (eff_scale, c_y) = compute_character_placement(ah, py, scale, ground_y, 165.0);
+                let c_x = px + panel_w - (aw * eff_scale) - 15.0;
+                char_obstacles.push(Rect::new(
+                    c_x - px,
+                    c_y - py,
+                    aw * eff_scale,
+                    ah * eff_scale,
+                ));
                 speaker_mouths.insert(
                     solo_speaker.to_lowercase(),
                     (
-                        (c_x - px) + aw * scale * mx_r,
-                        (c_y - py) + (ah * scale * my_r).max(6.0),
+                        (c_x - px) + aw * eff_scale * mx_r,
+                        (c_y - py) + (ah * eff_scale * my_r).max(6.0),
                     ),
                 );
-                push_character_group(&mut out, c_x, c_y, scale, &inner_svg, pkg);
+                push_character_group(&mut out, c_x, c_y, eff_scale, &inner_svg, pkg);
             }
         }
         CameraPlan::Closeup => {
@@ -1425,22 +1452,22 @@ fn layout_panel_characters(
             if let Some((inner_svg, aw, ah, mx_r, my_r)) =
                 resolve_panel_character(closeup_speaker, pkg)
             {
-                let c_x = px + (panel_w - aw * scale) * 0.5;
-                let c_y = ground_y - (ah * scale);
+                let (eff_scale, c_y) = compute_character_placement(ah, py, scale, ground_y, 195.0);
+                let c_x = px + (panel_w - aw * eff_scale) * 0.5;
                 char_obstacles.push(Rect::new(
                     c_x - px,
                     (c_y - py + 55.0).max(0.0),
-                    aw * scale,
-                    (ah * scale - 55.0).max(10.0),
+                    aw * eff_scale,
+                    (ah * eff_scale - 55.0).max(10.0),
                 ));
                 speaker_mouths.insert(
                     closeup_speaker.to_lowercase(),
                     (
-                        (c_x - px) + aw * scale * mx_r,
-                        (c_y - py + ah * scale * my_r).max(10.0),
+                        (c_x - px) + aw * eff_scale * mx_r,
+                        (c_y - py + ah * eff_scale * my_r).max(10.0),
                     ),
                 );
-                push_character_group(&mut out, c_x, c_y, scale, &inner_svg, pkg);
+                push_character_group(&mut out, c_x, c_y, eff_scale, &inner_svg, pkg);
             }
         }
     }
