@@ -66,13 +66,6 @@ sprite_svg = "sprites/waf.svg"
 pivo_boca = [0.50, 0.04]
 expressoes_disponiveis = ["neutral", "happy", "thinking", "shouting"]
 
-[personagens.frog]
-nome_exibicao = "Frog"
-cor_destaque = "#000000"
-sprite_svg = "sprites/frog.svg"
-pivo_boca = [0.50, 0.04]
-expressoes_disponiveis = ["neutral", "happy", "thinking"]
-
 [personagens.susan]
 nome_exibicao = "Susan"
 cor_destaque = "#000000"
