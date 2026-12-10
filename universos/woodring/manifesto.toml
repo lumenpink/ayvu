@@ -1,0 +1,195 @@
+[universo]
+id = "woodring"
+nome = "Universo Woodring (Comic Chat)"
+versao = "1.0.0"
+descricao = "Universo fechado 1-bit vetorizado com potrace a partir dos sprites e cenários originais de microsoft/comic-chat (MIT)."
+
+[estilo]
+tema_padrao = "woodring_1bit"
+folha_css = "estilo/woodring_1bit.css"
+raster_res = [420, 340]
+pivo_olhos = [50, 12]
+pivo_boca = [50, 4]
+
+[regras_cena]
+planos_permitidos = ["establishing", "two_shot", "solo_medium", "closeup"]
+expressoes_permitidas = ["neutral", "happy", "laughing", "shouting", "thinking", "angry", "sad", "scared", "skeptical"]
+
+[personagens.tux]
+nome_exibicao = "Tux"
+cor_destaque = "#000000"
+sprite_svg = "sprites/tux.svg"
+pivo_boca = [0.50, 0.04]
+expressoes_disponiveis = ["neutral", "happy", "thinking", "shouting"]
+
+[personagens.connor]
+nome_exibicao = "Connor"
+cor_destaque = "#000000"
+sprite_svg = "sprites/connor.svg"
+pivo_boca = [0.50, 0.04]
+expressoes_disponiveis = ["neutral", "happy", "thinking", "shouting"]
+
+[personagens.glenda]
+nome_exibicao = "Glenda"
+cor_destaque = "#000000"
+sprite_svg = "sprites/glenda.svg"
+pivo_boca = [0.50, 0.04]
+expressoes_disponiveis = ["neutral", "happy", "thinking", "shouting"]
+
+[personagens.jordan]
+nome_exibicao = "Jordan"
+cor_destaque = "#000000"
+sprite_svg = "sprites/jordan.svg"
+pivo_boca = [0.50, 0.04]
+expressoes_disponiveis = ["neutral", "happy", "thinking", "shouting"]
+
+[personagens.pedagog]
+nome_exibicao = "Pedagog"
+cor_destaque = "#000000"
+sprite_svg = "sprites/pedagog.svg"
+pivo_boca = [0.50, 0.04]
+expressoes_disponiveis = ["neutral", "happy", "thinking", "shouting"]
+
+[personagens.rainbow]
+nome_exibicao = "Rainbow"
+cor_destaque = "#000000"
+sprite_svg = "sprites/rainbow.svg"
+pivo_boca = [0.50, 0.04]
+expressoes_disponiveis = ["neutral", "happy", "thinking", "shouting"]
+
+[personagens.waf]
+nome_exibicao = "Waf"
+cor_destaque = "#000000"
+sprite_svg = "sprites/waf.svg"
+pivo_boca = [0.50, 0.04]
+expressoes_disponiveis = ["neutral", "happy", "thinking", "shouting"]
+
+[personagens.frog]
+nome_exibicao = "Frog"
+cor_destaque = "#000000"
+sprite_svg = "sprites/frog.svg"
+pivo_boca = [0.50, 0.04]
+expressoes_disponiveis = ["neutral", "happy", "thinking"]
+
+[personagens.susan]
+nome_exibicao = "Susan"
+cor_destaque = "#000000"
+sprite_svg = "sprites/susan.svg"
+pivo_boca = [0.50, 0.04]
+expressoes_disponiveis = ["neutral", "happy", "thinking"]
+
+[personagens.mike]
+nome_exibicao = "Mike"
+cor_destaque = "#000000"
+sprite_svg = "sprites/mike.svg"
+pivo_boca = [0.50, 0.04]
+expressoes_disponiveis = ["neutral", "happy", "thinking"]
+
+[personagens.hugh]
+nome_exibicao = "Hugh"
+cor_destaque = "#000000"
+sprite_svg = "sprites/hugh.svg"
+pivo_boca = [0.50, 0.04]
+expressoes_disponiveis = ["neutral", "happy", "thinking"]
+
+[personagens.tiki]
+nome_exibicao = "Tiki"
+cor_destaque = "#000000"
+sprite_svg = "sprites/tiki.svg"
+pivo_boca = [0.50, 0.04]
+expressoes_disponiveis = ["neutral", "happy", "thinking"]
+
+[personagens.xeno]
+nome_exibicao = "Xeno"
+cor_destaque = "#000000"
+sprite_svg = "sprites/xeno.svg"
+pivo_boca = [0.50, 0.04]
+expressoes_disponiveis = ["neutral", "happy", "thinking"]
+
+[personagens.anna]
+nome_exibicao = "Anna"
+cor_destaque = "#000000"
+sprite_svg = "sprites/anna.svg"
+pivo_boca = [0.50, 0.04]
+expressoes_disponiveis = ["neutral", "happy"]
+
+[personagens.armando]
+nome_exibicao = "Armando"
+cor_destaque = "#000000"
+sprite_svg = "sprites/armando.svg"
+pivo_boca = [0.50, 0.04]
+expressoes_disponiveis = ["neutral", "happy"]
+
+[personagens.bolo]
+nome_exibicao = "Bolo"
+cor_destaque = "#000000"
+sprite_svg = "sprites/bolo.svg"
+pivo_boca = [0.50, 0.04]
+expressoes_disponiveis = ["neutral", "happy"]
+
+[personagens.cro]
+nome_exibicao = "Cro"
+cor_destaque = "#000000"
+sprite_svg = "sprites/cro.svg"
+pivo_boca = [0.50, 0.04]
+expressoes_disponiveis = ["neutral", "happy"]
+
+[personagens.dan]
+nome_exibicao = "Dan"
+cor_destaque = "#000000"
+sprite_svg = "sprites/dan.svg"
+pivo_boca = [0.50, 0.04]
+expressoes_disponiveis = ["neutral", "happy"]
+
+[personagens.denise]
+nome_exibicao = "Denise"
+cor_destaque = "#000000"
+sprite_svg = "sprites/denise.svg"
+pivo_boca = [0.50, 0.04]
+expressoes_disponiveis = ["neutral", "happy"]
+
+[personagens.lance]
+nome_exibicao = "Lance"
+cor_destaque = "#000000"
+sprite_svg = "sprites/lance.svg"
+pivo_boca = [0.50, 0.04]
+expressoes_disponiveis = ["neutral", "happy"]
+
+[personagens.lynnea]
+nome_exibicao = "Lynnea"
+cor_destaque = "#000000"
+sprite_svg = "sprites/lynnea.svg"
+pivo_boca = [0.50, 0.04]
+expressoes_disponiveis = ["neutral", "happy"]
+
+[personagens.margaret]
+nome_exibicao = "Margaret"
+cor_destaque = "#000000"
+sprite_svg = "sprites/margaret.svg"
+pivo_boca = [0.50, 0.04]
+expressoes_disponiveis = ["neutral", "happy"]
+
+[personagens.tongtyed]
+nome_exibicao = "Tongtyed"
+cor_destaque = "#000000"
+sprite_svg = "sprites/tongtyed.svg"
+pivo_boca = [0.50, 0.04]
+expressoes_disponiveis = ["neutral", "happy"]
+
+[cenarios.field]
+nome_exibicao = "Field"
+fundo_svg = "fundos/field.svg"
+climas_permitidos = ["diurno"]
+clima_padrao = "diurno"
+
+[cenarios.pastoral]
+nome_exibicao = "Pastoral"
+fundo_svg = "fundos/pastoral.svg"
+climas_permitidos = ["diurno"]
+clima_padrao = "diurno"
+
+[cenarios.room8bs]
+nome_exibicao = "Room 8BS"
+fundo_svg = "fundos/room8bs.svg"
+climas_permitidos = ["diurno"]
+clima_padrao = "diurno"

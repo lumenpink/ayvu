@@ -1,0 +1,64 @@
+[universo]
+id = "ufsc"
+nome = "Universo UFSC"
+versao = "0.1.0"
+descricao = "Universo fechado 1-bit chiaroscuro ambientado no campus da UFSC."
+
+[estilo]
+tema_padrao = "noir_1bit"
+folha_css = "estilo/ufsc_noir.css"
+raster_res = [420, 340]
+pivo_olhos = [50, 12]
+pivo_boca = [50, 4]
+
+[regras_cena]
+planos_permitidos = ["establishing", "two_shot", "solo_medium", "closeup"]
+expressoes_permitidas = ["neutral", "happy", "laughing", "shouting", "thinking", "angry", "sad", "scared", "skeptical"]
+
+[personagens.maresia]
+nome_exibicao = "Maresia"
+cor_destaque = "#1a1a1a"
+sprite_svg = "sprites/maresia.svg"
+pivo_boca = [0.45, 0.04]
+expressoes_disponiveis = ["neutral", "happy", "shouting", "angry", "skeptical"]
+
+[personagens.arti]
+nome_exibicao = "Arti"
+cor_destaque = "#222222"
+sprite_svg = "sprites/arti.svg"
+pivo_boca = [0.48, 0.04]
+expressoes_disponiveis = ["neutral", "happy", "shouting", "thinking", "angry"]
+
+[personagens.billi]
+nome_exibicao = "Billi"
+cor_destaque = "#222222"
+sprite_svg = "sprites/billi.svg"
+pivo_boca = [0.50, 0.04]
+expressoes_disponiveis = ["neutral", "happy", "skeptical", "shouting"]
+
+[personagens.brisa]
+nome_exibicao = "Brisa"
+cor_destaque = "#222222"
+sprite_svg = "sprites/brisa.svg"
+pivo_boca = [0.50, 0.04]
+expressoes_disponiveis = ["neutral", "happy", "laughing"]
+
+[personagens.neblina]
+nome_exibicao = "Neblina"
+cor_destaque = "#222222"
+sprite_svg = "sprites/neblina.svg"
+pivo_boca = [0.48, 0.04]
+expressoes_disponiveis = ["neutral", "sad", "scared", "thinking"]
+
+[personagens.aly]
+nome_exibicao = "Aly"
+cor_destaque = "#222222"
+sprite_svg = "sprites/aly.svg"
+pivo_boca = [0.50, 0.04]
+expressoes_disponiveis = ["neutral", "happy", "thinking"]
+
+[cenarios.hu_fachada]
+nome_exibicao = "Fachada do HU/UFSC"
+fundo_svg = "fundos/hu_fachada.svg"
+climas_permitidos = ["diurno", "noturno"]
+clima_padrao = "diurno"
