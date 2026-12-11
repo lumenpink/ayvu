@@ -1165,7 +1165,7 @@ pub fn measure_balloon(text: &str, max_width: f64) -> (f64, f64, Vec<String>) {
         .fold(0.0_f64, f64::max);
 
     let bubble_width = (max_line_width + 22.0).clamp(45.0, max_width);
-    let bubble_height = (lines.len() as f64 * line_height) + 18.0;
+    let bubble_height = (lines.len() as f64 * line_height) + 13.5;
     (bubble_width, bubble_height, lines)
 }
 
