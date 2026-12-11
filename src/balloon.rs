@@ -286,7 +286,6 @@ fn compute_stepped_runs(
     h: f64,
     line_widths: &[f64],
     line_height: f64,
-    tail: Option<BalloonTail>,
 ) -> Vec<(f64, f64, f64, f64)> {
     let mut smoothed = line_widths.to_vec();
     if smoothed.len() >= 3 {
@@ -299,18 +298,11 @@ fn compute_stepped_runs(
     }
 
     let cx = x + w * 0.5;
-    let tail_l = tail.map(|t| t.base_x - 8.0).unwrap_or(cx);
-    let tail_r = tail.map(|t| t.base_x + t.base_w + 8.0).unwrap_or(cx);
-
     let mut runs: Vec<(f64, f64, f64, f64)> = Vec::new();
     for (idx, &lw) in smoothed.iter().enumerate() {
         let half_w = ((lw + 16.0) * 0.5).clamp(22.5, w * 0.5);
-        let mut lx = (cx - half_w).max(x);
-        let mut rx = (cx + half_w).min(x + w);
-        if idx + 1 == smoothed.len() && tail.is_some() {
-            lx = lx.min(tail_l).max(x);
-            rx = rx.max(tail_r).min(x + w);
-        }
+        let lx = (cx - half_w).max(x);
+        let rx = (cx + half_w).min(x + w);
         let yt = if idx == 0 {
             y
         } else {
@@ -369,7 +361,7 @@ fn render_stepped_styled_path(
         return fallback(tail);
     }
 
-    let runs = compute_stepped_runs(x, y, w, h, line_widths, line_height, tail);
+    let runs = compute_stepped_runs(x, y, w, h, line_widths, line_height);
     if runs.len() <= 1 {
         return fallback(tail);
     }
@@ -798,7 +790,7 @@ pub fn render_rectangular_balloon_svg_with_tail(
                 path_d
             ));
 
-            let runs = compute_stepped_runs(bx, by, bw, bh, &line_widths, line_height, None);
+            let runs = compute_stepped_runs(bx, by, bw, bh, &line_widths, line_height);
             let (last_lx, last_rx) = runs.last().map(|r| (r.2, r.3)).unwrap_or((bx, bx + bw));
             let mid_x = (last_lx + last_rx) * 0.5;
             let start_x = if let Some(t) = tail {
