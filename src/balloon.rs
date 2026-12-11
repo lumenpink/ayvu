@@ -371,9 +371,9 @@ fn render_stepped_styled_path(
         let next_rx = runs[idx + 1].3;
         let boundary_y = runs[idx].1;
         let step_y = if next_rx > cur_rx + 1.0 {
-            (boundary_y - 4.5).max(runs[idx].0 + 2.0)
+            (boundary_y - 9.0).max(runs[idx].0 + 4.0)
         } else if next_rx < cur_rx - 1.0 {
-            (boundary_y + 4.5).min(runs[idx + 1].1 - 2.0)
+            (boundary_y + 4.5).min(runs[idx + 1].1 - 4.0)
         } else {
             boundary_y
         };
