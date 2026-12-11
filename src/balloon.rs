@@ -300,18 +300,18 @@ fn compute_stepped_runs(
     let cx = x + w * 0.5;
     let mut runs: Vec<(f64, f64, f64, f64)> = Vec::new();
     for (idx, &lw) in smoothed.iter().enumerate() {
-        let half_w = ((lw + 16.0) * 0.5).clamp(22.5, w * 0.5);
+        let half_w = ((lw + 22.0) * 0.5).clamp(22.5, w * 0.5);
         let lx = (cx - half_w).max(x);
         let rx = (cx + half_w).min(x + w);
         let yt = if idx == 0 {
             y
         } else {
-            y + 8.0 + (idx as f64) * line_height
+            y + 9.0 + (idx as f64) * line_height
         };
         let yb = if idx + 1 == smoothed.len() {
             y + h
         } else {
-            y + 8.0 + ((idx + 1) as f64) * line_height
+            y + 9.0 + ((idx + 1) as f64) * line_height
         };
         if let Some(last) = runs.last_mut() {
             if (last.2 - lx).abs() < 10.0 && (last.3 - rx).abs() < 10.0 {
@@ -848,7 +848,7 @@ pub fn render_rectangular_balloon_svg_with_tail(
     }
 
     let text_center_x = bx + bw * 0.5;
-    let text_start_y = by + 16.5;
+    let text_start_y = by + 17.5;
     let font_weight_attr = if balloon_type == BalloonType::Shout {
         r#" font-weight="bold""#
     } else {
@@ -1141,7 +1141,7 @@ pub fn measure_balloon(text: &str, max_width: f64) -> (f64, f64, Vec<String>) {
     let font_size = BALLOON_FONT_SIZE;
     let line_height = BALLOON_LINE_HEIGHT;
     let text_upper = text.to_uppercase();
-    let usable_width = (max_width - 16.0).max(45.0) as f32;
+    let usable_width = (max_width - 24.0).max(45.0) as f32;
     let lines = typo_wrap_text(&text_upper, usable_width, font_size as f32);
 
     let max_line_width = lines
@@ -1149,9 +1149,28 @@ pub fn measure_balloon(text: &str, max_width: f64) -> (f64, f64, Vec<String>) {
         .map(|l| (measure_text_width(l, font_size as f32) as f64) * 1.08)
         .fold(0.0_f64, f64::max);
 
-    let bubble_width = (max_line_width + 16.0).clamp(45.0, max_width);
-    let bubble_height = (lines.len() as f64 * line_height) + 16.0;
+    let bubble_width = (max_line_width + 22.0).clamp(45.0, max_width);
+    let bubble_height = (lines.len() as f64 * line_height) + 18.0;
     (bubble_width, bubble_height, lines)
+}
+
+/// Retorna os limites horizontais reais `(last_lx, last_rx)` da última faixa do balão em degraus.
+pub fn last_line_x_bounds(x: f64, w: f64, text: &str, max_width: f64) -> (f64, f64) {
+    let font_size = BALLOON_FONT_SIZE;
+    let line_height = BALLOON_LINE_HEIGHT;
+    let (_, bh, lines) = measure_balloon(text, max_width);
+    let line_widths: Vec<f64> = lines
+        .iter()
+        .map(|l| (measure_text_width(l, font_size as f32) as f64) * 1.08)
+        .collect();
+    if line_widths.len() <= 1 {
+        return (x, x + w);
+    }
+    let runs = compute_stepped_runs(x, 0.0, w, bh, &line_widths, line_height);
+    if runs.len() <= 1 {
+        return (x, x + w);
+    }
+    runs.last().map(|r| (r.2, r.3)).unwrap_or((x, x + w))
 }
 
 /// Renderiza um balão completo em SVG vetorial 1-bit com tipografia Comic Relief

@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 
-use crate::balloon::{measure_balloon, BalloonTail};
+use crate::balloon::{last_line_x_bounds, measure_balloon, BalloonTail};
 use crate::model::BalloonType;
 
 #[derive(Debug, Clone, PartialEq)]
@@ -379,12 +379,15 @@ pub fn calculate_cohesive_panel_layout(
         let bw = b.w;
         let bh = b.h;
         let base_y = by + bh;
+        let (last_lx, last_rx) = last_line_x_bounds(bx, bw, &turn.text, bw);
+        let min_base_x = last_lx + 4.5;
+        let max_base_x = (last_rx - 4.5 - 7.0).max(min_base_x);
         let default_base_x = if turn.speaker_x < bx + (bw * 0.4) {
-            (bx + 14.0).clamp(bx + 6.0, (bx + bw - 14.0).max(bx + 6.0))
+            (min_base_x + 4.0).clamp(min_base_x, max_base_x)
         } else if turn.speaker_x > bx + (bw * 0.6) {
-            ((bx + bw - 21.0).max(bx + 14.0)).clamp(bx + 6.0, (bx + bw - 14.0).max(bx + 6.0))
+            (max_base_x - 4.0).clamp(min_base_x, max_base_x)
         } else {
-            ((bx + bw * 0.5) - 3.5).clamp(bx + 6.0, (bx + bw - 14.0).max(bx + 6.0))
+            ((last_lx + last_rx) * 0.5 - 3.5).clamp(min_base_x, max_base_x)
         };
 
         // SIGGRAPH '96 standoff: stop 10px short of the target mouth point along the ray
@@ -427,17 +430,16 @@ pub fn calculate_cohesive_panel_layout(
             (stem_x, stem_x + 3.5, lower.y - 0.5)
         } else {
             let (rgn_l, rgn_r) = route_rgns[i];
-            let rgn_mid =
-                ((rgn_l + rgn_r) * 0.5 - 3.5).clamp(bx + 6.0, (bx + bw - 14.0).max(bx + 6.0));
+            let rgn_mid = ((rgn_l + rgn_r) * 0.5 - 3.5).clamp(min_base_x, max_base_x);
             // Limite angular de 45° (CBWoodringNormal::AddArrow): |dx| <= dy
             let tail_dy = (safe_mouth_y - base_y).max(14.0);
             let angle_clamped = (target_tip_x - 3.5)
                 .clamp(target_tip_x - tail_dy - 3.5, target_tip_x + tail_dy - 3.5)
                 .clamp(rgn_l, (rgn_r - 7.0).max(rgn_l))
-                .clamp(bx + 6.0, (bx + bw - 14.0).max(bx + 6.0));
+                .clamp(min_base_x, max_base_x);
 
             let preferred_base_x = if turn.balloon_type == BalloonType::Thought {
-                (bx + bw * 0.5 - 3.5).clamp(bx + 6.0, (bx + bw - 14.0).max(bx + 6.0))
+                ((last_lx + last_rx) * 0.5 - 3.5).clamp(min_base_x, max_base_x)
             } else {
                 default_base_x
             };
@@ -447,16 +449,14 @@ pub fn calculate_cohesive_panel_layout(
                 angle_clamped,
                 rgn_mid,
                 default_base_x,
-                (bx + 8.0).clamp(bx + 6.0, (bx + bw - 14.0).max(bx + 6.0)),
-                (bx + 14.0).clamp(bx + 6.0, (bx + bw - 14.0).max(bx + 6.0)),
-                (bx + bw * 0.5 - 3.5).clamp(bx + 6.0, (bx + bw - 14.0).max(bx + 6.0)),
-                (bx + bw - 17.0).clamp(bx + 6.0, (bx + bw - 14.0).max(bx + 6.0)),
-                (bx + bw - 10.0).clamp(bx + 6.0, (bx + bw - 12.0).max(bx + 6.0)),
+                min_base_x,
+                ((last_lx + last_rx) * 0.5 - 3.5).clamp(min_base_x, max_base_x),
+                max_base_x,
             ];
-            let mut sx = bx + 8.0;
-            while sx <= bx + bw - 15.0 {
+            let mut sx = min_base_x;
+            while sx <= max_base_x {
                 candidates.push(sx);
-                sx += 10.0;
+                sx += 8.0;
             }
             let chosen_base_x = candidates
                 .into_iter()
@@ -688,27 +688,58 @@ fn tail_crosses_any_balloon(
     false
 }
 
+fn sample_tail_curve(b: &DockedBalloon) -> [(f64, f64); 9] {
+    let bx0 = b.tail.base_x + b.tail.base_w * 0.5;
+    let base_y = b.y + b.h;
+    let tip_x = b.tail.tip_x;
+    let tip_y = b.tail.tip_y;
+    let t_dx = tip_x - bx0;
+    let t_dy = (tip_y - base_y).max(10.0);
+    let tail_len = (t_dx * t_dx + t_dy * t_dy).sqrt().max(10.0);
+    let nx_perp = -t_dy / tail_len;
+    let ny_perp = t_dx / tail_len;
+    let sign = if tip_x >= bx0 { 1.0 } else { -1.0 };
+    let alt = 0.08 * tail_len * sign;
+    let cp1_x = bx0 + t_dx * 0.33 + nx_perp * alt;
+    let cp1_y = base_y + t_dy * 0.33 + ny_perp * alt;
+    let cp2_x = bx0 + t_dx * 0.67 + nx_perp * alt;
+    let cp2_y = base_y + t_dy * 0.67 + ny_perp * alt;
+
+    let mut pts = [(0.0, 0.0); 9];
+    for (k, slot) in pts.iter_mut().enumerate() {
+        let t = (k as f64) / 8.0;
+        let u = 1.0 - t;
+        let px =
+            u * u * u * bx0 + 3.0 * u * u * t * cp1_x + 3.0 * u * t * t * cp2_x + t * t * t * tip_x;
+        let py = u * u * u * base_y
+            + 3.0 * u * u * t * cp1_y
+            + 3.0 * u * t * t * cp2_y
+            + t * t * t * tip_y;
+        *slot = (px, py);
+    }
+    pts
+}
+
 fn tails_cross(a: &DockedBalloon, b: &DockedBalloon) -> bool {
-    let ax1 = a.tail.base_x + a.tail.base_w * 0.5;
-    let ay1 = a.y + a.h;
-    let ax2 = a.tail.tip_x;
-    let ay2 = a.tail.tip_y;
+    let pa = sample_tail_curve(a);
+    let pb = sample_tail_curve(b);
 
-    let bx1 = b.tail.base_x + b.tail.base_w * 0.5;
-    let by1 = b.y + b.h;
-    let bx2 = b.tail.tip_x;
-    let by2 = b.tail.tip_y;
-
-    let cross = |p1x: f64, p1y: f64, p2x: f64, p2y: f64, p3x: f64, p3y: f64| -> f64 {
-        (p2x - p1x) * (p3y - p1y) - (p2y - p1y) * (p3x - p1x)
+    let cross = |p1: (f64, f64), p2: (f64, f64), p3: (f64, f64)| -> f64 {
+        (p2.0 - p1.0) * (p3.1 - p1.1) - (p2.1 - p1.1) * (p3.0 - p1.0)
     };
 
-    let d1 = cross(ax1, ay1, ax2, ay2, bx1, by1);
-    let d2 = cross(ax1, ay1, ax2, ay2, bx2, by2);
-    let d3 = cross(bx1, by1, bx2, by2, ax1, ay1);
-    let d4 = cross(bx1, by1, bx2, by2, ax2, ay2);
-
-    (d1 * d2) < 0.0 && (d3 * d4) < 0.0
+    for i in 0..8 {
+        for j in 0..8 {
+            let d1 = cross(pa[i], pa[i + 1], pb[j]);
+            let d2 = cross(pa[i], pa[i + 1], pb[j + 1]);
+            let d3 = cross(pb[j], pb[j + 1], pa[i]);
+            let d4 = cross(pb[j], pb[j + 1], pa[i + 1]);
+            if (d1 * d2) < 0.0 && (d3 * d4) < 0.0 {
+                return true;
+            }
+        }
+    }
+    false
 }
 
 /// Calcula o posicionamento e acoplamento em degrau (Stepped Docking) dos balões (legado/retrocompatível)
