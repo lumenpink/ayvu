@@ -361,9 +361,24 @@ fn render_stepped_styled_path(
         return fallback(tail);
     }
 
-    let runs = compute_stepped_runs(x, y, w, h, line_widths, line_height);
+    let mut runs = compute_stepped_runs(x, y, w, h, line_widths, line_height);
     if runs.len() <= 1 {
         return fallback(tail);
+    }
+    // Dá folga vertical extra nos degraus onde a faixa larga extrapola a vizinha curta.
+    for idx in 0..(runs.len() - 1) {
+        let cur_rx = runs[idx].3;
+        let next_rx = runs[idx + 1].3;
+        let boundary_y = runs[idx].1;
+        let step_y = if next_rx > cur_rx + 1.0 {
+            (boundary_y - 4.5).max(runs[idx].0 + 2.0)
+        } else if next_rx < cur_rx - 1.0 {
+            (boundary_y + 4.5).min(runs[idx + 1].1 - 2.0)
+        } else {
+            boundary_y
+        };
+        runs[idx].1 = step_y;
+        runs[idx + 1].0 = step_y;
     }
 
     let mut d = String::new();
