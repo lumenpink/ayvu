@@ -29,6 +29,7 @@ Portado diretamente de `CUnitPanel::LayoutBalloon`, `GetInterveningBBox`, `CBall
 2. **Limite angular de 45°:** se o ângulo da vertical entre `(xbreak, base_y)` e `(tip_x, tip_y)` exceder `45°` (`|dx| > dy`), aproxima `xbreak` de `tip_x` dentro do `route_rgn` (ou limita a abertura) para evitar rabichos cortando o quadro na diagonal.
 3. **Curvatura proporcional de 5% (`alt = 0.05 * tailLen`):** as duas bordas Bézier do rabicho curvam na mesma direção (`sign = tip_x > base_cx ? 1 : -1`), criando um lado côncavo e outro convexo afinando até a ponta — sem triângulos rígidos ou cruzamentos.
 4. **Encadeamento do mesmo falante:** se dois balões consecutivos/empilhados pertencem ao mesmo falante, o superior conecta atravessando a borda compartilhada do acoplamento em degrau, com a ponta em `lower.y + 2.5` (ver §4).
+5. **Standoff da ponta (SIGGRAPH '96):** a ponta para a `10px` do ponto-âncora ao longo do raio base→âncora (distância euclidiana) e nunca ultrapassa a âncora — é o que a mantém ~6px acima do cabelo/rosto, sem invadir a face. Invariante coberta por `test_tail_tip_stops_at_standoff_from_mouth_anchor` em `tests/comic_chat_solver_test.rs` (o teste anterior, `test_tail_tip_reaches_mouth_destination`, codificava o contrato pré-standoff e foi substituído no #46).
 
 ## 4. Acoplamento em Degrau (`docs/specs/35`, seção 3, regra 3 — #47)
 Decisão da Lumen (2026-12-20): o acoplamento em degrau é **geral**, como manda a spec 35 — não restrito à continuação do mesmo falante, e a spec não é emendada ao comportamento do vão.
