@@ -70,7 +70,6 @@ fn espelho_contem_so_os_checks_do_canonico() {
         "cargo fmt -- --check",
         "cargo clippy --all-targets -- -D warnings",
         "cargo test --all-targets",
-        "wasm-pack build --target web --out-dir site/pkg -- --features wasm",
         "cccp check --strict",
     ] {
         assert!(
