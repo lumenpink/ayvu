@@ -441,9 +441,15 @@ fn test_four_balloons_never_overlap_in_panel() {
             let b = &layout.balloons[j];
             let overlap_x = a.x < b.x + b.w && a.x + a.w > b.x;
             let overlap_y = a.y < b.y + b.h && a.y + a.h > b.y;
+            // Acoplamento em degrau (spec 35, regra 3; #47): o balão empilhado
+            // encosta na base do anterior com sobreposição de borda de 2px —
+            // essa penetração vertical de até 2px é o encoste legal da pilha,
+            // não colisão. Qualquer sobreposição mais profunda segue proibida.
+            let overlap_depth_y = (a.y + a.h).min(b.y + b.h) - a.y.max(b.y);
+            let legal_stepped_dock = overlap_depth_y <= 2.0;
             assert!(
-                !(overlap_x && overlap_y),
-                "Balloons {} ({:.1},{:.1} {}x{}) and {} ({:.1},{:.1} {}x{}) must not overlap",
+                !(overlap_x && overlap_y) || legal_stepped_dock,
+                "Balloons {} ({:.1},{:.1} {}x{}) and {} ({:.1},{:.1} {}x{}) must not overlap beyond the 2px stepped dock",
                 i,
                 a.x,
                 a.y,

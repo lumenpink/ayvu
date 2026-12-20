@@ -60,6 +60,62 @@ fn test_stepped_docking_two_speakers_left_to_right() {
 }
 
 #[test]
+fn test_stepped_docking_general_between_speakers() {
+    // Spec 35, seção 3, regra 3 (#47): o acoplamento em degrau é GERAL.
+    // Quando o segundo balão (de outro falante) empilha abaixo do primeiro,
+    // ele encosta na base do anterior com sobreposição de borda de 2px,
+    // deslocado horizontalmente em direção ao eixo X do segundo falante —
+    // não fica o vão uniforme de 9px.
+    let panel_w = 380.0;
+    let panel_h = 300.0;
+
+    let turns = vec![
+        DialogueTurn {
+            speaker: "Maresia".to_string(),
+            speaker_x: 60.0,
+            mouth_y: 180.0,
+            text: "Primeira fala bem larga de quem está à esquerda do quadro todo.".to_string(),
+            balloon_type: BalloonType::Speech,
+        },
+        DialogueTurn {
+            speaker: "Neblina".to_string(),
+            speaker_x: 170.0,
+            mouth_y: 190.0,
+            text: "Segunda fala também larga, de outra falante, que empilha abaixo.".to_string(),
+            balloon_type: BalloonType::Speech,
+        },
+    ];
+
+    let layout = calculate_stepped_docking(&turns, panel_w, panel_h, None);
+    assert_eq!(layout.balloons.len(), 2);
+
+    let b1 = &layout.balloons[0];
+    let b2 = &layout.balloons[1];
+
+    // O segundo balão empilha abaixo do primeiro (não cabe na mesma linha)
+    assert!(
+        b2.y > b1.y,
+        "Segundo balão deve empilhar abaixo do primeiro (b1.y: {:.1}, b2.y: {:.1})",
+        b1.y,
+        b2.y
+    );
+    // Acoplamento em degrau: encosta na base do anterior com sobreposição de até 2px
+    assert!(
+        b2.y <= b1.y + b1.h + 0.5 && b2.y >= b1.y + b1.h - 2.5,
+        "Balão empilhado deve acoplar na base do anterior (b1.bottom: {:.1}, b2.y: {:.1})",
+        b1.y + b1.h,
+        b2.y
+    );
+    // Deslocado horizontalmente em direção ao eixo X da segunda falante
+    assert!(
+        b2.x > b1.x,
+        "Balão acoplado deve se deslocar em direção à segunda falante (b1.x: {:.1}, b2.x: {:.1})",
+        b1.x,
+        b2.x
+    );
+}
+
+#[test]
 fn test_stepped_docking_three_turns_a_b_a() {
     let panel_w = 380.0;
     let panel_h = 300.0;

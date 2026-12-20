@@ -62,6 +62,7 @@ fn test_tail_tip_reaches_mouth_destination() {
 
     let char_top_head_y = 105.0;
     let mouth_y = 130.0;
+    let speaker_x = 80.0;
     let char_rect = Rect::new(60.0, char_top_head_y, 80.0, 180.0);
     let obstacles = PanelObstacles {
         captions: vec![],
@@ -70,7 +71,7 @@ fn test_tail_tip_reaches_mouth_destination() {
 
     let turns = vec![DialogueTurn {
         speaker: "Maresia".to_string(),
-        speaker_x: 80.0,
+        speaker_x,
         mouth_y,
         text: "Fala galera!".to_string(),
         balloon_type: BalloonType::Speech,
@@ -79,10 +80,56 @@ fn test_tail_tip_reaches_mouth_destination() {
     let layout = calculate_cohesive_panel_layout(&turns, panel_w, panel_h, &obstacles);
     let b = &layout.balloons[0];
 
-    // No padrão Comic Chat, o rabicho sempre alcança o destino próximo da boca
+    // Contrato do #40 (docs/balloons-comic-chat.md): no padrão Comic Chat a ponta
+    // NÃO toca a âncora — para 10px antes ao longo do raio (standoff SIGGRAPH '96),
+    // ~6px acima do cabelo/rosto, sem invadir a face.
+    let tip_dist = ((b.tail.tip_x - speaker_x).powi(2) + (b.tail.tip_y - mouth_y).powi(2)).sqrt();
     assert!(
-        (b.tail.tip_y - mouth_y).abs() <= 6.0,
-        "Ponta do rabicho ({:.1}) deve alcançar o destino próximo da boca ({mouth_y})",
+        (tip_dist - 10.0).abs() <= 1.5,
+        "Ponta do rabicho deve parar a 10px da âncora (standoff), dist={tip_dist:.1}"
+    );
+    assert!(
+        b.tail.tip_y < mouth_y,
+        "Ponta do rabicho ({:.1}) não pode ultrapassar a âncora ({mouth_y})",
+        b.tail.tip_y
+    );
+}
+
+#[test]
+fn test_tail_tip_stops_at_standoff_from_mouth_anchor() {
+    // Variante em raio diagonal do contrato do #40: com a âncora deslocada na
+    // horizontal, a distância euclidiana ponta↔âncora continua sendo o standoff
+    // de 10px (é a componente vertical que muda, não a distância ao longo do raio).
+    let panel_w = 380.0;
+    let panel_h = 300.0;
+
+    let mouth_y = 130.0;
+    let speaker_x = 150.0;
+    let char_rect = Rect::new(110.0, 105.0, 80.0, 180.0);
+    let obstacles = PanelObstacles {
+        captions: vec![],
+        characters: vec![char_rect],
+    };
+
+    let turns = vec![DialogueTurn {
+        speaker: "Maresia".to_string(),
+        speaker_x,
+        mouth_y,
+        text: "Fala galera!".to_string(),
+        balloon_type: BalloonType::Speech,
+    }];
+
+    let layout = calculate_cohesive_panel_layout(&turns, panel_w, panel_h, &obstacles);
+    let b = &layout.balloons[0];
+
+    let tip_dist = ((b.tail.tip_x - speaker_x).powi(2) + (b.tail.tip_y - mouth_y).powi(2)).sqrt();
+    assert!(
+        (tip_dist - 10.0).abs() <= 1.5,
+        "Ponta do rabicho deve parar a 10px da âncora (standoff), dist={tip_dist:.1}"
+    );
+    assert!(
+        b.tail.tip_y < mouth_y,
+        "Ponta do rabicho ({:.1}) não pode ultrapassar a âncora ({mouth_y})",
         b.tail.tip_y
     );
 }
