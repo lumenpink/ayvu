@@ -210,16 +210,12 @@ pub fn plan_panel_balloon_pages(
                 .any(|(idx, b)| {
                     let tail_cx = b.tail.base_x + b.tail.base_w * 0.5;
                     let tail_by = b.y + b.h;
-                    // Rabicho encadeado no mesmo falante toca a borda do balão de baixo, não é cruzamento
-                    let is_chained =
-                        candidate_rects
-                            .iter()
-                            .enumerate()
-                            .skip(idx + 1)
-                            .any(|(j, r)| {
-                                turns[start + j].speaker == turns[start + idx].speaker
-                                    && (b.tail.tip_y - (r.y - 0.5)).abs() < 1.0
-                            });
+                    // Rabicho encadeado no balão imediatamente seguinte do mesmo
+                    // falante atravessa a borda do degrau, não é cruzamento
+                    let is_chained = candidate_rects.get(idx + 1).is_some_and(|r| {
+                        turns[start + idx + 1].speaker == turns[start + idx].speaker
+                            && (b.tail.tip_y - (r.y + 2.5)).abs() < 1.0
+                    });
                     !is_chained
                         && tail_crosses_any_balloon(
                             tail_cx,
@@ -283,7 +279,9 @@ pub fn calculate_cohesive_panel_layout(
         let (mut bx, mut by) = if is_same_speaker_continuation {
             let prev = &balloons[i - 1];
             bw = prev.w;
-            (prev.x, prev.y + prev.h + 2.0)
+            // Acoplamento em degrau (spec 35, regra 3): nasce encostado na base
+            // do anterior com sobreposição de borda de 2px
+            (prev.x, prev.y + prev.h - 2.0)
         } else {
             let ideal_x = turn.speaker_x - (bw * 0.5);
             let init_x = ideal_x.clamp(12.0, (panel_w - bw - 12.0).max(12.0));
@@ -405,18 +403,18 @@ pub fn calculate_cohesive_panel_layout(
             (turn.speaker_x, (turn.mouth_y - 4.0).max(base_y + 14.0))
         };
 
-        // Se houver um balão do MESMO falante logo abaixo, encadeia o rabicho nele (SIGGRAPH '96)
-        let chained_below = rects
-            .iter()
-            .enumerate()
-            .skip(i + 1)
-            .find(|(j, r)| {
-                turns[*j].speaker == turn.speaker
-                    && r.y >= by + bh - 1.0
-                    && r.x < bx + bw - 8.0
-                    && r.right() > bx + 8.0
-            })
-            .map(|(_, r)| *r);
+        // Se o balão IMEDIATAMENTE seguinte for do MESMO falante e estiver logo
+        // abaixo, encadeia o rabicho nele (SIGGRAPH '96; doc: balões consecutivos
+        // do mesmo falante). Balão posterior do mesmo falante após interlocutor
+        // (A-B-A) NÃO encadeia: o rabicho vai à boca sem perfurar o balão de baixo.
+        // Sob o acoplamento em degrau (spec 35, regra 3), o balão de baixo nasce
+        // 2px acima da base deste: a faixa de busca cobre o encoste
+        let chained_below = rects.get(i + 1).copied().filter(|r| {
+            turns[i + 1].speaker == turn.speaker
+                && r.y >= by + bh - 3.0
+                && r.x < bx + bw - 8.0
+                && r.right() > bx + 8.0
+        });
 
         let (tail_base_x, tip_x, safe_tip_y) = if let Some(lower) = chained_below {
             let overlap_left = bx.max(lower.x) + 8.0;
@@ -427,7 +425,9 @@ pub fn calculate_cohesive_panel_layout(
             } else {
                 default_base_x
             };
-            (stem_x, stem_x + 3.5, lower.y - 0.5)
+            // A ponta atravessa a borda compartilhada do degrau e pousa dentro
+            // do balão de baixo (lower.y + 2.5 > base deste balão sob o encoste)
+            (stem_x, stem_x + 3.5, lower.y + 2.5)
         } else {
             let (rgn_l, rgn_r) = route_rgns[i];
             let rgn_mid = ((rgn_l + rgn_r) * 0.5 - 3.5).clamp(min_base_x, max_base_x);
@@ -510,6 +510,10 @@ fn find_non_overlapping_slot(
     let max_y = (panel_h - bh - 12.0).max(min_y);
     let h_gap = 6.0;
     let v_gap = 9.0;
+    // Acoplamento em degrau (spec 35, regra 3): balão empilhado diretamente
+    // abaixo de outro encosta na base dele com sobreposição de borda de 2px.
+    // O v_gap de 9px (67686bc) segue valendo onde o degrau não se aplica.
+    let dock_overlap = 2.0;
 
     let mut y_candidates = vec![min_y];
     if let Some(prev) = prev_rect {
@@ -520,11 +524,19 @@ fn find_non_overlapping_slot(
         if below_prev >= min_y && below_prev <= max_y {
             y_candidates.push(below_prev);
         }
+        let dock_prev = prev.bottom() - dock_overlap;
+        if dock_prev >= min_y && dock_prev <= max_y {
+            y_candidates.push(dock_prev);
+        }
     }
     for r in placed {
         let below = r.bottom() + v_gap;
         if below >= min_y && below <= max_y {
             y_candidates.push(below);
+        }
+        let dock = r.bottom() - dock_overlap;
+        if dock >= min_y && dock <= max_y {
+            y_candidates.push(dock);
         }
     }
     let mut step_y = min_y + 16.0;
@@ -559,19 +571,35 @@ fn find_non_overlapping_slot(
             // Invariante SIGGRAPH '96: ordem de leitura estrita (esquerda->direita, topo->base)
             if let Some(prev) = prev_rect {
                 let strictly_below = cy >= prev.bottom() + v_gap - 1.0;
+                // Acoplado em degrau na base do anterior (spec 35, regra 3):
+                // topo na faixa do encoste, com sobreposição horizontal
+                let docked_below = cy >= prev.bottom() - dock_overlap - 1.0
+                    && cy <= prev.bottom() + 1.0
+                    && cy >= prev.y
+                    && cx < prev.right() + h_gap
+                    && cx + bw > prev.x - h_gap;
                 let same_row_right =
                     cy >= prev.y && cy < prev.bottom() + v_gap && cx >= prev.right() + h_gap - 1.0;
-                if !strictly_below && !same_row_right {
+                if !strictly_below && !docked_below && !same_row_right {
                     continue;
                 }
             }
 
             let cand = Rect::new(cx, cy, bw, bh);
             let overlaps_placed = placed.iter().any(|r| {
-                cand.x < r.right() + h_gap
-                    && cand.right() + h_gap > r.x
-                    && cand.y < r.bottom() + v_gap
-                    && cand.bottom() + v_gap > r.y
+                let h_overlap = cand.x < r.right() + h_gap && cand.right() + h_gap > r.x;
+                if !h_overlap {
+                    return false;
+                }
+                // Encoste em degrau na base de r (spec 35, regra 3) é relação
+                // legal de empilhamento, não colisão
+                let docked_below = cand.y >= r.bottom() - dock_overlap
+                    && cand.y <= r.bottom() + 1.0
+                    && cand.y >= r.y;
+                if docked_below {
+                    return false;
+                }
+                cand.y < r.bottom() + v_gap && cand.bottom() + v_gap > r.y
             });
             if overlaps_placed {
                 continue;
