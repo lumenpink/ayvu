@@ -96,7 +96,8 @@ fn test_stepped_docking_general_between_speakers() {
     assert!(
         b2.y > b1.y,
         "Segundo balão deve empilhar abaixo do primeiro (b1.y: {:.1}, b2.y: {:.1})",
-        b1.y, b2.y
+        b1.y,
+        b2.y
     );
     // Acoplamento em degrau: encosta na base do anterior com sobreposição de até 2px
     assert!(
@@ -109,7 +110,8 @@ fn test_stepped_docking_general_between_speakers() {
     assert!(
         b2.x > b1.x,
         "Balão acoplado deve se deslocar em direção à segunda falante (b1.x: {:.1}, b2.x: {:.1})",
-        b1.x, b2.x
+        b1.x,
+        b2.x
     );
 }
 
